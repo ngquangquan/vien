@@ -30,7 +30,8 @@ class EnglishLearningApp extends StatefulWidget {
   State<EnglishLearningApp> createState() => _EnglishLearningAppState();
 }
 
-class _EnglishLearningAppState extends State<EnglishLearningApp> {
+class _EnglishLearningAppState extends State<EnglishLearningApp>
+    with WidgetsBindingObserver {
   final navigatorKey = GlobalKey<NavigatorState>();
   late final VocabularyRepository vocabRepo;
   late final PhrasesRepository phrasesRepo;
@@ -46,6 +47,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     vocabRepo = VocabularyRepository(widget.db);
     phrasesRepo = PhrasesRepository(widget.db);
     tagsRepo = TagsRepository(widget.db);
@@ -55,6 +57,19 @@ class _EnglishLearningAppState extends State<EnglishLearningApp> {
     backupService = BackupService(widget.db, vocabRepo, phrasesRepo);
 
     _initApp();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isReady) {
+      unawaited(_rescheduleReminders(onlyIfLow: true));
+    }
   }
 
   Future<void> _initApp() async {
@@ -79,18 +94,29 @@ class _EnglishLearningAppState extends State<EnglishLearningApp> {
   }
 
   /// Only a finite batch of occurrences is ever scheduled (and desktop timers
-  /// live in memory), so top the schedule up on every launch — otherwise
-  /// reminders silently stop once the batch runs out.
-  Future<void> _rescheduleReminders() async {
+  /// live in memory), so top the schedule up on every launch and resume —
+  /// otherwise reminders silently stop once the batch runs out.
+  Future<void> _rescheduleReminders({bool onlyIfLow = false}) async {
     try {
       final prefs = await settingsRepo.getPreferences();
       if (!prefs.reminderEnabled) return;
-      await widget.notifService.scheduleFromCron(
-        cronExpression: prefs.reminderCronExpression,
-        title: 'Đã đến giờ học từ vựng!',
-        body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
-        payload: '/review',
-      );
+      if (onlyIfLow) {
+        await widget.notifService.rescheduleFromCronIfNeeded(
+          cronExpression: prefs.reminderCronExpression,
+          title: 'Đã đến giờ học từ vựng!',
+          body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
+          payload: '/review',
+          preferredCefr: prefs.preferredCefr,
+        );
+      } else {
+        await widget.notifService.scheduleFromCron(
+          cronExpression: prefs.reminderCronExpression,
+          title: 'Đã đến giờ học từ vựng!',
+          body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
+          payload: '/review',
+          preferredCefr: prefs.preferredCefr,
+        );
+      }
     } catch (e, st) {
       debugPrint('Reminder reschedule error: $e\n$st');
     }

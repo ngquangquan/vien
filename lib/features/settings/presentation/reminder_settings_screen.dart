@@ -313,6 +313,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
           title: 'Đã đến giờ học từ vựng!',
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
+          preferredCefr: updated.preferredCefr,
         );
 
         if (mounted) {

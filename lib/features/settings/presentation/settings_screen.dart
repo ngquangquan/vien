@@ -67,7 +67,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final updated = _prefs.copyWith(preferredCefr: list);
     await widget.settingsRepo.savePreferences(updated);
+    if (!mounted) return;
     setState(() => _prefs = updated);
+
+    if (updated.reminderEnabled) {
+      await widget.notifService.scheduleFromCron(
+        cronExpression: updated.reminderCronExpression,
+        title: 'Đã đến giờ ôn tập tiếng Anh!',
+        body:
+            'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
+        payload: '/review',
+        preferredCefr: updated.preferredCefr,
+      );
+    }
   }
 
 
@@ -151,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Thuật toán SM-2 sẽ tăng trọng số ưu tiên cho các từ thuộc cấp độ bạn chọn:',
+                            'Áp dụng cho cả ôn tập SM-2 và thông báo nhắc nhở từ vựng:',
                             style: TextStyle(color: Colors.grey, fontSize: 12),
                           ),
                           const SizedBox(height: 12),
@@ -207,6 +219,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 body:
                                     'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
                                 payload: '/review',
+                                preferredCefr: updated.preferredCefr,
                               );
                             } else {
                               await widget.notifService.cancelAll();
