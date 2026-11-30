@@ -1,0 +1,441 @@
+{
+  "version": 1,
+  "dialogues": [
+    {
+      "id": "dlg-a1-intro",
+      "cefrLevel": "A1",
+      "topic": "Giao tiếp",
+      "title": "Self-Introduction at a Meetup",
+      "titleVi": "Làm quen tại buổi gặp mặt",
+      "roleA": "Minh",
+      "roleB": "Alex",
+      "keyExpressions": ["Nice to meet you", "Where are you from?", "I work as a..."],
+      "lines": [
+        {"speaker": "A", "en": "Hi there! Is this seat taken?", "vi": "Chào bạn! Chỗ này có ai ngồi chưa?"},
+        {"speaker": "B", "en": "No, please sit down. I'm Alex.", "vi": "Chưa đâu, mời bạn ngồi. Mình là Alex."},
+        {"speaker": "A", "en": "Nice to meet you, Alex. My name is Minh.", "vi": "Rất vui được gặp bạn, Alex. Mình tên là Minh."},
+        {"speaker": "B", "en": "Nice to meet you too. Where are you from?", "vi": "Mình cũng rất vui được gặp bạn. Bạn đến từ đâu?"},
+        {"speaker": "A", "en": "I'm from Ho Chi Minh City. What do you do?", "vi": "Mình đến từ TP. Hồ Chí Minh. Bạn làm nghề gì?"},
+        {"speaker": "B", "en": "I work as a graphic designer. How about you?", "vi": "Mình là nhà thiết kế đồ họa. Còn bạn thì sao?"},
+        {"speaker": "A", "en": "I'm a software developer, and I'm practicing my English here.", "vi": "Mình là lập trình viên, và mình đang luyện tiếng Anh ở đây."}
+      ]
+    },
+    {
+      "id": "dlg-a1-coffee",
+      "cefrLevel": "A1",
+      "topic": "Ăn uống",
+      "title": "Ordering at a Coffee Shop",
+      "titleVi": "Gọi đồ uống tại quán cà phê",
+      "roleA": "Barista",
+      "roleB": "Khách hàng",
+      "keyExpressions": ["Can I have...", "For here or to go?", "How much is that?"],
+      "lines": [
+        {"speaker": "A", "en": "Good morning! What can I get for you today?", "vi": "Chào buổi sáng! Hôm nay bạn muốn gọi gì ạ?"},
+        {"speaker": "B", "en": "Can I have a medium iced latte, please?", "vi": "Cho mình một ly latte đá cỡ vừa nhé."},
+        {"speaker": "A", "en": "Sure. Would you like any sugar or extra milk?", "vi": "Vâng ạ. Bạn có muốn thêm đường hay sữa không?"},
+        {"speaker": "B", "en": "Just a little sugar, please. Also one chocolate muffin.", "vi": "Cho ít đường thôi ạ. Thêm một bánh muffin sô cô la nữa."},
+        {"speaker": "A", "en": "Is that for here or to go?", "vi": "Bạn dùng tại quán hay mang đi ạ?"},
+        {"speaker": "B", "en": "To go, please. How much is that altogether?", "vi": "Mang đi ạ. Tổng cộng hết bao nhiêu tiền?"},
+        {"speaker": "A", "en": "That comes to six dollars and fifty cents.", "vi": "Tổng cộng của bạn là 6 đô 50 xu ạ."}
+      ]
+    },
+    {
+      "id": "dlg-a1-directions",
+      "cefrLevel": "A1",
+      "topic": "Du lịch",
+      "title": "Asking for Directions",
+      "titleVi": "Hỏi đường đến ga tàu",
+      "roleA": "Người qua đường",
+      "roleB": "Du khách",
+      "keyExpressions": ["Excuse me", "Go straight ahead", "Turn left at..."],
+      "lines": [
+        {"speaker": "B", "en": "Excuse me, could you tell me how to get to the train station?", "vi": "Xin lỗi, bạn có thể chỉ cho tôi đường đến ga tàu không?"},
+        {"speaker": "A", "en": "Of course. Go straight ahead for two blocks.", "vi": "Tất nhiên rồi. Bạn đi thẳng qua hai dãy nhà nhé."},
+        {"speaker": "B", "en": "Okay, two blocks straight. And then?", "vi": "Vâng, đi thẳng hai dãy nhà. Rồi sao nữa ạ?"},
+        {"speaker": "A", "en": "Turn left at the traffic light next to the pharmacy.", "vi": "Rẽ trái ở đèn giao thông ngay cạnh hiệu thuốc."},
+        {"speaker": "B", "en": "How long does it take to walk there?", "vi": "Đi bộ tới đó mất khoảng bao lâu ạ?"},
+        {"speaker": "A", "en": "About five minutes. You can't miss the big clock tower.", "vi": "Khoảng 5 phút thôi. Bạn sẽ thấy ngay tháp đồng hồ lớn."}
+      ]
+    },
+    {
+      "id": "dlg-a1-hotel",
+      "cefrLevel": "A1",
+      "topic": "Du lịch",
+      "title": "Checking In at a Hotel",
+      "titleVi": "Nhận phòng khách sạn",
+      "roleA": "Lễ tân",
+      "roleB": "Khách",
+      "keyExpressions": ["I have a reservation", "Here is my passport", "What time is breakfast?"],
+      "lines": [
+        {"speaker": "A", "en": "Welcome to Riverside Hotel. How may I help you?", "vi": "Chào mừng đến với khách sạn Riverside. Tôi có thể giúp gì cho bạn?"},
+        {"speaker": "B", "en": "Hello, I have a reservation under the name Nguyen.", "vi": "Chào bạn, tôi có đặt phòng dưới tên Nguyễn."},
+        {"speaker": "A", "en": "Let me check. Yes, a single room for three nights. May I see your passport?", "vi": "Để tôi kiểm tra. Vâng, một phòng đơn 3 đêm. Tôi xem hộ chiếu của bạn được không?"},
+        {"speaker": "B", "en": "Here is my passport. Is breakfast included?", "vi": "Đây là hộ chiếu của tôi. Có bao gồm bữa sáng không?"},
+        {"speaker": "A", "en": "Yes, breakfast is served from six thirty to nine thirty.", "vi": "Có ạ, bữa sáng phục vụ từ 6 giờ 30 đến 9 giờ 30."},
+        {"speaker": "B", "en": "Great, thank you. Which floor is my room on?", "vi": "Tuyệt, cảm ơn bạn. Phòng của tôi ở tầng mấy?"}
+      ]
+    },
+    {
+      "id": "dlg-a1-shopping",
+      "cefrLevel": "A1",
+      "topic": "Mua sắm",
+      "title": "Shopping for Clothes",
+      "titleVi": "Mua quần áo tại cửa hàng",
+      "roleA": "Nhân viên",
+      "roleB": "Khách",
+      "keyExpressions": ["Can I try this on?", "Do you have a larger size?", "I'll take it"],
+      "lines": [
+        {"speaker": "A", "en": "Hi, let me know if you need any help finding your size.", "vi": "Chào bạn, cứ báo mình nếu cần tìm cỡ nhé."},
+        {"speaker": "B", "en": "Thanks. Do you have this jacket in medium?", "vi": "Cảm ơn bạn. Chiếc áo khoác này có cỡ M không?"},
+        {"speaker": "A", "en": "Yes, right here. The fitting rooms are on the left.", "vi": "Có ạ, ngay đây. Phòng thử đồ ở bên trái nhé."},
+        {"speaker": "B", "en": "Can I try it on now? Hmm, it feels a little tight.", "vi": "Mình thử luôn được không? Ừm, mặc hơi chật một chút."},
+        {"speaker": "A", "en": "Would you like to try the large size instead?", "vi": "Bạn có muốn thử sang cỡ L không ạ?"},
+        {"speaker": "B", "en": "Yes, please. This large one fits perfectly. I'll take it!", "vi": "Có ạ. Chiếc cỡ L này vừa vặn luôn. Mình lấy chiếc này!"}
+      ]
+    },
+    {
+      "id": "dlg-a2-weekend",
+      "cefrLevel": "A2",
+      "topic": "Đời sống",
+      "title": "Making Weekend Plans",
+      "titleVi": "Lên kế hoạch cuối tuần",
+      "roleA": "Lan",
+      "roleB": "Tom",
+      "keyExpressions": ["Are you free this Saturday?", "How about...", "Sounds like a plan"],
+      "lines": [
+        {"speaker": "A", "en": "Hey Tom, are you free this Saturday afternoon?", "vi": "Này Tom, chiều thứ Bảy này bạn có rảnh không?"},
+        {"speaker": "B", "en": "I think so. I finish my morning class at eleven. Why?", "vi": "Mình nghĩ là có. Mình học xong lớp buổi sáng lúc 11 giờ. Có chuyện gì thế?"},
+        {"speaker": "A", "en": "A few of us are going cycling around the lake. Want to join?", "vi": "Mấy đứa tụi mình định đi đạp xe quanh hồ. Bạn đi cùng không?"},
+        {"speaker": "B", "en": "That sounds fun! Should I bring my own bike?", "vi": "Nghe vui đấy! Mình có cần tự mang xe đạp không?"},
+        {"speaker": "A", "en": "No need, we can rent bikes near the north gate.", "vi": "Không cần đâu, mình thuê xe gần cổng bắc được."},
+        {"speaker": "B", "en": "Awesome. How about meeting for lunch first at noon?", "vi": "Tuyệt. Thế trưa gặp nhau ăn cơm trước lúc 12 giờ nhé?"},
+        {"speaker": "A", "en": "Sounds like a plan! See you at noon.", "vi": "Chốt kèo nhé! Hẹn gặp bạn lúc 12 giờ."}
+      ]
+    },
+    {
+      "id": "dlg-a2-doctor",
+      "cefrLevel": "A2",
+      "topic": "Sức khỏe",
+      "title": "Seeing a Doctor",
+      "titleVi": "Khám bệnh tại phòng khám",
+      "roleA": "Bác sĩ",
+      "roleB": "Bệnh nhân",
+      "keyExpressions": ["What seems to be the problem?", "Since when...", "Take this twice a day"],
+      "lines": [
+        {"speaker": "A", "en": "Good afternoon. What seems to be the problem today?", "vi": "Chào bạn. Hôm nay bạn cảm thấy không khỏe ở đâu?"},
+        {"speaker": "B", "en": "I've had a sore throat and a mild fever since yesterday.", "vi": "Tôi bị đau họng và sốt nhẹ từ hôm qua ạ."},
+        {"speaker": "A", "en": "Do you have a cough or any headache as well?", "vi": "Bạn có bị ho hay đau đầu kèm theo không?"},
+        {"speaker": "B", "en": "Yes, a dry cough, especially when I try to sleep.", "vi": "Có ạ, tôi bị ho khan, nhất là lúc đi ngủ."},
+        {"speaker": "A", "en": "It looks like a common viral infection. Get plenty of rest and drink warm water.", "vi": "Có vẻ là nhiễm siêu vi thông thường. Bạn nhớ nghỉ ngơi nhiều và uống nước ấm."},
+        {"speaker": "B", "en": "Thank you, doctor. How often should I take this medicine?", "vi": "Cảm ơn bác sĩ. Thuốc này tôi uống ngày mấy lần ạ?"},
+        {"speaker": "A", "en": "Take one tablet twice a day after meals for three days.", "vi": "Uống mỗi lần 1 viên, ngày 2 lần sau ăn trong 3 ngày nhé."}
+      ]
+    },
+    {
+      "id": "dlg-a2-reschedule",
+      "cefrLevel": "A2",
+      "topic": "Công việc",
+      "title": "Rescheduling an Appointment",
+      "titleVi": "Dời lịch hẹn qua điện thoại",
+      "roleA": "Lễ tân",
+      "roleB": "Khách",
+      "keyExpressions": ["I'd like to reschedule...", "Would Thursday work?", "Thank you for understanding"],
+      "lines": [
+        {"speaker": "A", "en": "Bright Smile Dental Clinic, how can I assist you?", "vi": "Phòng khám nha khoa Bright Smile xin nghe, tôi có thể giúp gì ạ?"},
+        {"speaker": "B", "en": "Hi, I have an appointment tomorrow at ten, but something urgent came up at work.", "vi": "Chào bạn, tôi có lịch hẹn lúc 10 giờ ngày mai, nhưng công ty có việc gấp."},
+        {"speaker": "A", "en": "No problem at all. Would you like to reschedule for later this week?", "vi": "Không sao đâu ạ. Bạn có muốn dời sang cuối tuần này không?"},
+        {"speaker": "B", "en": "Yes, please. Is there any slot available on Thursday afternoon?", "vi": "Vâng, chiều thứ Năm còn khung giờ nào trống không ạ?"},
+        {"speaker": "A", "en": "We have an opening at three thirty p.m. Does that work for you?", "vi": "Bên mình còn trống lúc 3 giờ 30 chiều. Giờ đó bạn tiện không?"},
+        {"speaker": "B", "en": "Three thirty on Thursday is perfect. Thank you so much for your help.", "vi": "3 giờ 30 thứ Năm quá hợp lý. Cảm ơn bạn rất nhiều."}
+      ]
+    },
+    {
+      "id": "dlg-a2-return",
+      "cefrLevel": "A2",
+      "topic": "Mua sắm",
+      "title": "Returning a Faulty Item",
+      "titleVi": "Đổi trả sản phẩm bị lỗi",
+      "roleA": "Nhân viên",
+      "roleB": "Khách",
+      "keyExpressions": ["It doesn't work properly", "Do you have the receipt?", "Exchange or refund"],
+      "lines": [
+        {"speaker": "A", "en": "Hello, how can I help you at customer service today?", "vi": "Xin chào, bộ phận chăm sóc khách hàng có thể hỗ trợ gì cho bạn?"},
+        {"speaker": "B", "en": "I bought these headphones yesterday, but the left side doesn't work.", "vi": "Tôi mua tai nghe này hôm qua, nhưng bên trái không có tiếng."},
+        {"speaker": "A", "en": "I'm sorry to hear that. Do you still have your receipt?", "vi": "Rất tiếc vì sự bất tiện này. Bạn còn giữ hóa đơn không ạ?"},
+        {"speaker": "B", "en": "Yes, here is the receipt and the original box.", "vi": "Có đây ạ, hóa đơn và hộp gốc vẫn còn đủ."},
+        {"speaker": "A", "en": "Would you prefer to exchange it for a new pair or get a full refund?", "vi": "Bạn muốn đổi sang chiếc mới hay hoàn tiền đầy đủ ạ?"},
+        {"speaker": "B", "en": "I'd like to exchange it for a new pair, if you have one in stock.", "vi": "Tôi muốn đổi lấy chiếc mới nếu cửa hàng còn sẵn hàng."}
+      ]
+    },
+    {
+      "id": "dlg-a2-routine",
+      "cefrLevel": "A2",
+      "topic": "Đời sống",
+      "title": "Talking About Daily Habits",
+      "titleVi": "Chia sẻ thói quen học tập hằng ngày",
+      "roleA": "Hoa",
+      "roleB": "Ben",
+      "keyExpressions": ["I usually...", "It helps me...", "Stick to a routine"],
+      "lines": [
+        {"speaker": "A", "en": "Your English pronunciation sounds much smoother lately, Ben!", "vi": "Dạo này phát âm tiếng Anh của Ben nghe mượt hơn hẳn đấy!"},
+        {"speaker": "B", "en": "Thanks! I changed my daily routine two months ago.", "vi": "Cảm ơn nhé! Mình đã đổi thói quen hằng ngày từ hai tháng trước."},
+        {"speaker": "A", "en": "Really? What do you usually do every day?", "vi": "Thật á? Thường ngày bạn làm những gì thế?"},
+        {"speaker": "B", "en": "I listen to a short podcast on my commute and repeat a few sentences out loud.", "vi": "Mình nghe podcast ngắn lúc đi làm rồi đọc nhẩm theo vài câu thành tiếng."},
+        {"speaker": "A", "en": "How long do you spend practicing each day?", "vi": "Mỗi ngày bạn dành khoảng bao lâu để luyện?"},
+        {"speaker": "B", "en": "Only twenty minutes, but sticking to the routine makes a huge difference.", "vi": "Chỉ 20 phút thôi, nhưng giữ đều đặn mỗi ngày tạo khác biệt rất lớn."}
+      ]
+    },
+    {
+      "id": "dlg-b1-interview",
+      "cefrLevel": "B1",
+      "topic": "Phỏng vấn",
+      "title": "Job Interview Warm-Up",
+      "titleVi": "Trả lời phỏng vấn xin việc",
+      "roleA": "Nhà tuyển dụng",
+      "roleB": "Ứng viên",
+      "keyExpressions": ["Tell me about yourself", "In my previous role...", "I'm particularly proud of..."],
+      "lines": [
+        {"speaker": "A", "en": "Thanks for coming in today. Could you briefly tell me about your background?", "vi": "Cảm ơn bạn đã đến hôm nay. Bạn giới thiệu ngắn gọn về kinh nghiệm của mình nhé?"},
+        {"speaker": "B", "en": "Sure. I have three years of experience building mobile apps and leading small features.", "vi": "Vâng. Tôi có 3 năm kinh nghiệm phát triển ứng dụng di động và phụ trách các tính năng nhỏ."},
+        {"speaker": "A", "en": "What achievement in your previous role are you most proud of?", "vi": "Thành tựu nào ở công việc trước khiến bạn tự hào nhất?"},
+        {"speaker": "B", "en": "I redesigned our checkout flow, which reduced user drop-off by twenty percent.", "vi": "Tôi đã thiết kế lại luồng thanh toán, giúp giảm 20% tỷ lệ người dùng bỏ dở."},
+        {"speaker": "A", "en": "That's impressive. Why are you interested in joining our team?", "vi": "Ấn tượng đấy. Tại sao bạn lại muốn gia nhập đội ngũ bên tôi?"},
+        {"speaker": "B", "en": "I admire your focus on offline-first education tools and want to grow alongside the product.", "vi": "Tôi rất thích định hướng làm công cụ học tập offline của công ty và muốn phát triển cùng sản phẩm."}
+      ]
+    },
+    {
+      "id": "dlg-b1-standup",
+      "cefrLevel": "B1",
+      "topic": "Công việc",
+      "title": "Daily Standup Progress Update",
+      "titleVi": "Báo cáo tiến độ họp nhanh buổi sáng",
+      "roleA": "Team Lead",
+      "roleB": "Thành viên",
+      "keyExpressions": ["Yesterday I wrapped up...", "I'm currently blocked by...", "I plan to..."],
+      "lines": [
+        {"speaker": "A", "en": "Morning everyone! Let's start our standup. How is the notification module going?", "vi": "Chào buổi sáng mọi người! Bắt đầu họp nhanh nhé. Phần thông báo tiến triển sao rồi?"},
+        {"speaker": "B", "en": "Yesterday I wrapped up the database query and wrote unit tests for it.", "vi": "Hôm qua mình đã làm xong phần truy vấn dữ liệu và viết unit test cho nó."},
+        {"speaker": "A", "en": "Nice! What are you focusing on today?", "vi": "Tốt quá! Hôm nay bạn tập trung làm gì?"},
+        {"speaker": "B", "en": "Today I plan to connect the Android background scheduler and test it on a real device.", "vi": "Hôm nay mình dự định nối phần lập lịch chạy nền Android và kiểm thử trên máy thật."},
+        {"speaker": "A", "en": "Do you have any blockers that we should help with?", "vi": "Bạn có vướng mắc gì cần nhóm hỗ trợ không?"},
+        {"speaker": "B", "en": "Nothing major, though I'd appreciate a quick code review around four p.m.", "vi": "Không có gì lớn, chỉ nhờ mọi người review code nhanh giúp mình tầm 4 giờ chiều thôi."}
+      ]
+    },
+    {
+      "id": "dlg-b1-travel-delay",
+      "cefrLevel": "B1",
+      "topic": "Du lịch",
+      "title": "Handling a Flight Delay",
+      "titleVi": "Xử lý khi chuyến bay bị hoãn",
+      "roleA": "Nhân viên hãng bay",
+      "roleB": "Hành khách",
+      "keyExpressions": ["I'm worried I might miss...", "Is it possible to...", "We appreciate your patience"],
+      "lines": [
+        {"speaker": "B", "en": "Excuse me, the board says our flight to Tokyo is delayed by two hours.", "vi": "Xin lỗi, bảng thông báo ghi chuyến bay đi Tokyo của chúng tôi bị hoãn 2 tiếng."},
+        {"speaker": "A", "en": "Yes, unfortunately due to heavy weather there, departure has been pushed back.", "vi": "Vâng, rất tiếc do thời tiết xấu ở đó nên giờ khởi hành phải lùi lại."},
+        {"speaker": "B", "en": "I'm worried I might miss my connecting flight. Is it possible to rebook me?", "vi": "Tôi lo là mình sẽ lỡ chuyến nối tiếp. Có thể đặt lại vé cho tôi không?"},
+        {"speaker": "A", "en": "Let me check your itinerary. Yes, I can put you on a later connection at no extra charge.", "vi": "Để tôi kiểm tra hành trình của bạn. Được ạ, tôi có thể chuyển bạn sang chuyến nối sau mà không mất thêm phí."},
+        {"speaker": "B", "en": "Thank you, that takes a huge weight off my mind. Will my luggage transfer automatically?", "vi": "Cảm ơn bạn, nhẹ cả người. Hành lý của tôi có tự động chuyển theo không?"},
+        {"speaker": "A", "en": "Yes, our ground team will route it directly to your new flight.", "vi": "Có ạ, đội mặt đất sẽ chuyển thẳng hành lý sang chuyến mới cho bạn."}
+      ]
+    },
+    {
+      "id": "dlg-b1-recommend",
+      "cefrLevel": "B1",
+      "topic": "Giải trí",
+      "title": "Recommending a Podcast or Book",
+      "titleVi": "Gợi ý sách và podcast hay",
+      "roleA": "Mai",
+      "roleB": "David",
+      "keyExpressions": ["Have you checked out...", "What makes it stand out...", "I'll add it to my list"],
+      "lines": [
+        {"speaker": "A", "en": "I'm looking for a good English podcast that isn't too fast to follow. Any ideas?", "vi": "Mình đang tìm một podcast tiếng Anh hay mà nói không quá nhanh. Bạn có gợi ý nào không?"},
+        {"speaker": "B", "en": "Have you checked out 'Short Stories in Everyday English'? Each episode is only ten minutes.", "vi": "Bạn đã nghe thử 'Short Stories in Everyday English' chưa? Mỗi tập chỉ dài 10 phút thôi."},
+        {"speaker": "A", "en": "No, I haven't. What makes it stand out?", "vi": "Mình chưa nghe. Điểm nổi bật của nó là gì?"},
+        {"speaker": "B", "en": "The hosts speak naturally, and they break down useful idioms right at the end.", "vi": "Người dẫn nói chuyện rất tự nhiên và cuối tập họ giải thích lại các cụm từ hay dùng."},
+        {"speaker": "A", "en": "That sounds ideal for shadowing on the bus. Do they include transcripts?", "vi": "Nghe hợp để luyện nhẩm theo trên xe buýt đấy. Có kèm bản chép lời không?"},
+        {"speaker": "B", "en": "Yes, every episode comes with a free transcript on their website.", "vi": "Có chứ, tập nào cũng có bản chép lời miễn phí trên trang web."}
+      ]
+    },
+    {
+      "id": "dlg-b1-feedback",
+      "cefrLevel": "B1",
+      "topic": "Công việc",
+      "title": "Giving Constructive Feedback",
+      "titleVi": "Góp ý khéo léo cho đồng nghiệp",
+      "roleA": "Đồng nghiệp",
+      "roleB": "Bạn",
+      "keyExpressions": ["I really liked how...", "One thing we could improve...", "What do you think about..."],
+      "lines": [
+        {"speaker": "A", "en": "Hey, did you get a chance to look over my presentation slides?", "vi": "Này, bạn đã kịp xem qua bộ slide thuyết trình của mình chưa?"},
+        {"speaker": "B", "en": "Yes, I did! I really liked how clearly you structured the customer survey results.", "vi": "Mình xem rồi! Mình rất thích cách bạn sắp xếp kết quả khảo sát khách hàng rõ ràng."},
+        {"speaker": "A", "en": "Glad to hear that. Was anything confusing or too dense?", "vi": "Nghe vậy mừng quá. Có chỗ nào khó hiểu hay dày chữ quá không?"},
+        {"speaker": "B", "en": "One thing we could improve is slide four—there is a bit too much text to read quickly.", "vi": "Có một điểm mình có thể cải thiện là slide số 4, hơi nhiều chữ để đọc nhanh."},
+        {"speaker": "A", "en": "Good catch. Should I turn those bullet points into a simple comparison chart?", "vi": "Bắt lỗi chuẩn đấy. Mình đổi mấy gạch đầu dòng đó thành biểu đồ so sánh nhé?"},
+        {"speaker": "B", "en": "Definitely! A chart will make your main takeaway pop right away.", "vi": "Chuẩn luôn! Biểu đồ sẽ làm nổi bật ý chính của bạn ngay lập tức."}
+      ]
+    },
+    {
+      "id": "dlg-b2-deadline",
+      "cefrLevel": "B2",
+      "topic": "Công việc",
+      "title": "Negotiating a Project Deadline",
+      "titleVi": "Thương lượng điều chỉnh hạn chót dự án",
+      "roleA": "Quản lý",
+      "roleB": "Trưởng nhóm",
+      "keyExpressions": ["Given the extra scope...", "If we want to maintain quality...", "Let's compromise on..."],
+      "lines": [
+        {"speaker": "A", "en": "We promised the client a beta release by next Wednesday. Are we still on track?", "vi": "Chúng ta đã hẹn khách hàng bản beta vào thứ Tư tuần tới. Tiến độ vẫn ổn chứ?"},
+        {"speaker": "B", "en": "Honestly, given the extra payment requirements added Monday, Wednesday will be very tight.", "vi": "Thú thật là với phần thanh toán mới thêm hôm thứ Hai, mốc thứ Tư sẽ rất gấp."},
+        {"speaker": "A", "en": "I see. How much additional time would you need to deliver it reliably?", "vi": "Tôi hiểu. Bạn cần thêm bao nhiêu thời gian để bàn giao đảm bảo chất lượng?"},
+        {"speaker": "B", "en": "If we want to run full security testing, pushing the release to Friday gives us a safe buffer.", "vi": "Nếu muốn kiểm thử bảo mật đầy đủ, lùi sang thứ Sáu sẽ cho chúng ta khoảng đệm an toàn."},
+        {"speaker": "A", "en": "What if we ship the core features on Wednesday and roll out the extra payment option on Friday?", "vi": "Hay là mình bàn giao các tính năng lõi vào thứ Tư, còn phần thanh toán mở rộng giao vào thứ Sáu?"},
+        {"speaker": "B", "en": "That phased approach works well. Let's align with the client right after this call.", "vi": "Cách chia giai đoạn đó rất hợp lý. Mình thống nhất với khách hàng ngay sau cuộc gọi này nhé."}
+      ]
+    },
+    {
+      "id": "dlg-b2-pitch",
+      "cefrLevel": "B2",
+      "topic": "Kinh doanh",
+      "title": "Presenting a New Idea in a Meeting",
+      "titleVi": "Đề xuất ý tưởng mới trong cuộc họp",
+      "roleA": "Giám đốc",
+      "roleB": "Nhân viên",
+      "keyExpressions": ["I'd like to propose...", "The main benefit is...", "Let's run a small pilot"],
+      "lines": [
+        {"speaker": "A", "en": "Our retention rate drops sharply after week two. Any fresh proposals?", "vi": "Tỷ lệ giữ chân người dùng giảm mạnh sau tuần thứ hai. Có đề xuất mới nào không?"},
+        {"speaker": "B", "en": "I'd like to propose adding short daily speaking challenges tied directly to users' saved words.", "vi": "Tôi xin đề xuất thêm thử thách nói ngắn hằng ngày gắn trực tiếp với từ người dùng đã lưu."},
+        {"speaker": "A", "en": "Interesting angle. Wouldn't building voice features take a lot of engineering effort?", "vi": "Hướng tiếp cận thú vị đấy. Nhưng làm tính năng giọng nói có tốn nhiều công kỹ thuật không?"},
+        {"speaker": "B", "en": "Not necessarily. We can leverage on-device speech recognition so it works offline at zero server cost.", "vi": "Không hẳn ạ. Mình tận dụng nhận diện giọng nói trên thiết bị nên chạy offline và không tốn phí máy chủ."},
+        {"speaker": "A", "en": "That keeps costs predictable. How should we validate whether users actually enjoy it?", "vi": "Như vậy kiểm soát được chi phí. Chúng ta kiểm chứng mức độ yêu thích của người dùng thế nào?"},
+        {"speaker": "B", "en": "Let's run a two-week pilot with ten percent of active learners and track their day-14 retention.", "vi": "Mình thử nghiệm 2 tuần với 10% người học thường xuyên và đo tỷ lệ quay lại ngày thứ 14 nhé."}
+      ]
+    },
+    {
+      "id": "dlg-b2-complaint",
+      "cefrLevel": "B2",
+      "topic": "Dịch vụ",
+      "title": "Resolving a Customer Complaint",
+      "titleVi": "Giải quyết khiếu nại khách hàng chuyên nghiệp",
+      "roleA": "Khách hàng",
+      "roleB": "Chuyên viên",
+      "keyExpressions": ["I completely understand your frustration", "Let's look into this immediately", "To make up for the inconvenience"],
+      "lines": [
+        {"speaker": "A", "en": "This is the second time my subscription has been charged twice in one month!", "vi": "Đây là lần thứ hai gói đăng ký của tôi bị trừ tiền hai lần trong cùng một tháng rồi!"},
+        {"speaker": "B", "en": "I completely understand your frustration, and I sincerely apologize for the billing error.", "vi": "Tôi hoàn toàn hiểu sự bức xúc của anh/chị và thành thật xin lỗi vì lỗi thanh toán này."},
+        {"speaker": "A", "en": "I just want the duplicate charge refunded without waiting weeks for it.", "vi": "Tôi chỉ muốn được hoàn lại khoản thu trùng mà không phải chờ hàng tuần liền."},
+        {"speaker": "B", "en": "Let me look into your account right now. Yes, I see the duplicate transaction and I'm reversing it immediately.", "vi": "Để tôi kiểm tra tài khoản ngay. Vâng, tôi thấy giao dịch bị trùng và đang xử lý hoàn trả ngay lập tức."},
+        {"speaker": "A", "en": "How can I be sure this won't happen again next billing cycle?", "vi": "Làm sao tôi chắc chắn chuyện này không lặp lại vào kỳ thanh toán sau?"},
+        {"speaker": "B", "en": "I've removed the duplicate billing profile, and to make up for the inconvenience, I've added one free month.", "vi": "Tôi đã gỡ hồ sơ thanh toán bị trùng và để bù đắp sự bất tiện, tôi đã tặng thêm một tháng sử dụng miễn phí."}
+      ]
+    },
+    {
+      "id": "dlg-b2-worklife",
+      "cefrLevel": "B2",
+      "topic": "Đời sống",
+      "title": "Discussing Work-Life Balance",
+      "titleVi": "Thảo luận về cân bằng công việc & cuộc sống",
+      "roleA": "Hùng",
+      "roleB": "Claire",
+      "keyExpressions": ["Draw a clear boundary", "Burnout creeps up on you", "Unplug after hours"],
+      "lines": [
+        {"speaker": "A", "en": "Ever since switching to remote work, I feel like my workday never really ends.", "vi": "Từ ngày chuyển sang làm việc từ xa, mình có cảm giác ngày làm việc chẳng bao giờ thực sự kết thúc."},
+        {"speaker": "B", "en": "I know that feeling. Without a commute, it's easy to keep checking messages at night.", "vi": "Mình hiểu cảm giác đó. Không có quãng đường đi làm, ta rất dễ cứ kiểm tra tin nhắn buổi tối."},
+        {"speaker": "A", "en": "Exactly! How do you avoid burning out?", "vi": "Chính xác! Bạn làm thế nào để tránh bị kiệt sức vậy?"},
+        {"speaker": "B", "en": "I draw a clear boundary by shutting down my laptop at six and muting work notifications.", "vi": "Mình đặt ranh giới rõ ràng bằng cách tắt laptop lúc 6 giờ và tắt thông báo công việc."},
+        {"speaker": "A", "en": "Don't you worry about missing something urgent?", "vi": "Bạn không lo lỡ việc gì khẩn cấp à?"},
+        {"speaker": "B", "en": "If something is truly urgent, my manager calls. Otherwise, unplugging after hours actually boosts my focus the next day.", "vi": "Nếu thực sự khẩn cấp, sếp sẽ gọi điện. Còn lại, ngắt kết nối ngoài giờ giúp mình tập trung hơn hẳn vào hôm sau."}
+      ]
+    },
+    {
+      "id": "dlg-b2-networking",
+      "cefrLevel": "B2",
+      "topic": "Sự kiện",
+      "title": "Networking at a Tech Conference",
+      "titleVi": "Kết nối tại hội thảo công nghệ",
+      "roleA": "Diễn giả",
+      "roleB": "Người tham dự",
+      "keyExpressions": ["Your talk really resonated with me", "How did you tackle...", "Let's stay in touch"],
+      "lines": [
+        {"speaker": "B", "en": "Excuse me, your talk on offline AI models really resonated with me!", "vi": "Xin lỗi, bài nói của bạn về mô hình AI chạy offline thực sự rất chạm đúng mối quan tâm của tôi!"},
+        {"speaker": "A", "en": "Thank you so much! Are you building something similar yourself?", "vi": "Cảm ơn bạn rất nhiều! Bạn cũng đang phát triển sản phẩm tương tự à?"},
+        {"speaker": "B", "en": "Yes, a mobile language app. How did you tackle battery drain during background tasks?", "vi": "Vâng, một ứng dụng học ngoại ngữ. Bạn xử lý vấn đề hao pin khi chạy tác vụ nền thế nào vậy?"},
+        {"speaker": "A", "en": "We batched updates through Android's JobScheduler instead of waking the device frequently.", "vi": "Bên mình gom tác vụ qua JobScheduler của Android thay vì đánh thức thiết bị liên tục."},
+        {"speaker": "B", "en": "That's a smart optimization. Do you have a blog post or repo covering the benchmarks?", "vi": "Tối ưu hay đấy. Bạn có bài viết hay mã nguồn mẫu nào chia sẻ số liệu đo thử không?"},
+        {"speaker": "A", "en": "I do! Let's swap LinkedIn profiles so I can send you the link tonight.", "vi": "Có chứ! Mình kết nối LinkedIn nhé để tối nay mình gửi đường dẫn cho bạn."}
+      ]
+    },
+    {
+      "id": "dlg-c1-strategy",
+      "cefrLevel": "C1",
+      "topic": "Lãnh đạo",
+      "title": "Leading a Strategic Decision Review",
+      "titleVi": "Điều phối cuộc họp quyết định chiến lược",
+      "roleA": "Chủ trì",
+      "roleB": "Trưởng sản phẩm",
+      "keyExpressions": ["What's the opportunity cost?", "Let's weigh the trade-offs", "Align on next steps"],
+      "lines": [
+        {"speaker": "A", "en": "Before we commit engineering resources for Q2, let's weigh the trade-offs between expansion and retention.", "vi": "Trước khi chốt nguồn lực kỹ thuật cho quý 2, hãy cân nhắc đánh đổi giữa mở rộng thị trường và giữ chân người dùng."},
+        {"speaker": "B", "en": "While entering new markets looks attractive on paper, our churn data suggests onboarding friction is the bigger leak.", "vi": "Dù mở rộng thị trường nghe hấp dẫn trên lý thuyết, dữ liệu rời bỏ cho thấy khâu làm quen ban đầu mới là lỗ hổng lớn hơn."},
+        {"speaker": "A", "en": "Fair point. What would the opportunity cost be if we deferred localization for one quarter?", "vi": "Ý kiến xác đáng. Chi phí cơ hội sẽ là gì nếu ta hoãn bản địa hóa lại một quý?"},
+        {"speaker": "B", "en": "We'd postpone short-term sign-ups, yet raising day-30 retention by five percent compounds far more sustainably.", "vi": "Chúng ta sẽ chậm tăng lượt đăng ký ngắn hạn, nhưng tăng 5% giữ chân ngày 30 mang lại tăng trưởng bền vững hơn nhiều."},
+        {"speaker": "A", "en": "Rarely do we get such clear leverage from fixing fundamentals. Shall we allocate seventy percent of capacity to retention?", "vi": "Hiếm khi việc sửa nền tảng lại tạo đòn bẩy rõ đến thế. Ta phân bổ 70% nguồn lực cho việc giữ chân nhé?"},
+        {"speaker": "B", "en": "Agreed. I'll circulate the revised roadmap and success metrics by end of day.", "vi": "Đồng ý. Cuối ngày nay tôi sẽ gửi lộ trình điều chỉnh và các chỉ số đo lường."}
+      ]
+    },
+    {
+      "id": "dlg-c1-pushback",
+      "cefrLevel": "C1",
+      "topic": "Thương lượng",
+      "title": "Pushing Back Diplomatically on Scope Creep",
+      "titleVi": "Từ chối khéo yêu cầu phát sinh ngoài phạm vi",
+      "roleA": "Đối tác",
+      "roleB": "Quản lý dự án",
+      "keyExpressions": ["While I see the value in...", "That falls outside our agreed scope", "Here's an alternative"],
+      "lines": [
+        {"speaker": "A", "en": "Since you're already updating the dashboard, could your team fold in a custom export engine as well?", "vi": "Vì bên bạn đang cập nhật bảng điều khiển rồi, nhóm bạn gộp luôn bộ xuất báo cáo tùy biến vào được không?"},
+        {"speaker": "B", "en": "While I certainly see the value in custom exports, building that engine falls outside our agreed Q1 scope.", "vi": "Tôi hoàn toàn thấy giá trị của bộ xuất báo cáo tùy biến, nhưng phần này nằm ngoài phạm vi quý 1 đã thống nhất."},
+        {"speaker": "A", "en": "It shouldn't take too long—our stakeholders are really counting on having it at launch.", "vi": "Chắc không mất nhiều thời gian đâu — các bên liên quan bên tôi rất kỳ vọng có nó lúc ra mắt."},
+        {"speaker": "B", "en": "To deliver it safely without jeopardizing Friday's launch, we'd need either two extra weeks or to defer the analytics filter.", "vi": "Để làm an toàn mà không ảnh hưởng ngày ra mắt thứ Sáu, chúng ta cần thêm 2 tuần hoặc tạm hoãn bộ lọc phân tích."},
+        {"speaker": "A", "en": "We definitely can't afford to delay the launch itself. What alternative would you suggest?", "vi": "Chắc chắn không thể lùi ngày ra mắt được rồi. Bạn đề xuất phương án thay thế nào?"},
+        {"speaker": "B", "en": "We can ship standard CSV export on Friday and prioritize the custom engine in sprint one post-launch.", "vi": "Chúng ta có thể giao tính năng xuất CSV chuẩn vào thứ Sáu và ưu tiên bộ tùy biến ở chu kỳ đầu ngay sau khi ra mắt."}
+      ]
+    },
+    {
+      "id": "dlg-c1-tradeoff",
+      "cefrLevel": "C1",
+      "topic": "Kỹ thuật",
+      "title": "Explaining a Complex Architecture Trade-Off",
+      "titleVi": "Giải thích đánh đổi kiến trúc cho bên không chuyên",
+      "roleA": "Lãnh đạo",
+      "roleB": "Kiến trúc sư hệ thống",
+      "keyExpressions": ["To put it in plain terms", "At the expense of...", "Down the road"],
+      "lines": [
+        {"speaker": "A", "en": "Why did the team opt for local storage first instead of real-time cloud sync everywhere?", "vi": "Tại sao nhóm lại chọn ưu tiên lưu trữ cục bộ trước thay vì đồng bộ đám mây thời gian thực cho mọi thứ?"},
+        {"speaker": "B", "en": "To put it in plain terms, real-time sync buys convenience at the expense of reliability when users are offline.", "vi": "Nói một cách dễ hiểu, đồng bộ thời gian thực mang lại sự tiện lợi nhưng phải đánh đổi độ ổn định khi người dùng mất mạng."},
+        {"speaker": "A", "en": "Doesn't keeping data locally create headaches if someone switches phones down the road?", "vi": "Nhưng lưu dữ liệu trên máy có gây phiền toái khi người dùng đổi điện thoại sau này không?"},
+        {"speaker": "B", "en": "It would if we had no export path—that's why we paired local SQLite with portable JSON backup.", "vi": "Sẽ phiền nếu không có đường xuất dữ liệu — vì vậy bên tôi đã ghép SQLite cục bộ với sao lưu JSON linh hoạt."},
+        {"speaker": "A", "en": "And what happens when we eventually introduce multi-device sync?", "vi": "Vậy khi sau này chúng ta bổ sung đồng bộ đa thiết bị thì sao?"},
+        {"speaker": "B", "en": "Because every progress event already carries a timestamp and ID, adding incremental sync later remains straightforward.", "vi": "Nhờ mọi sự kiện học đều đã có dấu thời gian và mã định danh sẵn, việc thêm đồng bộ tăng dần sau này vẫn rất gọn nhẹ."}
+      ]
+    },
+    {
+      "id": "dlg-c1-qa",
+      "cefrLevel": "C1",
+      "topic": "Thuyết trình",
+      "title": "Handling Tough Questions in an Executive Q&A",
+      "titleVi": "Xử lý câu hỏi khó khi thuyết trình",
+      "roleA": "Thành viên hội đồng",
+      "roleB": "Người trình bày",
+      "keyExpressions": ["That's a fair challenge", "What the data reveals is...", "Follow up offline"],
+      "lines": [
+        {"speaker": "A", "en": "Your projections look optimistic, yet how do you account for rising user acquisition costs across the sector?", "vi": "Dự báo của bạn khá lạc quan, nhưng bạn tính đến chi phí thu hút người dùng đang tăng toàn ngành như thế nào?"},
+        {"speaker": "B", "en": "That's a fair challenge. Rather than relying solely on paid ads, sixty percent of our new learners come through organic referrals.", "vi": "Đó là câu hỏi rất xác đáng. Thay vì chỉ dựa vào quảng cáo trả phí, 60% người học mới của chúng tôi đến từ giới thiệu tự nhiên."},
+        {"speaker": "A", "en": "Even so, referral momentum often plateaus once early adopters saturate.", "vi": "Dù vậy, đà giới thiệu thường chững lại khi nhóm người dùng đầu tiên đã bão hòa."},
+        {"speaker": "B", "en": "True—and what our cohort data reveals is that users who hit a seven-day streak refer twice as often.", "vi": "Đúng vậy — và dữ liệu nhóm người dùng của chúng tôi cho thấy người đạt chuỗi 7 ngày giới thiệu bạn bè nhiều gấp đôi."},
+        {"speaker": "A", "en": "I'd be curious to see the exact breakdown by region before we sign off.", "vi": "Tôi muốn xem chi tiết phân rã theo khu vực trước khi phê duyệt."},
+        {"speaker": "B", "en": "Certainly. I'll follow up with the regional breakdown right after this session.", "vi": "Chắc chắn rồi. Tôi sẽ gửi ngay bảng phân tích theo khu vực sau buổi họp này."}
+      ]
+    }
+  ]
+}

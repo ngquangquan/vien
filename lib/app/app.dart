@@ -6,12 +6,15 @@ import '../core/database/app_database.dart';
 import '../core/database/seed_service.dart';
 import '../core/backup/backup_service.dart';
 import '../core/notifications/notification_service.dart';
+import '../core/speaking/speaking_service.dart';
 import '../features/vocabulary/data/vocabulary_repository.dart';
 import '../features/phrases/data/phrases_repository.dart';
 import '../features/tags/data/tags_repository.dart';
 import '../features/review/data/review_repository.dart';
 import '../features/quiz/data/quiz_repository.dart';
 import '../features/settings/data/settings_repository.dart';
+import '../features/speaking/data/speaking_repository.dart';
+import '../features/grammar/data/grammar_repository.dart';
 import '../features/vocabulary/presentation/headword_detail_screen.dart';
 import 'main_scaffold.dart';
 import 'theme.dart';
@@ -40,6 +43,9 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   late final QuizRepository quizRepo;
   late final SettingsRepository settingsRepo;
   late final BackupService backupService;
+  late final SpeakingRepository speakingRepo;
+  late final GrammarRepository grammarRepo;
+  late final SpeakingService speakingService;
   bool _isReady = false;
   double _seedProgress = 0;
   String _seedMessage = 'Đang chuẩn bị dữ liệu...';
@@ -55,6 +61,9 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     quizRepo = QuizRepository(widget.db, reviewRepo);
     settingsRepo = SettingsRepository(widget.db);
     backupService = BackupService(widget.db, vocabRepo, phrasesRepo);
+    speakingRepo = SpeakingRepository(widget.db);
+    grammarRepo = GrammarRepository(widget.db);
+    speakingService = SpeakingService();
 
     _initApp();
   }
@@ -221,6 +230,9 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
         settingsRepo: settingsRepo,
         backupService: backupService,
         notifService: widget.notifService,
+        speakingRepo: speakingRepo,
+        grammarRepo: grammarRepo,
+        speakingService: speakingService,
       ),
     );
   }

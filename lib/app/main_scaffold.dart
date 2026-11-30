@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../core/backup/backup_service.dart';
 import '../core/notifications/notification_service.dart';
+import '../core/speaking/speaking_service.dart';
 import '../core/utils/responsive.dart';
+import '../features/grammar/data/grammar_repository.dart';
+import '../features/grammar/presentation/grammar_list_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/phrases/data/phrases_repository.dart';
-import '../features/phrases/presentation/phrases_list_screen.dart';
 import '../features/quiz/data/quiz_repository.dart';
 import '../features/review/data/review_repository.dart';
-import '../features/review/presentation/review_screen.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/speaking/data/speaking_repository.dart';
+import '../features/speaking/presentation/speaking_hub_screen.dart';
 import '../features/tags/data/tags_repository.dart';
 import '../features/vocabulary/data/vocabulary_repository.dart';
 import '../features/vocabulary/presentation/vocabulary_list_screen.dart';
@@ -25,6 +28,9 @@ class MainScaffold extends StatefulWidget {
   final SettingsRepository settingsRepo;
   final BackupService backupService;
   final NotificationService notifService;
+  final SpeakingRepository? speakingRepo;
+  final GrammarRepository? grammarRepo;
+  final SpeakingService? speakingService;
 
   const MainScaffold({
     super.key,
@@ -36,6 +42,9 @@ class MainScaffold extends StatefulWidget {
     required this.settingsRepo,
     required this.backupService,
     required this.notifService,
+    this.speakingRepo,
+    this.grammarRepo,
+    this.speakingService,
   });
 
   @override
@@ -45,13 +54,24 @@ class MainScaffold extends StatefulWidget {
 const _tabs = [
   (Icons.home_outlined, Icons.home, 'Trang chủ'),
   (Icons.menu_book_outlined, Icons.menu_book, 'Từ vựng'),
-  (Icons.format_quote_outlined, Icons.format_quote, 'Cụm từ'),
-  (Icons.psychology_outlined, Icons.psychology, 'Ôn tập'),
+  (Icons.spellcheck_outlined, Icons.spellcheck, 'Ngữ pháp'),
+  (Icons.record_voice_over_outlined, Icons.record_voice_over, 'Luyện nói'),
   (Icons.settings_outlined, Icons.settings, 'Cài đặt'),
 ];
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  late final SpeakingRepository _speakingRepo;
+  late final GrammarRepository _grammarRepo;
+  late final SpeakingService _speakingService;
+
+  @override
+  void initState() {
+    super.initState();
+    _speakingRepo = widget.speakingRepo ?? SpeakingRepository(widget.vocabRepo.db);
+    _grammarRepo = widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
+    _speakingService = widget.speakingService ?? SpeakingService();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,12 +82,16 @@ class _MainScaffoldState extends State<MainScaffold> {
         reviewRepo: widget.reviewRepo,
         quizRepo: widget.quizRepo,
         settingsRepo: widget.settingsRepo,
+        speakingRepo: _speakingRepo,
+        grammarRepo: _grammarRepo,
+        speakingService: _speakingService,
       ),
       VocabularyListScreen(vocabRepo: widget.vocabRepo),
-      PhrasesListScreen(phrasesRepo: widget.phrasesRepo),
-      ReviewScreen(
-        reviewRepo: widget.reviewRepo,
+      GrammarListScreen(grammarRepo: _grammarRepo),
+      SpeakingHubScreen(
+        speakingRepo: _speakingRepo,
         settingsRepo: widget.settingsRepo,
+        speakingService: _speakingService,
       ),
       SettingsScreen(
         settingsRepo: widget.settingsRepo,

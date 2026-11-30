@@ -1,0 +1,2947 @@
+{
+  "version": 2,
+  "lessons": [
+    {
+      "id": "gram-a1-present-simple",
+      "cefrLevel": "A1",
+      "title": "Thì hiện tại đơn (Present Simple)",
+      "subtitle": "Thói quen hằng ngày & sự thật hiển nhiên",
+      "summary": "Dùng để diễn tả hành động lặp đi lặp lại, thói quen, lịch trình cố định hoặc sự thật chung.",
+      "formulas": [
+        "(+) S + V(s/es) + O",
+        "(-) S + do/does + not + V-inf",
+        "(?) Do/Does + S + V-inf?"
+      ],
+      "usages": [
+        "Thói quen hằng ngày: always, usually, often, every day.",
+        "Sự thật hiển nhiên, chân lý khoa học.",
+        "Ngôi thứ 3 số ít (he/she/it) thêm -s/-es ở câu khẳng định."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "She go to work by bus every day.",
+          "right": "She goes to work by bus every day.",
+          "explanation": "Chủ ngữ ngôi thứ 3 số ít 'she' cần chia động từ thêm -es thành 'goes'."
+        },
+        {
+          "wrong": "Does he likes coffee?",
+          "right": "Does he like coffee?",
+          "explanation": "Sau trợ động từ 'does', động từ chính giữ nguyên mẫu 'like'."
+        }
+      ],
+      "examples": [
+        {"en": "I drink a glass of warm water every morning.", "vi": "Tôi uống một cốc nước ấm mỗi sáng."},
+        {"en": "He does not work on Sundays.", "vi": "Anh ấy không làm việc vào Chủ nhật."},
+        {"en": "Water boils at 100 degrees Celsius.", "vi": "Nước sôi ở 100 độ C."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-ps-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp các từ thành câu hoàn chỉnh:",
+          "words": ["She", "practices", "English", "for", "twenty", "minutes", "every", "day"],
+          "correctSentence": "She practices English for twenty minutes every day.",
+          "explanation": "Chủ ngữ 'She' đi với động từ chia 'practices', trạng ngữ tần suất đặt cuối câu."
+        },
+        {
+          "id": "ex-a1-ps-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng để hoàn thành câu:",
+          "sentence": "My brother _____ to the gym three times a week.",
+          "options": ["go", "goes", "going", "is go"],
+          "correctAnswer": "goes",
+          "explanation": "'My brother' là ngôi thứ 3 số ít và câu diễn tả thói quen nên dùng 'goes'."
+        },
+        {
+          "id": "ex-a1-ps-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần chứa lỗi sai trong câu sau:",
+          "segments": ["Does", "your sister", "watches", "the news every night?"],
+          "errorIndex": 2,
+          "correction": "watch",
+          "explanation": "Trong câu hỏi đã có trợ động từ 'Does' nên động từ chính phải ở dạng nguyên mẫu 'watch'."
+        },
+        {
+          "id": "ex-a1-ps-4",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu phủ định đúng:",
+          "words": ["They", "do", "not", "drink", "coffee", "late", "at", "night"],
+          "correctSentence": "They do not drink coffee late at night.",
+          "explanation": "Phủ định ngôi 'They' dùng 'do not + V-inf'."
+        },
+        {
+          "id": "ex-a1-ps-5",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu hỏi:",
+          "sentence": "What time _____ the library open on Saturdays?",
+          "options": ["do", "does", "is", "are"],
+          "correctAnswer": "does",
+          "explanation": "'the library' là chủ ngữ số ít nên câu hỏi với động từ thường 'open' dùng 'does'."
+        },
+        {
+          "id": "ex-a1-ps-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trong câu:",
+          "segments": ["The train", "usually", "leave", "at seven sharp."],
+          "errorIndex": 2,
+          "correction": "leaves",
+          "explanation": "Chủ ngữ 'The train' là số ít nên động từ chia thêm -s thành 'leaves'."
+        },
+        {
+          "id": "ex-a1-ps-7",
+          "type": "fill_blank",
+          "prompt": "Chọn vị trí đúng của trạng từ tần suất:",
+          "sentence": "He _____ late for team meetings.",
+          "options": ["is never", "never is", "never be", "are never"],
+          "correctAnswer": "is never",
+          "explanation": "Trạng từ tần suất (never, always, often) đứng sau động từ 'to be'."
+        },
+        {
+          "id": "ex-a1-ps-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đúng:",
+          "words": ["Do", "you", "usually", "cook", "dinner", "at", "home"],
+          "correctSentence": "Do you usually cook dinner at home?",
+          "explanation": "Câu hỏi hiện tại đơn: Do + S + usually + V-inf?"
+        }
+      ]
+    },
+    {
+      "id": "gram-a1-present-continuous",
+      "cefrLevel": "A1",
+      "title": "Thì hiện tại tiếp diễn (Present Continuous)",
+      "subtitle": "Hành động đang diễn ra ngay lúc nói",
+      "summary": "Diễn tả việc đang xảy ra tại thời điểm nói, xung quanh hiện tại hoặc kế hoạch chắc chắn trong tương lai gần.",
+      "formulas": [
+        "(+) S + am/is/are + V-ing",
+        "(-) S + am/is/are + not + V-ing",
+        "(?) Am/Is/Are + S + V-ing?"
+      ],
+      "usages": [
+        "Đang xảy ra ngay bây giờ: now, right now, at the moment.",
+        "Hành động mang tính tạm thời trong giai đoạn hiện tại.",
+        "Kế hoạch cá nhân đã sắp xếp trước cho tương lai gần."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I am knowing the answer.",
+          "right": "I know the answer.",
+          "explanation": "Động từ chỉ trạng thái nhận thức (know, want, like, understand) không dùng thì tiếp diễn."
+        }
+      ],
+      "examples": [
+        {"en": "They are discussing the project right now.", "vi": "Họ đang thảo luận về dự án ngay lúc này."},
+        {"en": "Are you meeting your friends tonight?", "vi": "Tối nay bạn có gặp bạn bè không?"}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-pc-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["We", "are", "waiting", "for", "the", "train", "at", "the", "station"],
+          "correctSentence": "We are waiting for the train at the station.",
+          "explanation": "Cấu trúc thì hiện tại tiếp diễn: We + are + waiting."
+        },
+        {
+          "id": "ex-a1-pc-2",
+          "type": "fill_blank",
+          "prompt": "Điền dạng đúng vào chỗ trống:",
+          "sentence": "Please be quiet! The baby _____.",
+          "options": ["sleeps", "is sleeping", "sleep", "slept"],
+          "correctAnswer": "is sleeping",
+          "explanation": "Lời nhắc 'Please be quiet!' cho thấy hành động đang diễn ra ngay lúc nói."
+        },
+        {
+          "id": "ex-a1-pc-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần bị sai ngữ pháp:",
+          "segments": ["Look!", "The children", "is playing", "in the garden."],
+          "errorIndex": 2,
+          "correction": "are playing",
+          "explanation": "'The children' là danh từ số nhiều nên phải đi với trợ động từ 'are'."
+        },
+        {
+          "id": "ex-a1-pc-4",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng đúng cho động từ trạng thái:",
+          "sentence": "I _____ what you mean now.",
+          "options": ["am understanding", "understand", "understands", "understanding"],
+          "correctAnswer": "understand",
+          "explanation": "'understand' là động từ chỉ nhận thức nên không chia dạng tiếp diễn."
+        },
+        {
+          "id": "ex-a1-pc-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đúng:",
+          "words": ["What", "are", "you", "reading", "at", "the", "moment"],
+          "correctSentence": "What are you reading at the moment?",
+          "explanation": "Câu hỏi Wh- ở hiện tại tiếp diễn: Wh- + are + you + V-ing?"
+        },
+        {
+          "id": "ex-a1-pc-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai chính tả động từ V-ing:",
+          "segments": ["She", "is", "writeing", "an email to her manager."],
+          "errorIndex": 2,
+          "correction": "writing",
+          "explanation": "Động từ kết thúc bằng '-e' câm ('write') khi thêm '-ing' phải bỏ 'e': 'writing'."
+        },
+        {
+          "id": "ex-a1-pc-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "I _____ my dentist tomorrow morning at nine.",
+          "options": ["am seeing", "see", "sees", "saw"],
+          "correctAnswer": "am seeing",
+          "explanation": "Lịch hẹn đã sắp xếp cụ thể trong tương lai gần dùng hiện tại tiếp diễn."
+        },
+        {
+          "id": "ex-a1-pc-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu phủ định đúng:",
+          "words": ["He", "is", "not", "wearing", "a", "jacket", "today"],
+          "correctSentence": "He is not wearing a jacket today.",
+          "explanation": "Phủ định thì hiện tại tiếp diễn: He + is not + wearing."
+        }
+      ]
+    },
+    {
+      "id": "gram-a1-articles",
+      "cefrLevel": "A1",
+      "title": "Mạo từ (a / an / the / zero)",
+      "subtitle": "Cách xác định danh từ chung và danh từ cụ thể",
+      "summary": "Chọn đúng mạo từ dựa trên âm đầu của từ tiếp theo và việc người nghe đã biết đối tượng đó hay chưa.",
+      "formulas": [
+        "a + phụ âm (phát âm): a book, a university",
+        "an + nguyên âm (phát âm): an apple, an hour",
+        "the + đối tượng đã xác định / duy nhất"
+      ],
+      "usages": [
+        "Dùng 'a/an' khi nhắc tới danh từ đếm được số ít lần đầu tiên.",
+        "Dùng 'the' khi cả người nói và người nghe đều biết rõ đối tượng.",
+        "Không dùng mạo từ trước danh từ số nhiều nói chung (I like dogs)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "He is a honest man.",
+          "right": "He is an honest man.",
+          "explanation": "Chữ 'h' trong 'honest' câm nên từ bắt đầu bằng âm nguyên âm /ɒ/, phải dùng 'an'."
+        }
+      ],
+      "examples": [
+        {"en": "I bought an umbrella because the sky was dark.", "vi": "Tôi đã mua một chiếc ô vì bầu trời tối sầm."},
+        {"en": "She wants to study at a university in London.", "vi": "Cô ấy muốn học tại một trường đại học ở London."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-art-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["Please", "close", "the", "window", "before", "you", "leave"],
+          "correctSentence": "Please close the window before you leave.",
+          "explanation": "Dùng 'the window' vì cả hai người đều biết cửa sổ nào."
+        },
+        {
+          "id": "ex-a1-art-2",
+          "type": "fill_blank",
+          "prompt": "Chọn mạo từ đúng:",
+          "sentence": "We waited for _____ hour at the airport.",
+          "options": ["a", "an", "the", "no article"],
+          "correctAnswer": "an",
+          "explanation": "'hour' bắt đầu bằng âm /aʊ/ (chữ h câm) nên dùng 'an'."
+        },
+        {
+          "id": "ex-a1-art-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trong câu sau:",
+          "segments": ["My father", "works as", "an", "university lecturer."],
+          "errorIndex": 2,
+          "correction": "a",
+          "explanation": "'university' phát âm bắt đầu bằng /juː/ (phụ âm /j/) nên phải dùng 'a'."
+        },
+        {
+          "id": "ex-a1-art-4",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng cho câu nói chung:",
+          "sentence": "_____ cats are usually very independent pets.",
+          "options": ["A", "An", "The", "(Không dùng mạo từ)"],
+          "correctAnswer": "(Không dùng mạo từ)",
+          "explanation": "Danh từ số nhiều nói chung chung không dùng mạo từ đứng trước."
+        },
+        {
+          "id": "ex-a1-art-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["The", "moon", "looks", "very", "bright", "tonight"],
+          "correctSentence": "The moon looks very bright tonight.",
+          "explanation": "'moon' là sự vật duy nhất nên luôn dùng mạo từ 'The'."
+        },
+        {
+          "id": "ex-a1-art-6",
+          "type": "error_spot",
+          "prompt": "Tìm phần sai trong câu:",
+          "segments": ["I need", "a", "honest opinion", "about my plan."],
+          "errorIndex": 1,
+          "correction": "an",
+          "explanation": "'honest' bắt đầu bằng âm nguyên âm nên dùng 'an honest opinion'."
+        },
+        {
+          "id": "ex-a1-art-7",
+          "type": "fill_blank",
+          "prompt": "Điền mạo từ phù hợp:",
+          "sentence": "I saw a dog in the park. _____ dog was chasing a ball.",
+          "options": ["A", "An", "The", "(Không dùng)"],
+          "correctAnswer": "The",
+          "explanation": "Khi nhắc lại đối tượng đã được giới thiệu ở câu trước, dùng 'The'."
+        },
+        {
+          "id": "ex-a1-art-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "plays", "the", "piano", "every", "evening"],
+          "correctSentence": "She plays the piano every evening.",
+          "explanation": "Trước tên nhạc cụ khi dùng với động từ 'play' thường dùng mạo từ 'the'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a1-prepositions",
+      "cefrLevel": "A1",
+      "title": "Giới từ thời gian & nơi chốn (in / on / at)",
+      "subtitle": "Phân biệt chuẩn 3 giới từ dùng nhiều nhất",
+      "summary": "Ghi nhớ quy tắc thu hẹp dần từ rộng đến hẹp: IN (lớn/dài) → ON (bề mặt/ngày) → AT (điểm cụ thể/giờ).",
+      "formulas": [
+        "IN: tháng, năm, mùa, buổi (in May, in 2026, in the morning)",
+        "ON: ngày cụ thể, thứ, bề mặt (on Monday, on May 5th, on the table)",
+        "AT: giờ chính xác, điểm cụ thể (at 7:30, at home, at the bus stop)"
+      ],
+      "usages": [
+        "Lưu ý ngoại lệ quen thuộc: at night, at the weekend, on time.",
+        "Không dùng in/on/at trước yesterday, today, tomorrow, last/next week."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I will see you in Monday morning.",
+          "right": "I will see you on Monday morning.",
+          "explanation": "Khi có tên thứ (Monday) đứng trước buổi, ta luôn dùng 'on'."
+        }
+      ],
+      "examples": [
+        {"en": "The meeting starts at nine o'clock on Friday.", "vi": "Cuộc họp bắt đầu lúc 9 giờ vào thứ Sáu."},
+        {"en": "She was born in October in Hanoi.", "vi": "Cô ấy sinh vào tháng Mười tại Hà Nội."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-prep-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Our", "flight", "arrives", "at", "midnight", "on", "Saturday"],
+          "correctSentence": "Our flight arrives at midnight on Saturday.",
+          "explanation": "'at midnight' đi với thời điểm chính xác và 'on Saturday' đi với thứ."
+        },
+        {
+          "id": "ex-a1-prep-2",
+          "type": "fill_blank",
+          "prompt": "Chọn giới từ phù hợp:",
+          "sentence": "They moved to this neighborhood _____ 2022.",
+          "options": ["at", "on", "in", "by"],
+          "correctAnswer": "in",
+          "explanation": "Trước năm (2022) dùng giới từ 'in'."
+        },
+        {
+          "id": "ex-a1-prep-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai trong câu:",
+          "segments": ["Let's meet", "on", "the coffee shop", "at 5 p.m."],
+          "errorIndex": 1,
+          "correction": "at",
+          "explanation": "Địa điểm gặp mặt cụ thể dùng 'at the coffee shop'."
+        },
+        {
+          "id": "ex-a1-prep-4",
+          "type": "fill_blank",
+          "prompt": "Chọn giới từ đúng:",
+          "sentence": "Her birthday is _____ March 15th.",
+          "options": ["in", "on", "at", "for"],
+          "correctAnswer": "on",
+          "explanation": "Khi có ngày cụ thể trong tháng (March 15th) dùng 'on'."
+        },
+        {
+          "id": "ex-a1-prep-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["The", "keys", "are", "on", "the", "kitchen", "table"],
+          "correctSentence": "The keys are on the kitchen table.",
+          "explanation": "Vị trí nằm trên bề mặt dùng 'on'."
+        },
+        {
+          "id": "ex-a1-prep-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai về giới từ:",
+          "segments": ["I usually", "study vocabulary", "on", "the evening."],
+          "errorIndex": 2,
+          "correction": "in",
+          "explanation": "Các buổi trong ngày (morning, afternoon, evening) dùng 'in', riêng 'night' dùng 'at'."
+        },
+        {
+          "id": "ex-a1-prep-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "Did you call your parents _____ yesterday?",
+          "options": ["on", "in", "at", "(Không dùng giới từ)"],
+          "correctAnswer": "(Không dùng giới từ)",
+          "explanation": "Trước 'yesterday', 'today', 'tomorrow' không dùng in/on/at."
+        },
+        {
+          "id": "ex-a1-prep-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["He", "prefers", "working", "quietly", "at", "night"],
+          "correctSentence": "He prefers working quietly at night.",
+          "explanation": "Cụm cố định chỉ ban đêm là 'at night'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a1-there-is-are",
+      "cefrLevel": "A1",
+      "title": "Cấu trúc 'There is / There are'",
+      "subtitle": "Mô tả sự tồn tại của người và vật",
+      "summary": "Dùng 'There is' với danh từ số ít hoặc không đếm được, và 'There are' với danh từ số nhiều.",
+      "formulas": [
+        "There is + a/an + N(số ít) / N(không đếm được)",
+        "There are + số lượng/some + N(số nhiều)",
+        "Is there...? / Are there...?"
+      ],
+      "usages": [
+        "Khi liệt kê nhiều vật, động từ chia theo danh từ đứng ngay sau 'there is/are'.",
+        "Câu phủ định và câu hỏi thường dùng 'any' với danh từ số nhiều hoặc không đếm được."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "There have many people in the room.",
+          "right": "There are many people in the room.",
+          "explanation": "Không dịch 'có' thành 'There have'; luôn dùng 'There is / There are'."
+        }
+      ],
+      "examples": [
+        {"en": "There is a pharmacy across from the bank.", "vi": "Có một hiệu thuốc đối diện ngân hàng."},
+        {"en": "Are there any empty seats near the window?", "vi": "Có ghế trống nào gần cửa sổ không?"}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-tia-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu mô tả đúng:",
+          "words": ["There", "are", "three", "notebooks", "inside", "my", "bag"],
+          "correctSentence": "There are three notebooks inside my bag.",
+          "explanation": "'three notebooks' là số nhiều nên dùng 'There are'."
+        },
+        {
+          "id": "ex-a1-tia-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "_____ any cold water left in the bottle?",
+          "options": ["Is there", "Are there", "Have there", "There is"],
+          "correctAnswer": "Is there",
+          "explanation": "'water' là danh từ không đếm được nên câu hỏi dùng 'Is there'."
+        },
+        {
+          "id": "ex-a1-tia-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai phổ biến của người Việt:",
+          "segments": ["There have", "two new cafés", "on", "this street."],
+          "errorIndex": 0,
+          "correction": "There are",
+          "explanation": "Không dùng 'There have'; danh từ số nhiều dùng 'There are'."
+        },
+        {
+          "id": "ex-a1-tia-4",
+          "type": "fill_blank",
+          "prompt": "Chọn từ đúng:",
+          "sentence": "There aren't _____ supermarkets open after midnight.",
+          "options": ["some", "any", "a", "an"],
+          "correctAnswer": "any",
+          "explanation": "Trong câu phủ định với danh từ số nhiều, dùng 'any'."
+        },
+        {
+          "id": "ex-a1-tia-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đúng:",
+          "words": ["Is", "there", "a", "quiet", "place", "to", "study", "here"],
+          "correctSentence": "Is there a quiet place to study here?",
+          "explanation": "Câu hỏi số ít: Is there + a + N?"
+        },
+        {
+          "id": "ex-a1-tia-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["There is", "a lot of", "cars", "on the bridge today."],
+          "errorIndex": 0,
+          "correction": "There are",
+          "explanation": "'cars' là danh từ đếm được số nhiều nên phải dùng 'There are'."
+        },
+        {
+          "id": "ex-a1-tia-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "There _____ a sofa and two armchairs in the living room.",
+          "options": ["is", "are", "have", "be"],
+          "correctAnswer": "is",
+          "explanation": "Khi liệt kê, động từ chia theo danh từ đứng gần nhất là 'a sofa' (số ít) -> 'is'."
+        },
+        {
+          "id": "ex-a1-tia-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["There", "is", "some", "fresh", "milk", "in", "the", "fridge"],
+          "correctSentence": "There is some fresh milk in the fridge.",
+          "explanation": "'milk' không đếm được nên dùng 'There is some...'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a1-pronouns-possessives",
+      "cefrLevel": "A1",
+      "title": "Đại từ & Tính từ sở hữu (my / mine / me)",
+      "subtitle": "Phân biệt chủ ngữ, tân ngữ và sở hữu",
+      "summary": "Dùng đúng vị trí của đại từ chủ ngữ (I, he, she), tân ngữ (me, him, her), tính từ sở hữu (my, his, her + N) và đại từ sở hữu (mine, yours, hers).",
+      "formulas": [
+        "Tính từ sở hữu + Danh từ: my phone, their car",
+        "Đại từ sở hữu (đứng một mình): mine, yours, his, hers, ours, theirs",
+        "Động từ / Giới từ + Tân ngữ: call me, listen to them"
+      ],
+      "usages": [
+        "Không thêm danh từ sau 'mine / yours / theirs'.",
+        "Phân biệt 'its' (của nó) và 'it's' (= it is)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "This notebook is my.",
+          "right": "This notebook is mine.",
+          "explanation": "Khi không có danh từ theo sau, phải dùng đại từ sở hữu 'mine' thay vì 'my'."
+        }
+      ],
+      "examples": [
+        {"en": "Please send the file to me before noon.", "vi": "Vui lòng gửi tệp cho tôi trước buổi trưa."},
+        {"en": "Your pronunciation is clearer than mine.", "vi": "Phát âm của bạn rõ hơn của tôi."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a1-pro-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["This", "blue", "backpack", "is", "mine", "not", "yours"],
+          "correctSentence": "This blue backpack is mine not yours.",
+          "explanation": "Đứng độc lập cuối câu dùng đại từ sở hữu 'mine' và 'yours'."
+        },
+        {
+          "id": "ex-a1-pro-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đại từ tân ngữ đúng:",
+          "sentence": "Our teacher always encourages _____ to speak up in class.",
+          "options": ["we", "us", "our", "ours"],
+          "correctAnswer": "us",
+          "explanation": "Đứng sau động từ 'encourages' làm tân ngữ phải dùng 'us'."
+        },
+        {
+          "id": "ex-a1-pro-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["The dog", "is wagging", "it's", "tail happily."],
+          "errorIndex": 2,
+          "correction": "its",
+          "explanation": "'its' (không có dấu nháy) mới là tính từ sở hữu; 'it's' là viết tắt của 'it is'."
+        },
+        {
+          "id": "ex-a1-pro-4",
+          "type": "fill_blank",
+          "prompt": "Chọn từ đúng:",
+          "sentence": "She forgot _____ umbrella on the train.",
+          "options": ["she", "her", "hers", "herself"],
+          "correctAnswer": "her",
+          "explanation": "Trước danh từ 'umbrella' dùng tính từ sở hữu 'her'."
+        },
+        {
+          "id": "ex-a1-pro-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["Can", "you", "help", "them", "carry", "those", "boxes"],
+          "correctSentence": "Can you help them carry those boxes?",
+          "explanation": "Sau động từ 'help' dùng tân ngữ 'them'."
+        },
+        {
+          "id": "ex-a1-pro-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trong câu:",
+          "segments": ["Me and my friend", "are planning", "a trip", "next month."],
+          "errorIndex": 0,
+          "correction": "My friend and I",
+          "explanation": "Ở vị trí chủ ngữ đứng đầu câu, dùng 'I' (lịch sự đặt người khác trước: 'My friend and I')."
+        },
+        {
+          "id": "ex-a1-pro-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "I like their apartment, but _____ is closer to the station.",
+          "options": ["our", "ours", "we", "us"],
+          "correctAnswer": "ours",
+          "explanation": "Thay cho cụm 'our apartment' ở vị trí chủ ngữ dùng đại từ sở hữu 'ours'."
+        },
+        {
+          "id": "ex-a1-pro-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["He", "gave", "me", "his", "business", "card"],
+          "correctSentence": "He gave me his business card.",
+          "explanation": "Sau 'gave' dùng tân ngữ 'me', trước 'business card' dùng 'his'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-past-simple",
+      "cefrLevel": "A2",
+      "title": "Thì quá khứ đơn (Past Simple)",
+      "subtitle": "Kể lại sự việc đã kết thúc trong quá khứ",
+      "summary": "Dùng cho hành động xảy ra và chấm dứt hoàn toàn ở một thời điểm xác định trong quá khứ.",
+      "formulas": [
+        "(+) S + V-ed / V2",
+        "(-) S + did not (didn't) + V-inf",
+        "(?) Did + S + V-inf?"
+      ],
+      "usages": [
+        "Dấu hiệu: yesterday, last week, two days ago, in 2020.",
+        "Động từ 'to be' chia thành was (I/he/she/it) và were (you/we/they)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "Did you went to the party yesterday?",
+          "right": "Did you go to the party yesterday?",
+          "explanation": "Sau 'Did' hoặc 'didn't', động từ quay về dạng nguyên mẫu 'go'."
+        }
+      ],
+      "examples": [
+        {"en": "We visited the museum two days ago.", "vi": "Chúng tôi đã thăm bảo tàng hai ngày trước."},
+        {"en": "I did not sleep well last night.", "vi": "Đêm qua tôi ngủ không ngon giấc."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-past-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["They", "finished", "the", "report", "late", "last", "night"],
+          "correctSentence": "They finished the report late last night.",
+          "explanation": "'last night' là mốc quá khứ nên động từ chia quá khứ đơn 'finished'."
+        },
+        {
+          "id": "ex-a2-past-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "She _____ her keys at the office yesterday.",
+          "options": ["leave", "leaves", "left", "leaving"],
+          "correctAnswer": "left",
+          "explanation": "Quá khứ bất quy tắc của 'leave' là 'left'."
+        },
+        {
+          "id": "ex-a2-past-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần chứa lỗi sai:",
+          "segments": ["We", "didn't", "bought", "anything at the market."],
+          "errorIndex": 2,
+          "correction": "buy",
+          "explanation": "Sau trợ động từ phủ định 'didn't', động từ phải giữ nguyên mẫu 'buy'."
+        },
+        {
+          "id": "ex-a2-past-4",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng quá khứ của 'to be':",
+          "sentence": "_____ you tired after the long flight?",
+          "options": ["Did", "Was", "Were", "Are"],
+          "correctAnswer": "Were",
+          "explanation": "Với tính từ 'tired' và chủ ngữ 'you', câu hỏi quá khứ dùng 'Were'."
+        },
+        {
+          "id": "ex-a2-past-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi quá khứ đúng:",
+          "words": ["Where", "did", "you", "spend", "your", "summer", "holiday"],
+          "correctSentence": "Where did you spend your summer holiday?",
+          "explanation": "Wh- + did + S + V-inf ('spend')."
+        },
+        {
+          "id": "ex-a2-past-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai động từ bất quy tắc:",
+          "segments": ["He", "teached", "English", "at a local school in 2019."],
+          "errorIndex": 1,
+          "correction": "taught",
+          "explanation": "'teach' là động từ bất quy tắc: quá khứ là 'taught', không phải 'teached'."
+        },
+        {
+          "id": "ex-a2-past-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "The concert _____ at eight and ended at ten.",
+          "options": ["begin", "begins", "began", "begun"],
+          "correctAnswer": "began",
+          "explanation": "Quá khứ đơn của 'begin' là 'began' (cùng thì với 'ended')."
+        },
+        {
+          "id": "ex-a2-past-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["I", "wrote", "down", "all", "the", "new", "phrases"],
+          "correctSentence": "I wrote down all the new phrases.",
+          "explanation": "Quá khứ của 'write' là 'wrote'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-future",
+      "cefrLevel": "A2",
+      "title": "Tương lai với 'will' & 'be going to'",
+      "subtitle": "Quyết định tức thời vs kế hoạch đã định sẵn",
+      "summary": "Phân biệt khi nào dùng 'will' (quyết định ngay lúc nói, lời hứa) và 'be going to' (dự định trước, dự đoán có căn cứ).",
+      "formulas": [
+        "S + will + V-inf",
+        "S + am/is/are + going to + V-inf"
+      ],
+      "usages": [
+        "Will: quyết định ngay lúc nói (I'll answer the phone), lời hứa, đề nghị giúp đỡ.",
+        "Be going to: kế hoạch đã bàn từ trước, dấu hiệu rõ ràng ở hiện tại (Look at those clouds — it's going to rain)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "Look at the dark clouds! It will raining soon.",
+          "right": "Look at the dark clouds! It is going to rain soon.",
+          "explanation": "Có dấu hiệu rõ rệt trước mắt dùng 'is going to rain', và sau 'will' luôn là V-inf."
+        }
+      ],
+      "examples": [
+        {"en": "I forgot my wallet. Don't worry, I will pay for lunch.", "vi": "Tôi quên ví rồi. Đừng lo, tôi sẽ trả tiền bữa trưa."},
+        {"en": "We are going to launch our new product next month.", "vi": "Chúng tôi dự định ra mắt sản phẩm mới vào tháng sau."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-fut-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "is", "going", "to", "take", "a", "cooking", "class"],
+          "correctSentence": "She is going to take a cooking class.",
+          "explanation": "Cấu trúc dự định tương lai: She + is going to + V-inf."
+        },
+        {
+          "id": "ex-a2-fut-2",
+          "type": "fill_blank",
+          "prompt": "Chọn phương án tự nhiên nhất:",
+          "sentence": "The phone is ringing. — OK, I _____ get it.",
+          "options": ["am going to", "will", "going to", "get"],
+          "correctAnswer": "will",
+          "explanation": "Quyết định đưa ra ngay tại thời điểm nói dùng 'will'."
+        },
+        {
+          "id": "ex-a2-fut-3",
+          "type": "error_spot",
+          "prompt": "Tìm phần sai ngữ pháp:",
+          "segments": ["They", "are going", "visit", "their grandparents this weekend."],
+          "errorIndex": 2,
+          "correction": "to visit",
+          "explanation": "Cấu trúc chuẩn là 'be going to + V-inf' nên thiếu 'to' trước 'visit'."
+        },
+        {
+          "id": "ex-a2-fut-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành lời hứa:",
+          "sentence": "I promise I _____ tell anyone your secret.",
+          "options": ["won't", "am not going", "didn't", "don't"],
+          "correctAnswer": "won't",
+          "explanation": "Lời hứa trong tương lai dùng 'will / won't'."
+        },
+        {
+          "id": "ex-a2-fut-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu dự đoán có căn cứ:",
+          "words": ["Look", "at", "that", "traffic", "we", "are", "going", "to", "be", "late"],
+          "correctSentence": "Look at that traffic we are going to be late.",
+          "explanation": "Thấy tắc đường trước mắt -> dự đoán có dấu hiệu rõ dùng 'are going to be'."
+        },
+        {
+          "id": "ex-a2-fut-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai:",
+          "segments": ["Will", "you", "to help", "me move this desk?"],
+          "errorIndex": 2,
+          "correction": "help",
+          "explanation": "Sau 'will' luôn là động từ nguyên mẫu không 'to'."
+        },
+        {
+          "id": "ex-a2-fut-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "We bought the tickets! We _____ fly to Da Nang next Friday.",
+          "options": ["are going to", "will", "shall", "would"],
+          "correctAnswer": "are going to",
+          "explanation": "Đã mua vé (kế hoạch chuẩn bị từ trước) dùng 'are going to'."
+        },
+        {
+          "id": "ex-a2-fut-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đề nghị giúp đỡ:",
+          "words": ["I", "will", "carry", "your", "heavy", "suitcase", "upstairs"],
+          "correctSentence": "I will carry your heavy suitcase upstairs.",
+          "explanation": "Đề nghị giúp đỡ ngay lúc nói dùng 'I will + V-inf'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-comparatives",
+      "cefrLevel": "A2",
+      "title": "So sánh hơn & So sánh nhất",
+      "subtitle": "So sánh tính từ/trạng từ ngắn và dài",
+      "summary": "Dùng đuôi -er/-est cho tính từ ngắn (1 âm tiết) và more/the most cho tính từ dài (từ 2 âm tiết trở lên).",
+      "formulas": [
+        "So sánh hơn: adj-er + than / more + adj + than",
+        "So sánh nhất: the + adj-est / the most + adj",
+        "Bất quy tắc: good → better → the best; bad → worse → the worst"
+      ],
+      "usages": [
+        "Tính từ kết thúc bằng -y đổi y thành i + er/est (happy → happier → happiest).",
+        "Không dùng đồng thời 'more' và '-er' (không viết 'more cheaper')."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "This phone is more cheaper than that one.",
+          "right": "This phone is cheaper than that one.",
+          "explanation": "'cheap' là tính từ ngắn nên chỉ thêm -er, không thêm 'more'."
+        }
+      ],
+      "examples": [
+        {"en": "Speaking with a partner is more effective than memorizing lists.", "vi": "Nói chuyện với bạn học hiệu quả hơn việc học thuộc danh sách từ."},
+        {"en": "That was the best presentation of the day.", "vi": "Đó là bài thuyết trình hay nhất trong ngày."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-comp-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["This", "route", "is", "much", "faster", "than", "the", "highway"],
+          "correctSentence": "This route is much faster than the highway.",
+          "explanation": "'much' có thể đứng trước dạng so sánh hơn 'faster than' để nhấn mạnh."
+        },
+        {
+          "id": "ex-a2-comp-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "Health is _____ important than money.",
+          "options": ["most", "more", "the most", "very"],
+          "correctAnswer": "more",
+          "explanation": "Có từ 'than' nên dùng so sánh hơn với tính từ dài 'more important'."
+        },
+        {
+          "id": "ex-a2-comp-3",
+          "type": "error_spot",
+          "prompt": "Chọn đoạn chứa lỗi sai:",
+          "segments": ["Mount Fansipan", "is", "highest", "mountain in Vietnam."],
+          "errorIndex": 2,
+          "correction": "the highest",
+          "explanation": "So sánh nhất luôn cần mạo từ 'the' đứng trước ('the highest')."
+        },
+        {
+          "id": "ex-a2-comp-4",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng bất quy tắc đúng:",
+          "sentence": "My headache is getting _____ today than yesterday.",
+          "options": ["badder", "worse", "worst", "more bad"],
+          "correctAnswer": "worse",
+          "explanation": "So sánh hơn của 'bad' là 'worse'."
+        },
+        {
+          "id": "ex-a2-comp-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu so sánh bằng:",
+          "words": ["His", "new", "laptop", "is", "as", "light", "as", "mine"],
+          "correctSentence": "His new laptop is as light as mine.",
+          "explanation": "So sánh bằng dùng 'as + adj + as'."
+        },
+        {
+          "id": "ex-a2-comp-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi lặp từ so sánh:",
+          "segments": ["Learning", "with examples", "is", "more easier than memorizing rules."],
+          "errorIndex": 3,
+          "correction": "easier than memorizing rules.",
+          "explanation": "'easy' chuyển thành 'easier', không dùng thêm 'more'."
+        },
+        {
+          "id": "ex-a2-comp-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "This is _____ movie I have ever watched.",
+          "options": ["more exciting", "the most exciting", "most exciting", "excitingest"],
+          "correctAnswer": "the most exciting",
+          "explanation": "So sánh nhất với tính từ dài 'exciting' là 'the most exciting'."
+        },
+        {
+          "id": "ex-a2-comp-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "speaks", "more", "clearly", "than", "before"],
+          "correctSentence": "She speaks more clearly than before.",
+          "explanation": "Trạng từ kết thúc bằng '-ly' ('clearly') dùng 'more clearly than'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-modals",
+      "cefrLevel": "A2",
+      "title": "Động từ khuyết thiếu (can / should / must / have to)",
+      "subtitle": "Khả năng, lời khuyên và nghĩa vụ",
+      "summary": "Động từ khuyết thiếu đứng trước động từ nguyên mẫu không 'to' và không chia theo chủ ngữ.",
+      "formulas": [
+        "S + can / should / must + V-inf",
+        "S + have/has to + V-inf"
+      ],
+      "usages": [
+        "can: khả năng hoặc xin phép.",
+        "should: lời khuyên nên làm gì.",
+        "must vs have to: 'must' mang tính bắt buộc/tự nhủ; 'don't have to' nghĩa là không cần thiết, còn 'mustn't' là cấm."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "You should to practice speaking every day.",
+          "right": "You should practice speaking every day.",
+          "explanation": "Sau 'should', 'can', 'must' dùng động từ nguyên mẫu không có 'to'."
+        }
+      ],
+      "examples": [
+        {"en": "You should review new words before going to sleep.", "vi": "Bạn nên ôn lại từ mới trước khi đi ngủ."},
+        {"en": "Visitors must not take photos inside the hall.", "vi": "Khách tham quan không được chụp ảnh bên trong hội trường."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-mod-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["You", "should", "listen", "carefully", "to", "her", "advice"],
+          "correctSentence": "You should listen carefully to her advice.",
+          "explanation": "Cấu trúc lời khuyên: You + should + V-inf ('listen')."
+        },
+        {
+          "id": "ex-a2-mod-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng nghĩa:",
+          "sentence": "Tomorrow is a holiday, so we _____ wake up early.",
+          "options": ["mustn't", "don't have to", "can't", "shouldn't to"],
+          "correctAnswer": "don't have to",
+          "explanation": "'don't have to' nghĩa là không cần thiết phải dậy sớm (khác với bị cấm 'mustn't')."
+        },
+        {
+          "id": "ex-a2-mod-3",
+          "type": "error_spot",
+          "prompt": "Tìm phần sai ngữ pháp:",
+          "segments": ["He", "cans", "speak", "three languages fluently."],
+          "errorIndex": 1,
+          "correction": "can",
+          "explanation": "Động từ khuyết thiếu 'can' không bao giờ thêm '-s' với ngôi he/she/it."
+        },
+        {
+          "id": "ex-a2-mod-4",
+          "type": "fill_blank",
+          "prompt": "Chọn câu cấm đoán phù hợp:",
+          "sentence": "Passengers _____ smoke anywhere inside the train.",
+          "options": ["don't have to", "mustn't", "might", "needn't"],
+          "correctAnswer": "mustn't",
+          "explanation": "'mustn't' diễn tả quy định cấm đoán tuyệt đối."
+        },
+        {
+          "id": "ex-a2-mod-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi lịch sự:",
+          "words": ["Could", "you", "repeat", "that", "sentence", "more", "slowly"],
+          "correctSentence": "Could you repeat that sentence more slowly?",
+          "explanation": "Dùng 'Could you + V-inf?' để nhờ lịch sự."
+        },
+        {
+          "id": "ex-a2-mod-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai sau động từ khuyết thiếu:",
+          "segments": ["You", "must", "to submit", "your tax form by Friday."],
+          "errorIndex": 2,
+          "correction": "submit",
+          "explanation": "Sau 'must' dùng nguyên mẫu không 'to'."
+        },
+        {
+          "id": "ex-a2-mod-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu với 'have to':",
+          "sentence": "She _____ wear a uniform at her new school.",
+          "options": ["have to", "has to", "having to", "must to"],
+          "correctAnswer": "has to",
+          "explanation": "Ngôi thứ 3 số ít 'She' chia 'has to'."
+        },
+        {
+          "id": "ex-a2-mod-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["We", "had", "to", "wait", "twenty", "minutes", "for", "a", "table"],
+          "correctSentence": "We had to wait twenty minutes for a table.",
+          "explanation": "Quá khứ của 'must / have to' dùng 'had to + V-inf'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-quantifiers",
+      "cefrLevel": "A2",
+      "title": "Lượng từ (much / many / a lot of / a few / a little)",
+      "subtitle": "Phân biệt danh từ đếm được & không đếm được",
+      "summary": "Chọn lượng từ phù hợp dựa vào việc danh từ đứng sau đếm được số nhiều hay không đếm được.",
+      "formulas": [
+        "Đếm được số nhiều: many, (a) few, several",
+        "Không đếm được: much, (a) little",
+        "Cả hai loại: a lot of, lots of, some, any"
+      ],
+      "usages": [
+        "'a few / a little' mang nghĩa tích cực (có một ít, đủ dùng); 'few / little' mang nghĩa tiêu cực (quá ít, hầu như không).",
+        "'much / many' thường dùng nhiều hơn trong câu phủ định và câu hỏi."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "How many money do you need?",
+          "right": "How much money do you need?",
+          "explanation": "'money' là danh từ không đếm được nên phải dùng 'How much'."
+        }
+      ],
+      "examples": [
+        {"en": "We have a little time before the train leaves.", "vi": "Chúng ta còn một chút thời gian trước khi tàu chạy."},
+        {"en": "How many chapters did you read today?", "vi": "Hôm nay bạn đã đọc bao nhiêu chương?"}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-qnt-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đúng:",
+          "words": ["How", "much", "sugar", "do", "you", "want", "in", "your", "tea"],
+          "correctSentence": "How much sugar do you want in your tea?",
+          "explanation": "'sugar' không đếm được nên hỏi số lượng dùng 'How much'."
+        },
+        {
+          "id": "ex-a2-qnt-2",
+          "type": "fill_blank",
+          "prompt": "Chọn lượng từ phù hợp:",
+          "sentence": "I only need _____ minutes to finish this task.",
+          "options": ["a little", "a few", "much", "little"],
+          "correctAnswer": "a few",
+          "explanation": "'minutes' là danh từ đếm được số nhiều nên dùng 'a few'."
+        },
+        {
+          "id": "ex-a2-qnt-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai về danh từ không đếm được:",
+          "segments": ["She gave me", "many", "useful advice", "before the interview."],
+          "errorIndex": 1,
+          "correction": "a lot of",
+          "explanation": "'advice' là danh từ không đếm được (không dùng 'many' hoặc thêm -s)."
+        },
+        {
+          "id": "ex-a2-qnt-4",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "There isn't _____ traffic on this road on Sunday mornings.",
+          "options": ["many", "much", "a few", "several"],
+          "correctAnswer": "much",
+          "explanation": "'traffic' là danh từ không đếm được trong câu phủ định -> dùng 'much'."
+        },
+        {
+          "id": "ex-a2-qnt-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["We", "took", "a", "lot", "of", "photos", "during", "our", "trip"],
+          "correctSentence": "We took a lot of photos during our trip.",
+          "explanation": "'a lot of' dùng tự nhiên trong câu khẳng định với danh từ số nhiều."
+        },
+        {
+          "id": "ex-a2-qnt-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["How much", "people", "attended", "the online workshop?"],
+          "errorIndex": 0,
+          "correction": "How many",
+          "explanation": "'people' là danh từ đếm được số nhiều nên phải dùng 'How many'."
+        },
+        {
+          "id": "ex-a2-qnt-7",
+          "type": "fill_blank",
+          "prompt": "Chọn lượng từ đúng sắc thái nghĩa:",
+          "sentence": "Hurry up! We have very _____ time left.",
+          "options": ["few", "a few", "little", "a lot"],
+          "correctAnswer": "little",
+          "explanation": "'Hurry up!' cho thấy hầu như không còn thời gian ('very little' + time)."
+        },
+        {
+          "id": "ex-a2-qnt-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Only", "a", "few", "students", "missed", "the", "morning", "quiz"],
+          "correctSentence": "Only a few students missed the morning quiz.",
+          "explanation": "'a few' đứng trước danh từ đếm được số nhiều 'students'."
+        }
+      ]
+    },
+    {
+      "id": "gram-a2-past-continuous",
+      "cefrLevel": "A2",
+      "title": "Thì quá khứ tiếp diễn (Past Continuous)",
+      "subtitle": "Hành động đang diễn ra tại một thời điểm trong quá khứ",
+      "summary": "Diễn tả bối cảnh hoặc hành động đang xảy ra (was/were + V-ing) thì có một hành động khác xen vào (quá khứ đơn).",
+      "formulas": [
+        "(+) S + was/were + V-ing",
+        "When + S + V2 (xen vào), S + was/were + V-ing (đang diễn ra)",
+        "While + S + was/were + V-ing, S + was/were + V-ing (song song)"
+      ],
+      "usages": [
+        "Nhấn mạnh quá trình đang diễn ra tại giờ cụ thể quá khứ: at 8 p.m. yesterday.",
+        "Kể chuyện tạo bối cảnh tự nhiên trước khi nêu sự việc chính."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "When I was walking home, I was seeing an old friend.",
+          "right": "When I was walking home, I saw an old friend.",
+          "explanation": "Hành động bất chợt xen vào ('gặp bạn') dùng thì quá khứ đơn 'saw'."
+        }
+      ],
+      "examples": [
+        {"en": "I was cooking dinner when the lights went out.", "vi": "Tôi đang nấu bữa tối thì mất điện."},
+        {"en": "What were you doing at nine o'clock last night?", "vi": "9 giờ tối qua bạn đang làm gì?"}
+      ],
+      "exercises": [
+        {
+          "id": "ex-a2-pcon-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["She", "was", "reading", "a", "book", "when", "I", "called"],
+          "correctSentence": "She was reading a book when I called.",
+          "explanation": "Hành động đang diễn ra ('was reading') bị hành động ngắn ('called') xen vào."
+        },
+        {
+          "id": "ex-a2-pcon-2",
+          "type": "fill_blank",
+          "prompt": "Chọn thì đúng cho hành động đang diễn ra:",
+          "sentence": "At 10 a.m. yesterday, our team _____ the quarterly results.",
+          "options": ["discussed", "was discussing", "discusses", "is discussing"],
+          "correctAnswer": "was discussing",
+          "explanation": "Có mốc giờ cụ thể trong quá khứ ('At 10 a.m. yesterday') -> quá khứ tiếp diễn."
+        },
+        {
+          "id": "ex-a2-pcon-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi chia trợ động từ:",
+          "segments": ["While", "we was driving", "to the coast,", "it started to rain."],
+          "errorIndex": 1,
+          "correction": "we were driving",
+          "explanation": "Chủ ngữ 'we' đi với 'were', không phải 'was'."
+        },
+        {
+          "id": "ex-a2-pcon-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "He hurt his ankle while he _____ football.",
+          "options": ["played", "was playing", "plays", "is playing"],
+          "correctAnswer": "was playing",
+          "explanation": "Sau 'while' chỉ hành động nền đang diễn ra dùng 'was playing'."
+        },
+        {
+          "id": "ex-a2-pcon-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hai hành động song song:",
+          "words": ["While", "I", "was", "washing", "dishes", "he", "was", "sweeping", "the", "floor"],
+          "correctSentence": "While I was washing dishes he was sweeping the floor.",
+          "explanation": "Hai hành động xảy ra song song cùng lúc trong quá khứ đều chia quá khứ tiếp diễn."
+        },
+        {
+          "id": "ex-a2-pcon-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["The phone", "was ringing", "while I", "slept deeply."],
+          "errorIndex": 3,
+          "correction": "was sleeping deeply.",
+          "explanation": "Sau 'while' diễn tả trạng thái nền đang diễn ra nên dùng 'was sleeping'."
+        },
+        {
+          "id": "ex-a2-pcon-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "What _____ when the fire alarm went off?",
+          "options": ["did you do", "were you doing", "are you doing", "was you doing"],
+          "correctAnswer": "were you doing",
+          "explanation": "Hỏi xem người đó đang làm gì vào thời điểm chuông kêu -> 'were you doing'."
+        },
+        {
+          "id": "ex-a2-pcon-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["They", "were", "not", "listening", "during", "the", "announcement"],
+          "correctSentence": "They were not listening during the announcement.",
+          "explanation": "Phủ định quá khứ tiếp diễn: They + were not + V-ing."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-present-perfect",
+      "cefrLevel": "B1",
+      "title": "Hiện tại hoàn thành vs Quá khứ đơn",
+      "subtitle": "Kết nối quá khứ với hiện tại",
+      "summary": "Hiện tại hoàn thành nhấn mạnh kết quả còn liên quan tới hiện tại hoặc trải nghiệm chưa rõ thời điểm; quá khứ đơn gắn với mốc thời gian cụ thể đã qua.",
+      "formulas": [
+        "Hiện tại hoàn thành: S + have/has + V3/V-ed",
+        "Dấu hiệu HTHT: since, for, already, yet, ever, never, recently"
+      ],
+      "usages": [
+        "Kinh nghiệm sống không nêu thời gian cụ thể: Have you ever been to Japan?",
+        "Hành động bắt đầu trong quá khứ kéo dài tới hiện tại: I have lived here for five years."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I have seen that movie last week.",
+          "right": "I saw that movie last week.",
+          "explanation": "Có mốc thời gian cụ thể đã kết thúc ('last week') thì phải dùng quá khứ đơn."
+        }
+      ],
+      "examples": [
+        {"en": "I have worked at this company since 2021.", "vi": "Tôi đã làm việc ở công ty này từ năm 2021."},
+        {"en": "She has already finished her assignment.", "vi": "Cô ấy đã làm xong bài tập rồi."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-pp-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["We", "have", "known", "each", "other", "for", "ten", "years"],
+          "correctSentence": "We have known each other for ten years.",
+          "explanation": "Khoảng thời gian kéo dài tới hiện tại ('for ten years') dùng thì hiện tại hoàn thành."
+        },
+        {
+          "id": "ex-b1-pp-2",
+          "type": "fill_blank",
+          "prompt": "Chọn thì thích hợp:",
+          "sentence": "They _____ each other since university.",
+          "options": ["know", "knew", "have known", "are knowing"],
+          "correctAnswer": "have known",
+          "explanation": "Có 'since university' nên phải dùng thì hiện tại hoàn thành 'have known'."
+        },
+        {
+          "id": "ex-b1-pp-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["Have", "you", "ever saw", "the Northern Lights?"],
+          "errorIndex": 2,
+          "correction": "ever seen",
+          "explanation": "Sau 'Have + S', động từ phải ở dạng phân từ hai (V3) là 'seen'."
+        },
+        {
+          "id": "ex-b1-pp-4",
+          "type": "fill_blank",
+          "prompt": "Chọn giới từ đúng:",
+          "sentence": "She hasn't replied to my message _____.",
+          "options": ["already", "yet", "just", "since"],
+          "correctAnswer": "yet",
+          "explanation": "'yet' đặt cuối câu phủ định hoặc câu hỏi hiện tại hoàn thành (nghĩa 'vẫn chưa')."
+        },
+        {
+          "id": "ex-b1-pp-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["I", "have", "never", "tried", "rock", "climbing", "before"],
+          "correctSentence": "I have never tried rock climbing before.",
+          "explanation": "'never' đứng giữa 'have' và V3 ('tried')."
+        },
+        {
+          "id": "ex-b1-pp-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi dùng sai thì với mốc quá khứ:",
+          "segments": ["Our team", "has launched", "the first version", "two years ago."],
+          "errorIndex": 1,
+          "correction": "launched",
+          "explanation": "Có 'two years ago' (mốc thời gian đã kết thúc) nên phải dùng quá khứ đơn 'launched'."
+        },
+        {
+          "id": "ex-b1-pp-7",
+          "type": "fill_blank",
+          "prompt": "Chọn 'for' hay 'since':",
+          "sentence": "He has practiced speaking English _____ six months.",
+          "options": ["since", "for", "during", "from"],
+          "correctAnswer": "for",
+          "explanation": "'for' đi với khoảng thời gian ('six months'); 'since' đi với mốc khởi đầu."
+        },
+        {
+          "id": "ex-b1-pp-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "has", "just", "arrived", "at", "the", "office"],
+          "correctSentence": "She has just arrived at the office.",
+          "explanation": "'just' (vừa mới) đặt giữa 'has' và phân từ hai 'arrived'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-passive-voice",
+      "cefrLevel": "B1",
+      "title": "Câu bị động (Passive Voice)",
+      "subtitle": "Nhấn mạnh đối tượng chịu tác động của hành động",
+      "summary": "Chuyển tân ngữ câu chủ động lên làm chủ ngữ khi không rõ hoặc không cần nhấn mạnh người thực hiện.",
+      "formulas": [
+        "Hiện tại đơn: S + am/is/are + V3/V-ed",
+        "Quá khứ đơn: S + was/were + V3/V-ed",
+        "Động từ khuyết thiếu: S + modal + be + V3/V-ed"
+      ],
+      "usages": [
+        "Thường dùng trong báo cáo, quy trình, thông báo trang trọng.",
+        "Thêm 'by + tác nhân' chỉ khi cần thiết nêu rõ ai làm."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "This bridge built in 1998.",
+          "right": "This bridge was built in 1998.",
+          "explanation": "Cây cầu không tự xây mà được xây — cần động từ to be 'was' trước V3 'built'."
+        }
+      ],
+      "examples": [
+        {"en": "English is spoken in many countries around the world.", "vi": "Tiếng Anh được nói ở nhiều quốc gia trên thế giới."},
+        {"en": "The package will be delivered tomorrow morning.", "vi": "Kiện hàng sẽ được giao vào sáng mai."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-pas-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu bị động đúng:",
+          "words": ["These", "orders", "are", "packed", "carefully", "before", "shipping"],
+          "correctSentence": "These orders are packed carefully before shipping.",
+          "explanation": "Chủ ngữ số nhiều 'These orders' đi với 'are packed'."
+        },
+        {
+          "id": "ex-b1-pas-2",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng bị động đúng:",
+          "sentence": "The novel _____ by a young Vietnamese author in 2020.",
+          "options": ["wrote", "was written", "is writing", "written"],
+          "correctAnswer": "was written",
+          "explanation": "Sự việc bị động xảy ra năm 2020 dùng quá khứ đơn bị động 'was written'."
+        },
+        {
+          "id": "ex-b1-pas-3",
+          "type": "error_spot",
+          "prompt": "Chọn đoạn chứa lỗi sai:",
+          "segments": ["All applications", "must", "submit", "before Friday afternoon."],
+          "errorIndex": 2,
+          "correction": "be submitted",
+          "explanation": "Hồ sơ phải 'được nộp' — dùng bị động với modal: 'must be submitted'."
+        },
+        {
+          "id": "ex-b1-pas-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu bị động tiếp diễn:",
+          "sentence": "A new metro line _____ in this district at the moment.",
+          "options": ["is building", "is being built", "was built", "builds"],
+          "correctAnswer": "is being built",
+          "explanation": "Bị động hiện tại tiếp diễn dùng 'is/are + being + V3'."
+        },
+        {
+          "id": "ex-b1-pas-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu bị động thì hiện tại hoàn thành:",
+          "words": ["The", "meeting", "room", "has", "already", "been", "booked"],
+          "correctSentence": "The meeting room has already been booked.",
+          "explanation": "Bị động HTHT: has/have + been + V3."
+        },
+        {
+          "id": "ex-b1-pas-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai cấu trúc bị động:",
+          "segments": ["This photo", "was took", "when we", "visited Da Lat."],
+          "errorIndex": 1,
+          "correction": "was taken",
+          "explanation": "Bị động phải dùng phân từ hai (V3) là 'taken', không dùng V2 'took'."
+        },
+        {
+          "id": "ex-b1-pas-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "The final results _____ announced next Monday.",
+          "options": ["will", "will be", "are been", "have"],
+          "correctAnswer": "will be",
+          "explanation": "Bị động tương lai đơn: 'will be + V3'."
+        },
+        {
+          "id": "ex-b1-pas-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu bị động đúng:",
+          "words": ["Your", "feedback", "is", "greatly", "appreciated", "by", "our", "team"],
+          "correctSentence": "Your feedback is greatly appreciated by our team.",
+          "explanation": "Trạng từ 'greatly' có thể đứng giữa 'is' và V3 'appreciated'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-conditionals-1-2",
+      "cefrLevel": "B1",
+      "title": "Câu điều kiện loại 1 & loại 2",
+      "subtitle": "Điều kiện có thật vs giả định trái hiện tại",
+      "summary": "Loại 1 nói về tình huống có thể xảy ra ở hiện tại/tương lai; Loại 2 giả định điều không có thật ở hiện tại.",
+      "formulas": [
+        "Loại 1: If + S + V(hiện tại đơn), S + will/can + V-inf",
+        "Loại 2: If + S + V2/were, S + would/could + V-inf"
+      ],
+      "usages": [
+        "Trong câu điều kiện loại 2, 'were' được ưu tiên dùng cho mọi chủ ngữ (If I were you...).",
+        "Mệnh đề If có thể đứng trước hoặc sau (nếu đứng sau thì bỏ dấu phẩy)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "If it will rain tomorrow, we will stay home.",
+          "right": "If it rains tomorrow, we will stay home.",
+          "explanation": "Trong mệnh đề 'If' của câu điều kiện loại 1 không dùng 'will', dùng hiện tại đơn."
+        }
+      ],
+      "examples": [
+        {"en": "If you practice daily, your fluency will improve quickly.", "vi": "Nếu bạn luyện tập hằng ngày, độ trôi chảy sẽ cải thiện nhanh chóng."},
+        {"en": "If I had more free time, I would learn another language.", "vi": "Nếu tôi có nhiều thời gian rảnh hơn, tôi sẽ học thêm một ngôn ngữ khác."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-cond-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu điều kiện đúng:",
+          "words": ["If", "I", "were", "you", "I", "would", "accept", "that", "offer"],
+          "correctSentence": "If I were you I would accept that offer.",
+          "explanation": "Câu điều kiện loại 2 đưa ra lời khuyên: If I were you, I would + V-inf."
+        },
+        {
+          "id": "ex-b1-cond-2",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu điều kiện loại 1:",
+          "sentence": "If she _____ early, we can catch the first bus.",
+          "options": ["arrives", "will arrive", "arrived", "would arrive"],
+          "correctAnswer": "arrives",
+          "explanation": "Mệnh đề If loại 1 chia thì hiện tại đơn ('arrives')."
+        },
+        {
+          "id": "ex-b1-cond-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trong câu điều kiện:",
+          "segments": ["If he", "studied harder,", "he will pass", "the final exam easily."],
+          "errorIndex": 2,
+          "correction": "he would pass",
+          "explanation": "Mệnh đề If chia quá khứ đơn ('studied') thuộc loại 2 nên mệnh đề chính dùng 'would pass'."
+        },
+        {
+          "id": "ex-b1-cond-4",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng cho giả định trái hiện tại:",
+          "sentence": "If we lived closer to the office, we _____ so much time commuting.",
+          "options": ["won't waste", "wouldn't waste", "don't waste", "didn't waste"],
+          "correctAnswer": "wouldn't waste",
+          "explanation": "'lived' (loại 2) đi với mệnh đề chính 'wouldn't waste'."
+        },
+        {
+          "id": "ex-b1-cond-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu điều kiện với 'unless':",
+          "words": ["You", "will", "miss", "the", "deadline", "unless", "you", "start", "now"],
+          "correctSentence": "You will miss the deadline unless you start now.",
+          "explanation": "'unless' = 'if ... not' (nếu không), theo sau là thì hiện tại đơn."
+        },
+        {
+          "id": "ex-b1-cond-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi dùng 'will' trong mệnh đề If:",
+          "segments": ["If it", "will be", "sunny tomorrow,", "we'll hike up the hill."],
+          "errorIndex": 1,
+          "correction": "is",
+          "explanation": "Mệnh đề 'If' loại 1 dùng hiện tại đơn 'is', không dùng 'will be'."
+        },
+        {
+          "id": "ex-b1-cond-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "What would you do if you _____ a wallet on the street?",
+          "options": ["find", "found", "will find", "would find"],
+          "correctAnswer": "found",
+          "explanation": "Câu hỏi điều kiện loại 2 ('would you do') -> mệnh đề If chia quá khứ 'found'."
+        },
+        {
+          "id": "ex-b1-cond-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu điều kiện loại 1:",
+          "words": ["If", "you", "review", "daily", "you", "will", "remember", "more", "words"],
+          "correctSentence": "If you review daily you will remember more words.",
+          "explanation": "Loại 1 diễn tả kết quả thực tế ở tương lai."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-relative-clauses",
+      "cefrLevel": "B1",
+      "title": "Mệnh đề quan hệ (who / which / that / whose)",
+      "subtitle": "Nối câu mượt mà để diễn đạt tự nhiên hơn",
+      "summary": "Dùng đại từ quan hệ để bổ sung thông tin cho danh từ đứng ngay trước mà không phải tách thành nhiều câu cụt.",
+      "formulas": [
+        "who / that: thay cho người",
+        "which / that: thay cho vật",
+        "whose + N: chỉ sở hữu; where: nơi chốn"
+      ],
+      "usages": [
+        "Không dùng 'that' sau dấu phẩy (mệnh đề quan hệ không xác định).",
+        "Có thể lược bỏ who/which/that khi nó đóng vai trò tân ngữ."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "The woman which lives next door is a doctor.",
+          "right": "The woman who lives next door is a doctor.",
+          "explanation": "'The woman' chỉ người nên phải dùng 'who' hoặc 'that', không dùng 'which'."
+        }
+      ],
+      "examples": [
+        {"en": "The book that you recommended was really helpful.", "vi": "Cuốn sách mà bạn gợi ý thực sự rất hữu ích."},
+        {"en": "I met an engineer whose company builds solar panels.", "vi": "Tôi đã gặp một kỹ sư mà công ty của anh ấy sản xuất tấm pin mặt trời."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-rel-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu có mệnh đề quan hệ:",
+          "words": ["This", "is", "the", "cafe", "where", "we", "first", "met"],
+          "correctSentence": "This is the cafe where we first met.",
+          "explanation": "Dùng trạng từ quan hệ 'where' thay cho địa điểm 'at the cafe'."
+        },
+        {
+          "id": "ex-b1-rel-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đại từ quan hệ đúng:",
+          "sentence": "She is the colleague _____ presentation won the award.",
+          "options": ["who", "which", "whose", "where"],
+          "correctAnswer": "whose",
+          "explanation": "'bài thuyết trình của đồng nghiệp đó' thể hiện quan hệ sở hữu nên dùng 'whose'."
+        },
+        {
+          "id": "ex-b1-rel-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["My hometown,", "that", "is famous for coffee,", "has grown rapidly."],
+          "errorIndex": 1,
+          "correction": "which",
+          "explanation": "Sau dấu phẩy (mệnh đề quan hệ không xác định) không được dùng 'that', phải dùng 'which'."
+        },
+        {
+          "id": "ex-b1-rel-4",
+          "type": "fill_blank",
+          "prompt": "Chọn đại từ phù hợp:",
+          "sentence": "The app _____ helps me practice speaking runs completely offline.",
+          "options": ["who", "which", "whom", "where"],
+          "correctAnswer": "which",
+          "explanation": "'The app' là vật nên dùng 'which' (hoặc 'that')."
+        },
+        {
+          "id": "ex-b1-rel-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["Do", "you", "know", "the", "person", "who", "sent", "this", "email"],
+          "correctSentence": "Do you know the person who sent this email?",
+          "explanation": "'the person' là người làm chủ ngữ cho 'sent' -> dùng 'who'."
+        },
+        {
+          "id": "ex-b1-rel-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi lặp đại từ trong mệnh đề quan hệ:",
+          "segments": ["The movie", "that", "we watched it", "last night was inspiring."],
+          "errorIndex": 2,
+          "correction": "we watched",
+          "explanation": "'that' đã thay cho 'the movie' rồi nên không giữ lại 'it' sau 'watched'."
+        },
+        {
+          "id": "ex-b1-rel-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu chỉ thời gian:",
+          "sentence": "I still remember the day _____ I gave my first English talk.",
+          "options": ["where", "when", "which", "whose"],
+          "correctAnswer": "when",
+          "explanation": "Sau danh từ chỉ thời gian ('the day') dùng 'when'."
+        },
+        {
+          "id": "ex-b1-rel-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["The", "notes", "that", "she", "shared", "were", "crystal", "clear"],
+          "correctSentence": "The notes that she shared were crystal clear.",
+          "explanation": "Mệnh đề quan hệ 'that she shared' bổ nghĩa cho 'The notes'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-gerund-infinitive",
+      "cefrLevel": "B1",
+      "title": "Danh động từ (V-ing) & Động từ nguyên mẫu (to-V)",
+      "subtitle": "Biết động từ nào đi với V-ing, động từ nào đi với to-V",
+      "summary": "Một số động từ theo sau bởi V-ing (enjoy, avoid, finish, mind), số khác theo sau bởi to-V (decide, hope, plan, refuse).",
+      "formulas": [
+        "enjoy / avoid / suggest / finish / keep / mind + V-ing",
+        "decide / plan / hope / promise / agree / refuse + to-V",
+        "Giới từ (in, on, at, for, without, about) + V-ing"
+      ],
+      "usages": [
+        "Cẩn thận cụm có 'to' nhưng là giới từ: look forward to + V-ing, be used to + V-ing.",
+        "Một số động từ đổi nghĩa: remember/stop + V-ing (việc đã làm / dừng hẳn) vs + to-V (nhớ phải làm / dừng lại để làm)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I look forward to meet you next week.",
+          "right": "I look forward to meeting you next week.",
+          "explanation": "Trong 'look forward to', 'to' là giới từ nên động từ sau phải chia V-ing."
+        }
+      ],
+      "examples": [
+        {"en": "She suggested practicing short dialogues every morning.", "vi": "Cô ấy gợi ý luyện các đoạn hội thoại ngắn mỗi sáng."},
+        {"en": "We decided to postpone the trip until Sunday.", "vi": "Chúng tôi quyết định hoãn chuyến đi đến Chủ nhật."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-ger-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["He", "avoided", "answering", "the", "difficult", "question", "directly"],
+          "correctSentence": "He avoided answering the difficult question directly.",
+          "explanation": "Động từ 'avoid' luôn đi kèm V-ing ('answering')."
+        },
+        {
+          "id": "ex-b1-ger-2",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng động từ đúng:",
+          "sentence": "Would you mind _____ the volume down a little?",
+          "options": ["turn", "to turn", "turning", "turned"],
+          "correctAnswer": "turning",
+          "explanation": "Sau 'Would you mind...' luôn dùng V-ing."
+        },
+        {
+          "id": "ex-b1-ger-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai quen thuộc:",
+          "segments": ["We are", "looking forward", "to hear", "from you soon."],
+          "errorIndex": 2,
+          "correction": "to hearing",
+          "explanation": "Cụm 'look forward to' dùng giới từ 'to' nên phải đi với V-ing ('hearing')."
+        },
+        {
+          "id": "ex-b1-ger-4",
+          "type": "fill_blank",
+          "prompt": "Chọn nghĩa đúng của 'stop':",
+          "sentence": "On our way home, we stopped _____ a cup of coffee.",
+          "options": ["buying", "to buy", "buy", "bought"],
+          "correctAnswer": "to buy",
+          "explanation": "'stop to buy' nghĩa là dừng lại (việc đang đi) để mua cà phê; còn 'stop buying' là bỏ hẳn việc mua."
+        },
+        {
+          "id": "ex-b1-ger-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "promised", "to", "call", "me", "after", "landing"],
+          "correctSentence": "She promised to call me after landing.",
+          "explanation": "'promise' đi với 'to-V' ('to call'), còn sau giới từ 'after' dùng V-ing ('landing')."
+        },
+        {
+          "id": "ex-b1-ger-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["They", "suggested", "to take", "the early ferry instead."],
+          "errorIndex": 2,
+          "correction": "taking",
+          "explanation": "'suggest' không đi với 'to-V'; dùng 'suggest + V-ing' ('taking')."
+        },
+        {
+          "id": "ex-b1-ger-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "Please remember _____ the door before leaving.",
+          "options": ["locking", "to lock", "lock", "locked"],
+          "correctAnswer": "to lock",
+          "explanation": "'remember to lock' = nhớ phải khóa cửa (hành động cần làm)."
+        },
+        {
+          "id": "ex-b1-ger-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Learning", "new", "idioms", "in", "context", "improves", "speaking"],
+          "correctSentence": "Learning new idioms in context improves speaking.",
+          "explanation": "Cụm danh động từ 'Learning new idioms...' đóng vai trò chủ ngữ số ít."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-used-to",
+      "cefrLevel": "B1",
+      "title": "'Used to' vs 'Be / Get used to'",
+      "subtitle": "Thói quen trong quá khứ vs đã quen với việc gì",
+      "summary": "Dù trông giống nhau nhưng 'used to + V-inf' nói về quá khứ đã bỏ, còn 'be/get used to + V-ing/N' nói về mức độ quen thuộc.",
+      "formulas": [
+        "S + used to + V-inf (đã từng làm trong quá khứ, nay không còn)",
+        "S + didn't use to + V-inf / Did S + use to + V-inf?",
+        "S + am/is/are + used to + V-ing/N (đã quen với việc gì)"
+      ],
+      "usages": [
+        "Dùng 'get used to + V-ing' để diễn tả quá trình đang tập làm quen với điều mới.",
+        "Lưu ý trong câu hỏi và phủ định của 'used to', chữ 'd' biến mất -> 'use to'."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I am used to wake up at six now.",
+          "right": "I am used to waking up at six now.",
+          "explanation": "Sau 'am used to', 'to' là giới từ nên phải dùng V-ing ('waking up')."
+        }
+      ],
+      "examples": [
+        {"en": "I used to live near the beach when I was a child.", "vi": "Hồi nhỏ tôi từng sống gần bãi biển."},
+        {"en": "She quickly got used to speaking English at work.", "vi": "Cô ấy nhanh chóng quen với việc nói tiếng Anh ở nơi làm việc."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-ut-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["We", "used", "to", "ride", "bicycles", "to", "school", "together"],
+          "correctSentence": "We used to ride bicycles to school together.",
+          "explanation": "Thói quen cũ trong quá khứ: 'used to + V-inf'."
+        },
+        {
+          "id": "ex-b1-ut-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "Don't worry about the cold weather—you will soon get used to _____ here.",
+          "options": ["live", "living", "lived", "be living"],
+          "correctAnswer": "living",
+          "explanation": "Sau 'get used to' dùng danh động từ V-ing ('living')."
+        },
+        {
+          "id": "ex-b1-ut-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi chia dạng trong câu phủ định:",
+          "segments": ["He", "didn't", "used to", "drink black coffee."],
+          "errorIndex": 2,
+          "correction": "use to",
+          "explanation": "Đã có trợ động từ 'didn't' nên viết là 'use to' (bỏ -d)."
+        },
+        {
+          "id": "ex-b1-ut-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "As a nurse, she _____ working night shifts.",
+          "options": ["used to", "is used to", "uses to", "did use to"],
+          "correctAnswer": "is used to",
+          "explanation": "Theo sau là V-ing ('working') nên cần 'is used to' (đã quen với)."
+        },
+        {
+          "id": "ex-b1-ut-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đúng:",
+          "words": ["Did", "you", "use", "to", "collect", "stamps", "when", "young"],
+          "correctSentence": "Did you use to collect stamps when young?",
+          "explanation": "Câu hỏi quá khứ dùng 'Did you use to + V-inf?'."
+        },
+        {
+          "id": "ex-b1-ut-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["I am", "used to", "drive", "on the left side now."],
+          "errorIndex": 2,
+          "correction": "driving",
+          "explanation": "Sau 'am used to' phải là V-ing ('driving')."
+        },
+        {
+          "id": "ex-b1-ut-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "There _____ a small bookstore on this corner ten years ago.",
+          "options": ["used to be", "is used to being", "used to being", "was used to"],
+          "correctAnswer": "used to be",
+          "explanation": "Diễn tả trạng thái từng tồn tại trong quá khứ: 'There used to be'."
+        },
+        {
+          "id": "ex-b1-ut-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["He", "is", "getting", "used", "to", "the", "fast", "pace"],
+          "correctSentence": "He is getting used to the fast pace.",
+          "explanation": "'getting used to + danh từ' = đang dần quen với."
+        }
+      ]
+    },
+    {
+      "id": "gram-b1-connectors",
+      "cefrLevel": "B1",
+      "title": "Từ nối tương phản & nguyên nhân (Although / Despite / Because of)",
+      "subtitle": "Nói và viết câu phức mạch lạc, tự nhiên",
+      "summary": "Phân biệt liên từ đi với mệnh đề (S + V) và giới từ đi với cụm danh từ / V-ing.",
+      "formulas": [
+        "Although / Even though + S + V, S + V",
+        "Despite / In spite of + N / V-ing, S + V",
+        "Because + S + V  vs  Because of + N / V-ing"
+      ],
+      "usages": [
+        "Không dùng đồng thời 'Although' và 'but' trong cùng một câu.",
+        "Muốn chuyển từ 'Although + S + V' sang 'Despite', có thể thêm 'the fact that': Despite the fact that..."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "Although it was raining, but we went out.",
+          "right": "Although it was raining, we went out.",
+          "explanation": "Tiếng Việt hay ghép 'Tuy... nhưng...', còn tiếng Anh chỉ dùng 'Although' hoặc 'but', không dùng cả hai."
+        }
+      ],
+      "examples": [
+        {"en": "Despite the heavy rain, everyone arrived on time.", "vi": "Mặc dù trời mưa lớn, mọi người vẫn đến đúng giờ."},
+        {"en": "Because he practiced daily, his confidence grew fast.", "vi": "Vì anh ấy luyện hằng ngày nên sự tự tin tăng rất nhanh."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b1-con-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Although", "the", "task", "was", "hard", "they", "never", "gave", "up"],
+          "correctSentence": "Although the task was hard they never gave up.",
+          "explanation": "Sau 'Although' là mệnh đề ('the task was hard'), không thêm 'but' ở vế sau."
+        },
+        {
+          "id": "ex-b1-con-2",
+          "type": "fill_blank",
+          "prompt": "Chọn từ nối đi với cụm danh từ:",
+          "sentence": "_____ the traffic jam, we reached the airport in time.",
+          "options": ["Although", "Even though", "Despite", "However"],
+          "correctAnswer": "Despite",
+          "explanation": "'the traffic jam' là cụm danh từ nên phải dùng 'Despite' (hoặc 'In spite of')."
+        },
+        {
+          "id": "ex-b1-con-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai quen thuộc (Tuy... nhưng...):",
+          "segments": ["Although", "she felt nervous,", "but she delivered", "a great speech."],
+          "errorIndex": 2,
+          "correction": "she delivered",
+          "explanation": "Đã dùng 'Although' ở đầu câu thì bỏ 'but' ở mệnh đề chính."
+        },
+        {
+          "id": "ex-b1-con-4",
+          "type": "fill_blank",
+          "prompt": "Chọn từ nối chỉ nguyên nhân đúng:",
+          "sentence": "The match was canceled _____ the sudden storm.",
+          "options": ["because", "because of", "since", "although"],
+          "correctAnswer": "because of",
+          "explanation": "'the sudden storm' là cụm danh từ nên dùng 'because of'."
+        },
+        {
+          "id": "ex-b1-con-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu dùng 'Despite + V-ing':",
+          "words": ["In", "spite", "of", "feeling", "tired", "he", "finished", "his", "review"],
+          "correctSentence": "In spite of feeling tired he finished his review.",
+          "explanation": "Sau 'In spite of' dùng V-ing ('feeling tired')."
+        },
+        {
+          "id": "ex-b1-con-6",
+          "type": "error_spot",
+          "prompt": "Tìm phần sai ngữ pháp:",
+          "segments": ["Despite of", "the tight budget,", "the event", "was a huge success."],
+          "errorIndex": 0,
+          "correction": "Despite",
+          "explanation": "'Despite' đứng một mình, không bao giờ đi với 'of' (chỉ có 'In spite of')."
+        },
+        {
+          "id": "ex-b1-con-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "The product sold well; _____, customer support costs rose.",
+          "options": ["although", "despite", "however", "because"],
+          "correctAnswer": "however",
+          "explanation": "Đứng đầu vế câu độc lập sau dấu chấm/chấm phẩy và trước dấu phẩy dùng trạng từ nối 'however'."
+        },
+        {
+          "id": "ex-b1-con-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["We", "stayed", "indoors", "because", "it", "was", "freezing", "outside"],
+          "correctSentence": "We stayed indoors because it was freezing outside.",
+          "explanation": "Sau 'because' là một mệnh đề đầy đủ S + V."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-conditionals-3-mixed",
+      "cefrLevel": "B2",
+      "title": "Câu điều kiện loại 3 & hỗn hợp",
+      "subtitle": "Tiếc nuối quá khứ & hệ quả ở hiện tại",
+      "summary": "Loại 3 giả định điều đã không xảy ra trong quá khứ; điều kiện hỗn hợp nối giả định quá khứ với kết quả hiện tại.",
+      "formulas": [
+        "Loại 3: If + S + had + V3, S + would/could + have + V3",
+        "Hỗn hợp: If + S + had + V3, S + would + V-inf (now)"
+      ],
+      "usages": [
+        "Dùng để bày tỏ sự tiếc nuối hoặc phân tích tình huống giả định trong quá khứ.",
+        "Có thể đảo ngữ bỏ 'if': Had I known..., I would have..."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "If you would have told me, I would have helped you.",
+          "right": "If you had told me, I would have helped you.",
+          "explanation": "Không dùng 'would have' trong mệnh đề 'If'; dùng quá khứ hoàn thành 'had told'."
+        }
+      ],
+      "examples": [
+        {"en": "If we had left earlier, we would not have missed the train.", "vi": "Nếu chúng ta rời đi sớm hơn thì đã không lỡ chuyến tàu."},
+        {"en": "If she had taken that job, she would be living in Singapore now.", "vi": "Nếu cô ấy nhận công việc đó, giờ đây cô ấy đang sống ở Singapore rồi."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-c3-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu điều kiện loại 3:",
+          "words": ["If", "he", "had", "checked", "the", "email", "he", "would", "have", "known"],
+          "correctSentence": "If he had checked the email he would have known.",
+          "explanation": "Cấu trúc chuẩn loại 3: If + S + had + V3, S + would have + V3."
+        },
+        {
+          "id": "ex-b2-c3-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng cho câu điều kiện hỗn hợp:",
+          "sentence": "If I had slept earlier last night, I _____ so tired right now.",
+          "options": ["wouldn't be", "wouldn't have been", "am not", "won't be"],
+          "correctAnswer": "wouldn't be",
+          "explanation": "Kết quả xảy ra ở hiện tại ('right now') nên mệnh đề chính dùng 'wouldn't be'."
+        },
+        {
+          "id": "ex-b2-c3-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trong câu:",
+          "segments": ["If they", "would have asked", "for directions,", "they wouldn't have got lost."],
+          "errorIndex": 1,
+          "correction": "had asked",
+          "explanation": "Mệnh đề 'If' loại 3 dùng 'had + V3', không dùng 'would have'."
+        },
+        {
+          "id": "ex-b2-c3-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu đảo ngữ điều kiện loại 3:",
+          "sentence": "_____ I known about the delay, I would have stayed at home.",
+          "options": ["If", "Had", "Have", "Did"],
+          "correctAnswer": "Had",
+          "explanation": "Đảo ngữ bỏ 'If' trong câu điều kiện loại 3 đưa 'Had' lên đầu câu."
+        },
+        {
+          "id": "ex-b2-c3-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu điều kiện hỗn hợp:",
+          "words": ["If", "she", "had", "taken", "that", "course", "she", "would", "be", "fluent", "now"],
+          "correctSentence": "If she had taken that course she would be fluent now.",
+          "explanation": "Giả định quá khứ ('had taken') nối với kết quả hiện tại ('would be fluent now')."
+        },
+        {
+          "id": "ex-b2-c3-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi chia động từ:",
+          "segments": ["We", "could have finish", "the report earlier", "if the Wi-Fi hadn't dropped."],
+          "errorIndex": 1,
+          "correction": "could have finished",
+          "explanation": "Sau 'could have' phải dùng phân từ hai 'finished'."
+        },
+        {
+          "id": "ex-b2-c3-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "Without your timely help, we _____ the deadline yesterday.",
+          "options": ["would miss", "would have missed", "missed", "had missed"],
+          "correctAnswer": "would have missed",
+          "explanation": "'Without your help' (= If you hadn't helped) với mốc 'yesterday' -> loại 3 'would have missed'."
+        },
+        {
+          "id": "ex-b2-c3-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đảo ngữ loại 3:",
+          "words": ["Had", "we", "left", "sooner", "we", "would", "have", "caught", "the", "bus"],
+          "correctSentence": "Had we left sooner we would have caught the bus.",
+          "explanation": "Đảo ngữ 'Had + S + V3' tương đương 'If we had left...'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-reported-speech",
+      "cefrLevel": "B2",
+      "title": "Câu tường thuật (Reported Speech)",
+      "subtitle": "Thuật lại lời nói, câu hỏi và lời yêu cầu",
+      "summary": "Khi động từ tường thuật ở quá khứ (said, told, asked), cần lùi thì, đổi đại từ và trạng từ thời gian/nơi chốn tương ứng.",
+      "formulas": [
+        "S + said (that) + S + V (lùi thì)",
+        "S + told + O + (that) + S + V (lùi thì)",
+        "S + asked + (O) + if/wh- + S + V (trật tự câu trần thuật)"
+      ],
+      "usages": [
+        "Hiện tại đơn → Quá khứ đơn; Quá khứ đơn / HTHT → Quá khứ hoàn thành; will → would.",
+        "Trong câu hỏi tường thuật không đảo trợ động từ lên trước chủ ngữ."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "He asked me where did I live.",
+          "right": "He asked me where I lived.",
+          "explanation": "Câu hỏi gián tiếp giữ trật tự S + V bình thường, bỏ trợ động từ 'did'."
+        }
+      ],
+      "examples": [
+        {"en": "She told me that she was preparing for the interview.", "vi": "Cô ấy nói với tôi rằng cô ấy đang chuẩn bị cho buổi phỏng vấn."},
+        {"en": "The manager asked if everyone had received the agenda.", "vi": "Quản lý hỏi xem mọi người đã nhận được lịch họp chưa."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-rep-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu tường thuật đúng:",
+          "words": ["She", "asked", "me", "when", "the", "workshop", "would", "start"],
+          "correctSentence": "She asked me when the workshop would start.",
+          "explanation": "Sau từ để hỏi 'when', giữ trật tự chủ ngữ + động từ ('the workshop would start')."
+        },
+        {
+          "id": "ex-b2-rep-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "Tom _____ us that the flight had been delayed.",
+          "options": ["said", "told", "spoke", "asked"],
+          "correctAnswer": "told",
+          "explanation": "Có tân ngữ trực tiếp 'us' ngay sau động từ tường thuật nên dùng 'told'."
+        },
+        {
+          "id": "ex-b2-rep-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["He", "wanted to know", "what was my name", "and where I came from."],
+          "errorIndex": 2,
+          "correction": "what my name was",
+          "explanation": "Trong câu hỏi tường thuật không đảo 'was' ra trước chủ ngữ 'my name'."
+        },
+        {
+          "id": "ex-b2-rep-4",
+          "type": "fill_blank",
+          "prompt": "Lùi thì đúng trong câu tường thuật:",
+          "sentence": "She said she _____ the report the day before.",
+          "options": ["has finished", "had finished", "finishes", "will finish"],
+          "correctAnswer": "had finished",
+          "explanation": "Lời nói trực tiếp ở quá khứ/HTHT ('yesterday' -> 'the day before') lùi về quá khứ hoàn thành."
+        },
+        {
+          "id": "ex-b2-rep-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu tường thuật lời yêu cầu:",
+          "words": ["The", "doctor", "advised", "him", "to", "get", "more", "sleep"],
+          "correctSentence": "The doctor advised him to get more sleep.",
+          "explanation": "Tường thuật lời khuyên/mệnh lệnh: advise/ask/tell + O + to-V."
+        },
+        {
+          "id": "ex-b2-rep-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi dùng sai 'said' và 'told':",
+          "segments": ["My colleague", "said me", "that the client", "had approved the design."],
+          "errorIndex": 1,
+          "correction": "told me",
+          "explanation": "Không dùng 'said me'; có tân ngữ trực tiếp dùng 'told me' (hoặc 'said to me')."
+        },
+        {
+          "id": "ex-b2-rep-7",
+          "type": "fill_blank",
+          "prompt": "Tường thuật câu hỏi Yes/No:",
+          "sentence": "They asked _____ I could join the evening call.",
+          "options": ["that", "whether", "what", "which"],
+          "correctAnswer": "whether",
+          "explanation": "Câu hỏi Yes/No gián tiếp dùng 'if' hoặc 'whether'."
+        },
+        {
+          "id": "ex-b2-rep-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu tường thuật đúng:",
+          "words": ["He", "promised", "that", "he", "would", "send", "it", "soon"],
+          "correctSentence": "He promised that he would send it soon.",
+          "explanation": "'will' trong lời hứa lùi thành 'would' khi tường thuật."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-past-perfect",
+      "cefrLevel": "B2",
+      "title": "Thì quá khứ hoàn thành (Past Perfect)",
+      "subtitle": "Diễn tả hành động xảy ra trước một mốc quá khứ",
+      "summary": "Làm rõ trình tự thời gian giữa hai sự việc trong quá khứ: việc xảy ra trước dùng 'had + V3', việc xảy ra sau dùng quá khứ đơn.",
+      "formulas": [
+        "(+) S + had + V3/V-ed",
+        "(-) S + had not (hadn't) + V3/V-ed",
+        "By the time + S + V2, S + had + V3"
+      ],
+      "usages": [
+        "Thường đi với by the time, before, after, already, until then.",
+        "Giúp câu kể chuyện có chiều sâu và rõ mạch thời gian."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "When we arrived at the cinema, the film already started.",
+          "right": "When we arrived at the cinema, the film had already started.",
+          "explanation": "Bộ phim bắt đầu trước khi chúng tôi đến nên cần dùng quá khứ hoàn thành."
+        }
+      ],
+      "examples": [
+        {"en": "By the time I called, she had already left the office.", "vi": "Khi tôi gọi đến thì cô ấy đã rời văn phòng rồi."},
+        {"en": "I realized I had forgotten my passport at home.", "vi": "Tôi nhận ra mình đã để quên hộ chiếu ở nhà."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-pper-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hoàn chỉnh:",
+          "words": ["By", "the", "time", "they", "arrived", "dinner", "had", "cooled", "down"],
+          "correctSentence": "By the time they arrived dinner had cooled down.",
+          "explanation": "Hành động xảy ra trước lúc họ đến dùng 'had cooled down'."
+        },
+        {
+          "id": "ex-b2-pper-2",
+          "type": "fill_blank",
+          "prompt": "Chọn thì đúng:",
+          "sentence": "She couldn't enter the room because she _____ the key.",
+          "options": ["loses", "has lost", "had lost", "was losing"],
+          "correctAnswer": "had lost",
+          "explanation": "Việc làm mất chìa khóa xảy ra trước lúc không thể vào phòng ('couldn't enter')."
+        },
+        {
+          "id": "ex-b2-pper-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["After", "he has finished", "his degree,", "he moved abroad."],
+          "errorIndex": 1,
+          "correction": "he had finished",
+          "explanation": "Mệnh đề chính ở quá khứ ('moved') nên hành động trước đó phải là quá khứ hoàn thành 'had finished'."
+        },
+        {
+          "id": "ex-b2-pper-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "Until that day, I _____ never _____ in front of such a large audience.",
+          "options": ["have / spoken", "had / spoken", "was / speaking", "did / speak"],
+          "correctAnswer": "had / spoken",
+          "explanation": "'Until that day' (tính tới một mốc trong quá khứ) dùng quá khứ hoàn thành 'had spoken'."
+        },
+        {
+          "id": "ex-b2-pper-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["I", "noticed", "someone", "had", "left", "a", "note", "on", "my", "desk"],
+          "correctSentence": "I noticed someone had left a note on my desk.",
+          "explanation": "Việc để lại mẩu giấy xảy ra trước lúc tôi nhận ra ('noticed')."
+        },
+        {
+          "id": "ex-b2-pper-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi thì động từ:",
+          "segments": ["The meeting", "already began", "when", "we joined the call."],
+          "errorIndex": 1,
+          "correction": "had already begun",
+          "explanation": "Cuộc họp bắt đầu trước khi chúng tôi vào gọi -> 'had already begun'."
+        },
+        {
+          "id": "ex-b2-pper-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "How long _____ each other before they got married?",
+          "options": ["did they know", "have they known", "had they known", "were they knowing"],
+          "correctAnswer": "had they known",
+          "explanation": "Khoảng thời gian kéo dài tới một mốc quá khứ ('before they got married') dùng 'had they known'."
+        },
+        {
+          "id": "ex-b2-pper-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "had", "saved", "enough", "money", "before", "starting", "her", "business"],
+          "correctSentence": "She had saved enough money before starting her business.",
+          "explanation": "Tiết kiệm đủ tiền trước khi khởi nghiệp trong quá khứ dùng 'had saved'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-participle-clauses",
+      "cefrLevel": "B2",
+      "title": "Mệnh đề phân từ (Participle Clauses)",
+      "subtitle": "Rút gọn câu chuyên nghiệp và súc tích",
+      "summary": "Dùng V-ing (chủ động), V3/V-ed (bị động), hoặc Having + V3 (xảy ra trước) để rút gọn mệnh đề khi hai vế có cùng chủ ngữ.",
+      "formulas": [
+        "Chủ động: V-ing..., S + V",
+        "Bị động: V3/V-ed..., S + V",
+        "Xảy ra trước: Having + V3..., S + V"
+      ],
+      "usages": [
+        "Giúp văn viết học thuật, email công việc và lời nói lưu loát, tự nhiên hơn.",
+        "Điều kiện bắt buộc: chủ ngữ của mệnh đề rút gọn và mệnh đề chính phải trùng nhau."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "Walking down the street, the building caught my eye.",
+          "right": "Walking down the street, I noticed the building.",
+          "explanation": "Tòa nhà không thể tự đi bộ ('Walking down the street'); chủ ngữ sau dấu phẩy phải là 'I'."
+        }
+      ],
+      "examples": [
+        {"en": "Having finished all the slides, she rehearsed her speech.", "vi": "Sau khi hoàn thành toàn bộ slide, cô ấy tập dượt bài nói."},
+        {"en": "Built in the 19th century, the hall still looks magnificent.", "vi": "Được xây dựng từ thế kỷ 19, hội trường vẫn trông rất tráng lệ."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-part-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu có mệnh đề phân từ:",
+          "words": ["Having", "completed", "the", "course", "he", "felt", "more", "confident"],
+          "correctSentence": "Having completed the course he felt more confident.",
+          "explanation": "'Having + V3' diễn tả hành động hoàn tất trước hành động 'felt more confident'."
+        },
+        {
+          "id": "ex-b2-part-2",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng phân từ đúng:",
+          "sentence": "_____ by the noise outside, she closed the window.",
+          "options": ["Annoying", "Annoyed", "To annoy", "Annoy"],
+          "correctAnswer": "Annoyed",
+          "explanation": "Chủ ngữ 'she' mang nghĩa bị làm phiền (bị động) nên dùng quá khứ phân từ 'Annoyed'."
+        },
+        {
+          "id": "ex-b2-part-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp (lỗi lệch chủ ngữ):",
+          "segments": ["Looking out of the window,", "the mountains", "looked breathtaking", "at sunrise."],
+          "errorIndex": 1,
+          "correction": "we saw the mountains",
+          "explanation": "Ngọn núi không thể 'nhìn ra ngoài cửa sổ', cần chủ ngữ là người thực hiện hành động."
+        },
+        {
+          "id": "ex-b2-part-4",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng rút gọn chủ động:",
+          "sentence": "_____ no reply, he decided to follow up by phone.",
+          "options": ["Received", "Receiving", "To receive", "Having receive"],
+          "correctAnswer": "Receiving",
+          "explanation": "Chủ ngữ 'he' chủ động nhận (không có hồi âm) -> dùng hiện tại phân từ 'Receiving'."
+        },
+        {
+          "id": "ex-b2-part-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu rút gọn bị động:",
+          "words": ["Written", "in", "simple", "English", "the", "guide", "is", "easy", "to", "read"],
+          "correctSentence": "Written in simple English the guide is easy to read.",
+          "explanation": "'the guide' được viết (bị động) nên mệnh đề đầu rút gọn thành 'Written...'."
+        },
+        {
+          "id": "ex-b2-part-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai cấu trúc phân từ hoàn thành:",
+          "segments": ["Having", "saw", "the warning sign,", "they slowed down immediately."],
+          "errorIndex": 1,
+          "correction": "seen",
+          "explanation": "Sau 'Having' luôn dùng phân từ hai (V3) là 'seen'."
+        },
+        {
+          "id": "ex-b2-part-7",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng phủ định của mệnh đề phân từ:",
+          "sentence": "_____ how to reply, he stayed silent for a moment.",
+          "options": ["Not knowing", "Knowing not", "Didn't know", "Not known"],
+          "correctAnswer": "Not knowing",
+          "explanation": "Phủ định mệnh đề phân từ đặt 'Not' ngay trước V-ing/V3 ('Not knowing')."
+        },
+        {
+          "id": "ex-b2-part-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Smiling", "warmly", "she", "welcomed", "every", "guest", "at", "the", "door"],
+          "correctSentence": "Smiling warmly she welcomed every guest at the door.",
+          "explanation": "Hai hành động xảy ra đồng thời của cùng chủ ngữ 'she' -> 'Smiling warmly...'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-wish-if-only",
+      "cefrLevel": "B2",
+      "title": "Cấu trúc 'Wish / If only'",
+      "subtitle": "Diễn tả mong ước ở hiện tại, quá khứ và phàn nàn",
+      "summary": "Sau 'wish' và 'if only', ta lùi một bậc thì để diễn đạt điều trái ngược với thực tế.",
+      "formulas": [
+        "Ước ở hiện tại: S + wish(es) + S + V2/were",
+        "Tiếc nuối quá khứ: S + wish(es) + S + had + V3",
+        "Phàn nàn / mong ai đổi ý: S + wish(es) + S + would + V-inf"
+      ],
+      "usages": [
+        "'If only' mang sắc thái cảm xúc mạnh hơn 'I wish' (Giá như mà...).",
+        "Không dùng 'I wish I would...' cho chính bản thân mình ở hiện tại; dùng 'could' (I wish I could fly)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I wish I have more time to practice.",
+          "right": "I wish I had more time to practice.",
+          "explanation": "Ước điều trái với hiện tại phải lùi về quá khứ đơn ('had')."
+        }
+      ],
+      "examples": [
+        {"en": "I wish I could speak English without hesitating.", "vi": "Tôi ước mình có thể nói tiếng Anh không ngập ngừng."},
+        {"en": "If only we had backed up the files before updating.", "vi": "Giá như chúng ta đã sao lưu tệp trước khi cập nhật."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-wsh-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu ước ở hiện tại:",
+          "words": ["I", "wish", "I", "knew", "more", "natural", "everyday", "expressions"],
+          "correctSentence": "I wish I knew more natural everyday expressions.",
+          "explanation": "Mong ước ở hiện tại lùi về quá khứ đơn ('knew')."
+        },
+        {
+          "id": "ex-b2-wsh-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng diễn tả tiếc nuối quá khứ:",
+          "sentence": "She wishes she _____ that job offer last year.",
+          "options": ["didn't reject", "hadn't rejected", "wouldn't reject", "hasn't rejected"],
+          "correctAnswer": "hadn't rejected",
+          "explanation": "Tiếc nuối sự việc năm ngoái ('last year') dùng quá khứ hoàn thành 'hadn't rejected'."
+        },
+        {
+          "id": "ex-b2-wsh-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai thì sau 'I wish':",
+          "segments": ["I wish", "it", "stops", "raining so we can go jogging."],
+          "errorIndex": 2,
+          "correction": "would stop",
+          "explanation": "Mong thời tiết hoặc người khác thay đổi trong tương lai dùng 'would stop' (hoặc 'stopped')."
+        },
+        {
+          "id": "ex-b2-wsh-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "If only I _____ taller, I could reach that top shelf.",
+          "options": ["am", "were", "have been", "will be"],
+          "correctAnswer": "were",
+          "explanation": "Sau 'If only' trái với hiện tại dùng 'were' cho mọi ngôi."
+        },
+        {
+          "id": "ex-b2-wsh-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu phàn nàn với 'wish + would':",
+          "words": ["I", "wish", "the", "neighbors", "would", "lower", "their", "music"],
+          "correctSentence": "I wish the neighbors would lower their music.",
+          "explanation": "Phàn nàn hành vi của người khác dùng 'wish + S + would + V-inf'."
+        },
+        {
+          "id": "ex-b2-wsh-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai quen thuộc:",
+          "segments": ["He wishes", "he", "can", "play the guitar like a pro."],
+          "errorIndex": 2,
+          "correction": "could",
+          "explanation": "Lùi thì của 'can' sau 'wish' là 'could'."
+        },
+        {
+          "id": "ex-b2-wsh-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "If only you _____ me earlier about the meeting change!",
+          "options": ["told", "had told", "tell", "would tell"],
+          "correctAnswer": "had told",
+          "explanation": "Sự việc đã qua ở thời điểm sớm hơn -> dùng 'had told'."
+        },
+        {
+          "id": "ex-b2-wsh-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Do", "you", "ever", "wish", "you", "lived", "in", "another", "country"],
+          "correctSentence": "Do you ever wish you lived in another country?",
+          "explanation": "Sau 'wish' cho hiện tại dùng quá khứ đơn 'lived'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-modals-deduction",
+      "cefrLevel": "B2",
+      "title": "Động từ khuyết thiếu suy đoán (must / might / can't)",
+      "subtitle": "Suy luận logic cho hiện tại và quá khứ",
+      "summary": "Dùng mức độ chắc chắn để suy đoán: 'must' (chắc chắn đúng ~95%), 'might/could' (có thể), 'can't' (chắc chắn không phải).",
+      "formulas": [
+        "Hiện tại: S + must / might / can't + V-inf (hoặc be + V-ing)",
+        "Quá khứ: S + must / might / can't + have + V3"
+      ],
+      "usages": [
+        "Phủ định của suy đoán chắc chắn 'must' là 'can't' (KHÔNG dùng 'mustn't' để suy đoán).",
+        "Suy đoán về sự việc đã xảy ra dùng thêm 'have + V3'."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "He didn't answer; he mustn't be at home.",
+          "right": "He didn't answer; he can't be at home.",
+          "explanation": "Suy đoán 'chắc chắn không phải' luôn dùng 'can't', không dùng 'mustn't'."
+        }
+      ],
+      "examples": [
+        {"en": "All the lights are off; everyone must have gone home.", "vi": "Đèn tắt hết rồi; chắc hẳn mọi người đã về nhà hết."},
+        {"en": "That can't be Sarah—she is in Tokyo this week.", "vi": "Đó không thể là Sarah được — tuần này cô ấy đang ở Tokyo."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-ded-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu suy đoán quá khứ:",
+          "words": ["You", "must", "have", "worked", "really", "hard", "on", "this"],
+          "correctSentence": "You must have worked really hard on this.",
+          "explanation": "Suy đoán chắc chắn về việc đã làm trong quá khứ: 'must have + V3'."
+        },
+        {
+          "id": "ex-b2-ded-2",
+          "type": "fill_blank",
+          "prompt": "Chọn từ suy đoán phủ định đúng:",
+          "sentence": "She just ate a huge lunch—she _____ be hungry already!",
+          "options": ["mustn't", "can't", "mightn't to", "shouldn't have"],
+          "correctAnswer": "can't",
+          "explanation": "Suy luận logic 'chắc chắn không thể đói ngay được' dùng 'can't'."
+        },
+        {
+          "id": "ex-b2-ded-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai suy đoán quá khứ:",
+          "segments": ["The ground is wet;", "it", "must rained", "heavily last night."],
+          "errorIndex": 2,
+          "correction": "must have rained",
+          "explanation": "Suy đoán việc xảy ra đêm qua cần 'must have + V3' ('must have rained')."
+        },
+        {
+          "id": "ex-b2-ded-4",
+          "type": "fill_blank",
+          "prompt": "Chọn mức độ suy đoán 50/50:",
+          "sentence": "I'm not sure where Ben is; he _____ be stuck in traffic.",
+          "options": ["must", "might", "can't", "has to"],
+          "correctAnswer": "might",
+          "explanation": "'I'm not sure' (chưa chắc chắn) dùng 'might' (hoặc 'may/could')."
+        },
+        {
+          "id": "ex-b2-ded-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu suy đoán phủ định quá khứ:",
+          "words": ["He", "can't", "have", "forgotten", "our", "meeting", "completely"],
+          "correctSentence": "He can't have forgotten our meeting completely.",
+          "explanation": "'can't have + V3' = chắc chắn không thể đã quên."
+        },
+        {
+          "id": "ex-b2-ded-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["That", "mustn't", "be the right key;", "it doesn't even fit."],
+          "errorIndex": 1,
+          "correction": "can't",
+          "explanation": "Không dùng 'mustn't' để suy đoán logic; phải dùng 'can't'."
+        },
+        {
+          "id": "ex-b2-ded-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu suy đoán đang diễn ra:",
+          "sentence": "Listen to that cheering—the match _____ be really exciting!",
+          "options": ["can't", "must", "might have", "should have"],
+          "correctAnswer": "must",
+          "explanation": "Nghe thấy tiếng hò reo -> suy đoán chắc chắn ở hiện tại dùng 'must'."
+        },
+        {
+          "id": "ex-b2-ded-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["She", "might", "have", "left", "her", "phone", "in", "the", "taxi"],
+          "correctSentence": "She might have left her phone in the taxi.",
+          "explanation": "Khả năng có thể đã xảy ra trong quá khứ: 'might have + V3'."
+        }
+      ]
+    },
+    {
+      "id": "gram-b2-tag-questions",
+      "cefrLevel": "B2",
+      "title": "Câu hỏi đuôi (Tag Questions)",
+      "subtitle": "Kiểm tra lại thông tin & mở đầu hội thoại tự nhiên",
+      "summary": "Nguyên tắc trái dấu: mệnh đề chính khẳng định → đuôi phủ định, và ngược lại, dùng đúng trợ động từ tương ứng.",
+      "formulas": [
+        "Khẳng định, trợ động từ + n't + S?",
+        "Phủ định, trợ động từ + S?",
+        "Ngoại lệ: I am..., aren't I? | Let's..., shall we?"
+      ],
+      "usages": [
+        "Các từ mang nghĩa phủ định (never, rarely, seldom, nobody, nothing) coi như mệnh đề phủ định → đuôi khẳng định.",
+        "Với nobody/everyone/someone, đại từ ở đuôi là 'they'."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "I am on time, amn't I?",
+          "right": "I am on time, aren't I?",
+          "explanation": "Dạng rút gọn chuẩn của câu hỏi đuôi cho 'I am' là 'aren't I?'."
+        }
+      ],
+      "examples": [
+        {"en": "You haven't met the new designer yet, have you?", "vi": "Bạn chưa gặp nhà thiết kế mới phải không?"},
+        {"en": "Let's take a five-minute break, shall we?", "vi": "Chúng ta nghỉ 5 phút nhé?"}
+      ],
+      "exercises": [
+        {
+          "id": "ex-b2-tag-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đuôi đúng:",
+          "words": ["She", "speaks", "French", "fluently", "doesn't", "she"],
+          "correctSentence": "She speaks French fluently doesn't she?",
+          "explanation": "Mệnh đề khẳng định hiện tại đơn ('speaks') -> đuôi phủ định 'doesn't she?'."
+        },
+        {
+          "id": "ex-b2-tag-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đuôi hỏi đúng cho 'I am':",
+          "sentence": "I'm responsible for the final slide, _____?",
+          "options": ["am not I", "aren't I", "isn't it", "don't I"],
+          "correctAnswer": "aren't I",
+          "explanation": "Ngoại lệ cố định với 'I'm' khẳng định là 'aren't I?'."
+        },
+        {
+          "id": "ex-b2-tag-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai ở câu chứa trạng từ phủ định:",
+          "segments": ["He rarely", "misses", "a morning workout,", "doesn't he?"],
+          "errorIndex": 3,
+          "correction": "does he?",
+          "explanation": "'rarely' đã mang nghĩa phủ định nên câu hỏi đuôi phải ở dạng khẳng định 'does he?'."
+        },
+        {
+          "id": "ex-b2-tag-4",
+          "type": "fill_blank",
+          "prompt": "Chọn câu hỏi đuôi đúng với 'Let's':",
+          "sentence": "Let's practice this dialogue one more time, _____?",
+          "options": ["will we", "shall we", "don't we", "are we"],
+          "correctAnswer": "shall we",
+          "explanation": "Sau lời rủ 'Let's...' luôn dùng đuôi 'shall we?'."
+        },
+        {
+          "id": "ex-b2-tag-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đuôi đúng:",
+          "words": ["Nobody", "called", "while", "I", "was", "out", "did", "they"],
+          "correctSentence": "Nobody called while I was out did they?",
+          "explanation": "'Nobody' mang nghĩa phủ định và dùng đại từ số nhiều 'they' ở đuôi -> 'did they?'."
+        },
+        {
+          "id": "ex-b2-tag-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai trợ động từ ở đuôi:",
+          "segments": ["You", "used to", "live in Hue,", "usen't you?"],
+          "errorIndex": 3,
+          "correction": "didn't you?",
+          "explanation": "'used to' ở quá khứ đơn dùng trợ động từ 'didn't you?' ở câu hỏi đuôi."
+        },
+        {
+          "id": "ex-b2-tag-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu:",
+          "sentence": "Everyone enjoyed the workshop, _____?",
+          "options": ["didn't he", "didn't they", "did they", "wasn't it"],
+          "correctAnswer": "didn't they",
+          "explanation": "'Everyone' tương ứng với đại từ 'they' ở câu hỏi đuôi -> 'didn't they?'."
+        },
+        {
+          "id": "ex-b2-tag-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu hỏi đuôi đúng:",
+          "words": ["Don't", "forget", "to", "save", "your", "progress", "will", "you"],
+          "correctSentence": "Don't forget to save your progress will you?",
+          "explanation": "Sau câu mệnh lệnh, câu hỏi đuôi thường dùng 'will you?'."
+        }
+      ]
+    },
+    {
+      "id": "gram-c1-inversion",
+      "cefrLevel": "C1",
+      "title": "Đảo ngữ nhấn mạnh (Negative Inversion)",
+      "subtitle": "Cấu trúc nâng cao tạo điểm nhấn hùng biện",
+      "summary": "Khi các trạng từ phủ định hoặc hạn định đứng đầu câu, ta đảo trợ động từ lên trước chủ ngữ giống trật tự câu hỏi.",
+      "formulas": [
+        "Never / Rarely / Seldom + aux + S + V",
+        "Not only + aux + S + V, but ... also ...",
+        "Only after / Only when + clause + aux + S + V"
+      ],
+      "usages": [
+        "Dùng nhiều trong thuyết trình, văn phong trang trọng và bài thi IELTS/C1.",
+        "Với 'Only when/after/if', đảo ngữ nằm ở mệnh đề chính phía sau, không đảo ở mệnh đề phụ."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "Never I have heard such a clear explanation.",
+          "right": "Never have I heard such a clear explanation.",
+          "explanation": "Khi 'Never' đứng đầu câu, phải đảo trợ động từ 'have' ra trước chủ ngữ 'I'."
+        }
+      ],
+      "examples": [
+        {"en": "Not only did he solve the bug, but he also documented the fix.", "vi": "Anh ấy không chỉ sửa xong lỗi mà còn viết tài liệu hướng dẫn."},
+        {"en": "Rarely have we seen such strong teamwork.", "vi": "Hiếm khi nào chúng tôi chứng kiến tinh thần đồng đội mạnh mẽ như vậy."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-c1-inv-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đảo ngữ đúng:",
+          "words": ["Never", "have", "I", "experienced", "such", "warm", "hospitality"],
+          "correctSentence": "Never have I experienced such warm hospitality.",
+          "explanation": "Đặt 'Never' đầu câu kéo theo đảo ngữ 'have I experienced'."
+        },
+        {
+          "id": "ex-c1-inv-2",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng chuẩn đảo ngữ:",
+          "sentence": "Only after reading the contract twice _____ the hidden clause.",
+          "options": ["she noticed", "did she notice", "noticed she", "she did notice"],
+          "correctAnswer": "did she notice",
+          "explanation": "'Only after + V-ing' ở đầu câu yêu cầu đảo ngữ 'did she notice' ở mệnh đề chính."
+        },
+        {
+          "id": "ex-c1-inv-3",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["Seldom", "we get", "a chance to speak", "with native speakers here."],
+          "errorIndex": 1,
+          "correction": "do we get",
+          "explanation": "'Seldom' đứng đầu câu nên phải đảo trợ động từ: 'Seldom do we get'."
+        },
+        {
+          "id": "ex-c1-inv-4",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu với 'No sooner... than':",
+          "sentence": "No sooner _____ the meeting started than the power went out.",
+          "options": ["did", "had", "was", "has"],
+          "correctAnswer": "had",
+          "explanation": "'No sooner + had + S + V3 + than...' là cấu trúc đảo ngữ chuẩn."
+        },
+        {
+          "id": "ex-c1-inv-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đảo ngữ 'Under no circumstances':",
+          "words": ["Under", "no", "circumstances", "should", "you", "share", "your", "password"],
+          "correctSentence": "Under no circumstances should you share your password.",
+          "explanation": "'Under no circumstances' đầu câu -> đảo 'should' lên trước 'you'."
+        },
+        {
+          "id": "ex-c1-inv-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi đảo ngữ sai mệnh đề trong 'Only when':",
+          "segments": ["Only when", "did she arrive", "did we begin", "the presentation."],
+          "errorIndex": 1,
+          "correction": "she arrived",
+          "explanation": "Với 'Only when', KHÔNG đảo ngữ ở mệnh đề phụ ngay sau 'Only when'; chỉ đảo ở mệnh đề chính ('did we begin')."
+        },
+        {
+          "id": "ex-c1-inv-7",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng:",
+          "sentence": "Little _____ that his small project would help thousands of learners.",
+          "options": ["he knew", "did he know", "knew he", "had he knew"],
+          "correctAnswer": "did he know",
+          "explanation": "'Little' mang nghĩa phủ định ở đầu câu -> đảo ngữ 'did he know'."
+        },
+        {
+          "id": "ex-c1-inv-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đảo ngữ 'Not only':",
+          "words": ["Not", "only", "was", "she", "fluent", "but", "also", "persuasive"],
+          "correctSentence": "Not only was she fluent but also persuasive.",
+          "explanation": "'Not only' đứng đầu câu đảo 'was' ra trước 'she'."
+        }
+      ]
+    },
+    {
+      "id": "gram-c1-cleft-sentences",
+      "cefrLevel": "C1",
+      "title": "Câu chẻ (Cleft Sentences)",
+      "subtitle": "Nhấn mạnh đúng trọng tâm khi nói và viết",
+      "summary": "Tách một câu đơn thành cấu trúc 'It is/was ... that ...' hoặc 'What ... is/was ...' để làm nổi bật đối tượng hoặc hành động muốn nhấn mạnh.",
+      "formulas": [
+        "It is/was + [phần nhấn mạnh] + that/who + [phần còn lại]",
+        "What + S + V + is/was + [phần nhấn mạnh]"
+      ],
+      "usages": [
+        "Rất hữu ích trong giao tiếp tự nhiên để đính chính hoặc làm rõ ý.",
+        "Trong mệnh đề 'What...', động từ chính chia theo số ít ('is'/'was') nếu bổ ngữ là danh từ số ít hoặc mệnh đề."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "What I need are consistent daily practice.",
+          "right": "What I need is consistent daily practice.",
+          "explanation": "Cụm 'consistent daily practice' là danh từ không đếm được số ít nên động từ là 'is'."
+        }
+      ],
+      "examples": [
+        {"en": "It was her calm voice that reassured the entire team.", "vi": "Chính giọng nói điềm tĩnh của cô ấy đã trấn an cả đội."},
+        {"en": "What matters most is staying consistent every day.", "vi": "Điều quan trọng nhất là duy trì đều đặn mỗi ngày."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-c1-cleft-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu chẻ hoàn chỉnh:",
+          "words": ["It", "was", "consistency", "that", "made", "the", "biggest", "difference"],
+          "correctSentence": "It was consistency that made the biggest difference.",
+          "explanation": "Câu chẻ nhấn mạnh danh từ 'consistency': It was + X + that + V."
+        },
+        {
+          "id": "ex-c1-cleft-2",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu chẻ với 'What':",
+          "sentence": "_____ I appreciate most about this app is offline access.",
+          "options": ["That", "Which", "What", "Who"],
+          "correctAnswer": "What",
+          "explanation": "Câu chẻ mở đầu bằng mệnh đề danh từ nghĩa 'Điều mà...' luôn dùng 'What'."
+        },
+        {
+          "id": "ex-c1-cleft-3",
+          "type": "error_spot",
+          "prompt": "Tìm phần sai ngữ pháp:",
+          "segments": ["It was", "in Paris", "where", "they signed the agreement."],
+          "errorIndex": 2,
+          "correction": "that",
+          "explanation": "Trong câu chẻ chuẩn 'It was + trạng ngữ nơi chốn/thời gian + ...', ta dùng 'that' chứ không dùng 'where/when'."
+        },
+        {
+          "id": "ex-c1-cleft-4",
+          "type": "fill_blank",
+          "prompt": "Chọn đáp án đúng cho câu chẻ với 'All':",
+          "sentence": "All I want _____ ten quiet minutes to review my notes.",
+          "options": ["are", "is", "were", "have"],
+          "correctAnswer": "is",
+          "explanation": "'All I want' nhấn mạnh một khoảng thời gian/điều duy nhất -> động từ chia số ít 'is'."
+        },
+        {
+          "id": "ex-c1-cleft-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu chẻ nhấn mạnh hành động:",
+          "words": ["What", "you", "need", "to", "do", "is", "speak", "more", "slowly"],
+          "correctSentence": "What you need to do is speak more slowly.",
+          "explanation": "Cấu trúc 'What you need to do is + (to) V-inf'."
+        },
+        {
+          "id": "ex-c1-cleft-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi chia động từ trong câu chẻ:",
+          "segments": ["It is", "my parents", "who", "deserves all the credit."],
+          "errorIndex": 3,
+          "correction": "deserve",
+          "explanation": "Động từ sau 'who' chia theo phần được nhấn mạnh 'my parents' (số nhiều) -> 'deserve'."
+        },
+        {
+          "id": "ex-c1-cleft-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu chẻ nhấn mạnh thời điểm:",
+          "sentence": "It wasn't until midnight _____ the team finally fixed the bug.",
+          "options": ["when", "that", "which", "who"],
+          "correctAnswer": "that",
+          "explanation": "Cấu trúc cố định: 'It was not until + mốc thời gian + that + S + V'."
+        },
+        {
+          "id": "ex-c1-cleft-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu chẻ đúng:",
+          "words": ["The", "reason", "why", "I", "called", "is", "to", "confirm", "our", "time"],
+          "correctSentence": "The reason why I called is to confirm our time.",
+          "explanation": "Câu chẻ với 'The reason why...' làm rõ mục đích một cách lịch sự."
+        }
+      ]
+    },
+    {
+      "id": "gram-c1-subjunctive",
+      "cefrLevel": "C1",
+      "title": "Thức giả định trang trọng (Subjunctive)",
+      "subtitle": "Yêu cầu, đề xuất và khuyến nghị chuẩn học thuật/công sở",
+      "summary": "Sau các động từ hoặc tính từ mang tính đề xuất, yêu cầu (suggest, insist, recommend, essential, vital), mệnh đề 'that' dùng động từ nguyên mẫu không 'to'.",
+      "formulas": [
+        "S + suggest / insist / recommend / demand + that + S + (should) + V-inf",
+        "It is essential / vital / imperative + that + S + (not) + V-inf"
+      ],
+      "usages": [
+        "Động từ trong mệnh đề 'that' KHÔNG chia -s cho ngôi he/she/it và KHÔNG dùng 'to' hay quá khứ.",
+        "Phủ định chỉ cần đặt 'not' ngay trước V-inf (that he not leave)."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "The manager insisted that he submits the report early.",
+          "right": "The manager insisted that he submit the report early.",
+          "explanation": "Thức giả định sau 'insisted that' giữ động từ nguyên mẫu 'submit', không thêm -s."
+        }
+      ],
+      "examples": [
+        {"en": "It is essential that every applicant arrive fifteen minutes early.", "vi": "Điều thiết yếu là mọi ứng viên phải đến sớm 15 phút."},
+        {"en": "We recommend that the policy be reviewed annually.", "vi": "Chúng tôi khuyến nghị chính sách này được rà soát hằng năm."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-c1-sub-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu giả định trang trọng:",
+          "words": ["It", "is", "vital", "that", "she", "attend", "the", "briefing"],
+          "correctSentence": "It is vital that she attend the briefing.",
+          "explanation": "Sau 'It is vital that', ngôi 'she' vẫn đi với động từ nguyên mẫu 'attend'."
+        },
+        {
+          "id": "ex-c1-sub-2",
+          "type": "fill_blank",
+          "prompt": "Chọn dạng đúng theo thức giả định:",
+          "sentence": "The committee proposed that the deadline _____ extended by one week.",
+          "options": ["is", "be", "was", "to be"],
+          "correctAnswer": "be",
+          "explanation": "Bị động trong thức giả định dùng 'be + V3' (không chia 'is/was')."
+        },
+        {
+          "id": "ex-c1-sub-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi chia động từ trong mệnh đề giả định:",
+          "segments": ["She insisted", "that her assistant", "writes", "a summary immediately."],
+          "errorIndex": 2,
+          "correction": "write",
+          "explanation": "Sau 'insisted that', động từ ở dạng nguyên mẫu 'write'."
+        },
+        {
+          "id": "ex-c1-sub-4",
+          "type": "fill_blank",
+          "prompt": "Chọn phủ định đúng trong thức giả định:",
+          "sentence": "The doctor advised that he _____ heavy weights for a month.",
+          "options": ["doesn't lift", "not lift", "didn't lift", "not to lift"],
+          "correctAnswer": "not lift",
+          "explanation": "Phủ định giả định đặt 'not' trực tiếp trước V-inf ('not lift'), không dùng 'don't/doesn't'."
+        },
+        {
+          "id": "ex-c1-sub-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["They", "demanded", "that", "the", "error", "be", "corrected", "promptly"],
+          "correctSentence": "They demanded that the error be corrected promptly.",
+          "explanation": "Cấu trúc 'demand that + S + be + V3'."
+        },
+        {
+          "id": "ex-c1-sub-6",
+          "type": "error_spot",
+          "prompt": "Chọn phần sai ngữ pháp:",
+          "segments": ["It is imperative", "that", "everyone", "follows the safety rules."],
+          "errorIndex": 3,
+          "correction": "follow",
+          "explanation": "Sau 'It is imperative that', dùng nguyên mẫu 'follow' thay vì 'follows'."
+        },
+        {
+          "id": "ex-c1-sub-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu khuyến nghị:",
+          "sentence": "I suggest that Tom _____ his slides before the client call.",
+          "options": ["rehearses", "rehearse", "rehearsed", "to rehearse"],
+          "correctAnswer": "rehearse",
+          "explanation": "'suggest that + S + V-inf' ('rehearse')."
+        },
+        {
+          "id": "ex-c1-sub-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu đúng:",
+          "words": ["Her", "proposal", "that", "we", "wait", "made", "complete", "sense"],
+          "correctSentence": "Her proposal that we wait made complete sense.",
+          "explanation": "Danh từ 'proposal that + S + V-inf' cũng kích hoạt thức giả định."
+        }
+      ]
+    },
+    {
+      "id": "gram-c1-hedging",
+      "cefrLevel": "C1",
+      "title": "Ngôn ngữ rào đón & Ngoại giao (Hedging & Softening)",
+      "subtitle": "Diễn đạt quan điểm tinh tế, lịch sự trong tranh luận C1",
+      "summary": "Thay vì khẳng định cứng nhắc 100%, người nói trình độ C1 dùng hedging (tend to, appear to, arguably, to some extent) để câu nói khách quan và thuyết phục hơn.",
+      "formulas": [
+        "S + tend(s) to / seem(s) to / appear(s) to + V-inf",
+        "It could be argued that... / There appears to be...",
+        "To some extent / Arguably / Broadly speaking + clause"
+      ],
+      "usages": [
+        "Rất quan trọng trong bài thi Speaking/Writing IELTS band 7.5+ và đàm phán công việc.",
+        "Tránh dùng quá nhiều từ tuyệt đối như 'always', 'never', 'definitely' khi nêu nhận định."
+      ],
+      "commonMistakes": [
+        {
+          "wrong": "People tend procrastinating when tasks feel overwhelming.",
+          "right": "People tend to procrastinate when tasks feel overwhelming.",
+          "explanation": "'tend' luôn đi với 'to + V-inf' ('tend to procrastinate')."
+        }
+      ],
+      "examples": [
+        {"en": "Remote teams tend to communicate more effectively with clear guidelines.", "vi": "Các nhóm làm việc từ xa có xu hướng giao tiếp hiệu quả hơn khi có hướng dẫn rõ ràng."},
+        {"en": "It could be argued that speaking fluency grows fastest through daily repetition.", "vi": "Có thể lập luận rằng độ trôi chảy khi nói phát triển nhanh nhất nhờ lặp lại hằng ngày."}
+      ],
+      "exercises": [
+        {
+          "id": "ex-c1-hdg-1",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu nhận định khách quan chuẩn C1:",
+          "words": ["Short", "daily", "sessions", "tend", "to", "yield", "better", "recall"],
+          "correctSentence": "Short daily sessions tend to yield better recall.",
+          "explanation": "'tend to + V-inf' thể hiện xu hướng chung một cách chừng mực."
+        },
+        {
+          "id": "ex-c1-hdg-2",
+          "type": "fill_blank",
+          "prompt": "Chọn cụm rào đón phù hợp ngữ pháp:",
+          "sentence": "_____ to be a misunderstanding regarding the delivery schedule.",
+          "options": ["It appears", "There appears", "There seems it", "It is appearing"],
+          "correctAnswer": "There appears",
+          "explanation": "'There appears to be + danh từ' = Dường như có..."
+        },
+        {
+          "id": "ex-c1-hdg-3",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi sai cấu trúc động từ rào đón:",
+          "segments": ["Learners", "tend", "skipping", "phonetic transcription at first."],
+          "errorIndex": 2,
+          "correction": "to skip",
+          "explanation": "Động từ 'tend' đi với 'to-V' ('tend to skip'), không đi với V-ing."
+        },
+        {
+          "id": "ex-c1-hdg-4",
+          "type": "fill_blank",
+          "prompt": "Chọn trạng từ giảm nhẹ quan điểm phù hợp:",
+          "sentence": "This is _____ the most practical offline approach available today.",
+          "options": ["arguably", "argued", "argument", "arguable"],
+          "correctAnswer": "arguably",
+          "explanation": "'arguably' (có thể nói là) đứng trước so sánh nhất để tránh khẳng định cực đoan."
+        },
+        {
+          "id": "ex-c1-hdg-5",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu mở đầu phản hồi ngoại giao:",
+          "words": ["I", "see", "your", "point", "though", "costs", "may", "rise"],
+          "correctSentence": "I see your point though costs may rise.",
+          "explanation": "Thừa nhận ý người nghe trước rồi dùng 'though' + 'may' để nêu lo ngại nhẹ nhàng."
+        },
+        {
+          "id": "ex-c1-hdg-6",
+          "type": "error_spot",
+          "prompt": "Tìm lỗi dùng động từ 'seem' ở dạng tiếp diễn:",
+          "segments": ["The new policy", "is seeming", "to favor", "smaller local teams."],
+          "errorIndex": 1,
+          "correction": "seems",
+          "explanation": "'seem' và 'appear' là động từ trạng thái, không chia thì tiếp diễn."
+        },
+        {
+          "id": "ex-c1-hdg-7",
+          "type": "fill_blank",
+          "prompt": "Hoàn thành câu diễn đạt chừng mực:",
+          "sentence": "To some _____, your concern about battery life is justified.",
+          "options": ["level", "extent", "amount", "limit"],
+          "correctAnswer": "extent",
+          "explanation": "Cụm cố định C1: 'To some extent' (Ở một mức độ nào đó)."
+        },
+        {
+          "id": "ex-c1-hdg-8",
+          "type": "word_order",
+          "prompt": "Sắp xếp thành câu rào đón hoàn chỉnh:",
+          "words": ["It", "would", "be", "fair", "to", "say", "progress", "takes", "patience"],
+          "correctSentence": "It would be fair to say progress takes patience.",
+          "explanation": "'It would be fair to say...' là mẫu câu ngoại giao rất tự nhiên ở trình độ C1."
+        }
+      ]
+    }
+  ]
+}

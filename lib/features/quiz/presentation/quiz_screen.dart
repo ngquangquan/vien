@@ -3,18 +3,23 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../../../shared/widgets/speak_button.dart';
+import '../../settings/data/settings_repository.dart';
 import '../data/quiz_repository.dart';
 
 class QuizScreen extends StatefulWidget {
   final QuizRepository quizRepo;
+  final SettingsRepository? settingsRepo;
 
-  const QuizScreen({super.key, required this.quizRepo});
+  const QuizScreen({super.key, required this.quizRepo, this.settingsRepo});
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  static const List<String> _cefrLevels = ['A1', 'A2', 'B1', 'B2', 'C1'];
+
   List<QuizQuestionDetail> _questions = [];
   bool _isLoading = true;
   int _currentIndex = 0;
@@ -22,12 +27,24 @@ class _QuizScreenState extends State<QuizScreen> {
   QuizAnswerResult? _lastResult;
   int _score = 0;
   bool _isFinished = false;
+  String? _selectedCefr;
   final stopwatch = Stopwatch();
 
   @override
   void initState() {
     super.initState();
-    _startSession();
+    _initAndStart();
+  }
+
+  Future<void> _initAndStart() async {
+    if (widget.settingsRepo != null) {
+      final prefs = await widget.settingsRepo!.getPreferences();
+      if (prefs.preferredCefr.length == 1 &&
+          _cefrLevels.contains(prefs.preferredCefr.first)) {
+        _selectedCefr = prefs.preferredCefr.first;
+      }
+    }
+    await _startSession();
   }
 
   Future<void> _startSession() async {
@@ -40,7 +57,10 @@ class _QuizScreenState extends State<QuizScreen> {
       _lastResult = null;
     });
 
-    final list = await widget.quizRepo.getQuizSession(limit: 10);
+    final list = await widget.quizRepo.getQuizSession(
+      cefrLevel: _selectedCefr,
+      limit: 10,
+    );
     if (!mounted) return;
     setState(() {
       _questions = list;
@@ -48,6 +68,38 @@ class _QuizScreenState extends State<QuizScreen> {
       stopwatch.reset();
       stopwatch.start();
     });
+  }
+
+  Widget _buildCefrFilterBar() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          ChoiceChip(
+            label: const Text('Tất cả'),
+            selected: _selectedCefr == null,
+            onSelected: (_) {
+              if (_selectedCefr == null) return;
+              setState(() => _selectedCefr = null);
+              _startSession();
+            },
+          ),
+          for (final level in _cefrLevels) ...[
+            const SizedBox(width: 8),
+            ChoiceChip(
+              label: Text(level),
+              selected: _selectedCefr == level,
+              onSelected: (_) {
+                if (_selectedCefr == level) return;
+                setState(() => _selectedCefr = level);
+                _startSession();
+              },
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Future<void> _selectOption(String optionId) async {
@@ -102,20 +154,27 @@ class _QuizScreenState extends State<QuizScreen> {
           child: ResponsiveContainer(
             maxWidth: 500,
             expand: true,
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.quiz_outlined, size: 64, color: Colors.grey.shade400),
-                  const SizedBox(height: 16),
-                  const Text('Chưa có câu hỏi trắc nghiệm nào.'),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: _startSession,
-                    child: const Text('Tải lại'),
+            child: Column(
+              children: [
+                _buildCefrFilterBar(),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.quiz_outlined, size: 64, color: Colors.grey.shade400),
+                        const SizedBox(height: 16),
+                        const Text('Chưa có câu hỏi trắc nghiệm nào phù hợp.'),
+                        const SizedBox(height: 16),
+                        ElevatedButton(
+                          onPressed: _startSession,
+                          child: const Text('Tải lại'),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -208,6 +267,7 @@ class _QuizScreenState extends State<QuizScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _buildCefrFilterBar(),
                   Card(
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -370,6 +430,26 @@ class _QuizScreenState extends State<QuizScreen> {
                     _lastResult!.explanation,
                     style: const TextStyle(fontSize: 14),
                   ),
+                  if (currentQ.targetItemTitle != null &&
+                      currentQ.targetItemTitle!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          'Phát âm "${currentQ.targetItemTitle}":',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        SpeakButton(
+                          text: currentQ.targetItemTitle!,
+                          iconSize: 20,
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),

@@ -72,6 +72,7 @@ class TtsService {
     String text, {
     TtsAccent accent = TtsAccent.us,
     double? customRate,
+    String? languageOverride,
   }) async {
     final cleanText = text.trim();
     if (cleanText.isEmpty) return;
@@ -82,7 +83,7 @@ class TtsService {
 
     try {
       await _flutterTts.stop();
-      await _flutterTts.setLanguage(accent.locale);
+      await _flutterTts.setLanguage(languageOverride ?? accent.locale);
 
       if (customRate != null) {
         await _flutterTts.setSpeechRate(customRate.clamp(0.1, 1.0));
@@ -93,6 +94,39 @@ class TtsService {
       await _flutterTts.speak(cleanText);
     } catch (e) {
       debugPrint('TTS speak error: $e');
+    }
+  }
+
+  /// Speaks [text] and awaits completion (with a safety timeout).
+  Future<void> speakAndWait(
+    String text, {
+    TtsAccent accent = TtsAccent.us,
+    double? customRate,
+    String? languageOverride,
+  }) async {
+    final cleanText = text.trim();
+    if (cleanText.isEmpty) return;
+
+    if (!_isInitialized) {
+      await initialize();
+    }
+
+    try {
+      await _flutterTts.stop();
+      await _flutterTts.awaitSpeakCompletion(true);
+      await _flutterTts.setLanguage(languageOverride ?? accent.locale);
+      await _flutterTts.setSpeechRate(
+        (customRate ?? _speechRate).clamp(0.1, 1.0),
+      );
+      await _flutterTts
+          .speak(cleanText)
+          .timeout(const Duration(seconds: 20), onTimeout: () => 0);
+    } catch (e) {
+      debugPrint('TTS speakAndWait error: $e');
+    } finally {
+      try {
+        await _flutterTts.awaitSpeakCompletion(false);
+      } catch (_) {}
     }
   }
 

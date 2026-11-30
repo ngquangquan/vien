@@ -10,6 +10,8 @@ class MainActivity : FlutterActivity() {
         var isForeground: Boolean = false
     }
 
+    private var speakingBridge: SpeakingBridge? = null
+
     override fun onResume() {
         super.onResume()
         isForeground = true
@@ -20,8 +22,28 @@ class MainActivity : FlutterActivity() {
         super.onPause()
     }
 
+    override fun onDestroy() {
+        speakingBridge?.dispose()
+        speakingBridge = null
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (speakingBridge?.onRequestPermissionsResult(requestCode, grantResults) == true) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        speakingBridge?.dispose()
+        speakingBridge = SpeakingBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             ReminderRescheduleJobService.CHANNEL_NAME,
