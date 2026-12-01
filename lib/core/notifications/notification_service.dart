@@ -14,20 +14,30 @@ import 'cron_parser.dart';
 
 class NotificationVocabulary {
   final String headwordId;
+  final String? studyItemId;
   final String spelling;
   final String? ipa;
   final String meaning;
   final String? cefrLevel;
+  final bool isPhrase;
 
   const NotificationVocabulary({
     required this.headwordId,
+    this.studyItemId,
     required this.spelling,
     required this.ipa,
     required this.meaning,
     required this.cefrLevel,
+    this.isPhrase = false,
   });
 
+  String get notificationPayload =>
+      isPhrase ? 'phrase:$headwordId' : 'vocabulary:$headwordId';
+
   String buildNotificationTitle() {
+    if (isPhrase) {
+      return '💬 $spelling';
+    }
     final pronunciation = ipa?.trim();
     if (pronunciation == null || pronunciation.isEmpty) {
       return spelling;
@@ -39,14 +49,101 @@ class NotificationVocabulary {
     return '$spelling  $displayIpa';
   }
 
-  String buildNotificationBody() {
-    return meaning.trim();
+  String buildNotificationBody({int? exposureNumber, int? totalExposures}) {
+    final trimmed = meaning.trim();
+    if (exposureNumber != null &&
+        totalExposures != null &&
+        exposureNumber > 1) {
+      return '[Ôn lại $exposureNumber/$totalExposures] $trimmed';
+    }
+    return trimmed;
   }
 }
+
+class ScheduledNotificationSlot {
+  final NotificationVocabulary item;
+  final int exposureNumber;
+  final int totalExposures;
+
+  const ScheduledNotificationSlot({
+    required this.item,
+    required this.exposureNumber,
+    required this.totalExposures,
+  });
+}
+
+/// Arranges [items] across [slotCount] upcoming notification slots using an
+/// expanding spacing cycle ([repeatOffsets], e.g. `+3 -> +10 -> +25` slots)
+/// while avoiding back-to-back duplicates whenever multiple items exist.
+List<ScheduledNotificationSlot> buildSpacedNotificationSchedule(
+  List<NotificationVocabulary> items, {
+  required int slotCount,
+  List<int> repeatOffsets = const [0, 3, 10, 25],
+}) {
+  if (items.isEmpty || slotCount <= 0) return const [];
+  final offsets = repeatOffsets.isEmpty ? const [0] : repeatOffsets;
+  final slots = List<ScheduledNotificationSlot?>.filled(slotCount, null);
+
+  for (final item in items) {
+    final baseIdx = slots.indexWhere((s) => s == null);
+    if (baseIdx == -1) break;
+
+    for (var expIdx = 0; expIdx < offsets.length; expIdx++) {
+      final target = baseIdx + offsets[expIdx];
+      if (target >= slotCount) continue;
+
+      int? chosenIdx;
+      int? fallbackIdx;
+      for (var idx = target; idx < slotCount; idx++) {
+        if (slots[idx] != null) continue;
+        fallbackIdx ??= idx;
+        final prevSame = idx > 0 && slots[idx - 1]?.item.headwordId == item.headwordId;
+        final nextSame =
+            idx + 1 < slotCount && slots[idx + 1]?.item.headwordId == item.headwordId;
+        if (!prevSame && !nextSame) {
+          chosenIdx = idx;
+          break;
+        }
+      }
+
+      final slotIdx = chosenIdx ?? fallbackIdx;
+      if (slotIdx != null) {
+        slots[slotIdx] = ScheduledNotificationSlot(
+          item: item,
+          exposureNumber: expIdx + 1,
+          totalExposures: offsets.length,
+        );
+      }
+    }
+  }
+
+  var cursor = 0;
+  for (var i = 0; i < slotCount; i++) {
+    if (slots[i] != null) continue;
+    NotificationVocabulary picked = items[cursor % items.length];
+    if (items.length > 1 &&
+        i > 0 &&
+        slots[i - 1]?.item.headwordId == picked.headwordId) {
+      cursor++;
+      picked = items[cursor % items.length];
+    }
+    cursor++;
+    slots[i] = ScheduledNotificationSlot(
+      item: picked,
+      exposureNumber: 1,
+      totalExposures: 1,
+    );
+  }
+
+  return slots.cast<ScheduledNotificationSlot>();
+}
+
+enum _NotificationQueryBucket { activeStudied, newItems, allActive }
 
 class NotificationService {
   static const String backgroundChannelName =
       'com.example.vien/reminder_reschedule';
+  static const String notificationLogSettingKey = 'notification_schedule_log_v1';
   static const MethodChannel _backgroundChannel = MethodChannel(
     backgroundChannelName,
   );
@@ -237,7 +334,7 @@ class NotificationService {
           : vocabulary.buildNotificationBody();
       final payload = vocabulary == null
           ? '/review'
-          : 'vocabulary:${vocabulary.headwordId}';
+          : vocabulary.notificationPayload;
       await _plugin.show(
         id: 9999,
         title: notificationTitle,
@@ -247,26 +344,62 @@ class NotificationService {
         ),
         payload: payload,
       );
+      if (vocabulary?.studyItemId != null) {
+        await recordScheduledNotifications([
+          (
+            studyItemId: vocabulary!.studyItemId!,
+            scheduledAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ]);
+      }
     } catch (e) {
       debugPrint('NotificationService sendTestNotification failed: $e');
     }
   }
 
-  Future<List<String>> _loadPreferredCefr(AppDatabase database) async {
+  Future<({List<String> preferredCefr, bool includeIdioms, bool spacedRepetition})>
+  _loadNotificationPrefs(AppDatabase database) async {
     try {
       final row = await (database.select(
         database.userSettings,
       )..where((s) => s.key.equals('user_preferences'))).getSingleOrNull();
-      if (row == null) return const [];
+      if (row == null) {
+        return (
+          preferredCefr: const <String>[],
+          includeIdioms: true,
+          spacedRepetition: true,
+        );
+      }
       final decoded = json.decode(row.valueJson);
-      if (decoded is! Map<String, dynamic>) return const [];
+      if (decoded is! Map<String, dynamic>) {
+        return (
+          preferredCefr: const <String>[],
+          includeIdioms: true,
+          spacedRepetition: true,
+        );
+      }
       final rawList = decoded['preferredCefr'];
-      if (rawList is! List) return const [];
-      return _normalizeCefrList(rawList.whereType<String>());
+      final cefr = rawList is List
+          ? _normalizeCefrList(rawList.whereType<String>())
+          : const <String>[];
+      return (
+        preferredCefr: cefr,
+        includeIdioms: decoded['reminderIncludeIdioms'] as bool? ?? true,
+        spacedRepetition: decoded['reminderSpacedRepetition'] as bool? ?? true,
+      );
     } catch (e) {
-      debugPrint('NotificationService _loadPreferredCefr failed: $e');
-      return const [];
+      debugPrint('NotificationService _loadNotificationPrefs failed: $e');
+      return (
+        preferredCefr: const <String>[],
+        includeIdioms: true,
+        spacedRepetition: true,
+      );
     }
+  }
+
+  Future<List<String>> _loadPreferredCefr(AppDatabase database) async {
+    final prefs = await _loadNotificationPrefs(database);
+    return prefs.preferredCefr;
   }
 
   List<String> _normalizeCefrList(Iterable<String> levels) {
@@ -289,22 +422,31 @@ class NotificationService {
 
   Future<List<TypedResult>> _queryVocabRows({
     required AppDatabase database,
-    required bool onlyDue,
+    required _NotificationQueryBucket bucket,
     required List<String> cefrFilter,
     required int fetchLimit,
-    required int nowMs,
   }) {
     final cefrPredicate = _buildCefrPredicate(database, cefrFilter);
 
-    if (onlyDue) {
+    if (bucket != _NotificationQueryBucket.allActive) {
+      final statusExpr = bucket == _NotificationQueryBucket.activeStudied
+          ? database.learningProgress.status.isIn(const ['learning', 'review'])
+          : database.learningProgress.status.equals('new');
       Expression<bool> whereExpr =
-          (database.learningProgress.dueAtMs.isNull() |
-              database.learningProgress.dueAtMs.isSmallerOrEqualValue(nowMs)) &
+          statusExpr &
           database.senses.isActive.equals(1) &
           database.headwords.isArchived.equals(0);
       if (cefrPredicate != null) {
         whereExpr = whereExpr & cefrPredicate;
       }
+
+      final orderTerms = bucket == _NotificationQueryBucket.activeStudied
+          ? [
+              OrderingTerm.desc(database.learningProgress.lapses),
+              OrderingTerm.asc(database.learningProgress.dueAtMs),
+              OrderingTerm.random(),
+            ]
+          : [OrderingTerm.random()];
 
       final query =
           database.select(database.learningProgress).join([
@@ -320,7 +462,7 @@ class NotificationService {
               ),
             ])
             ..where(whereExpr)
-            ..orderBy([OrderingTerm.random()])
+            ..orderBy(orderTerms)
             ..limit(fetchLimit);
       return query.get();
     }
@@ -345,6 +487,55 @@ class NotificationService {
     return query.get();
   }
 
+  /// Collects items in priority order (~60% actively studied, ~40% new),
+  /// filling any shortfall from remaining active or unstarted rows, and falling
+  /// back across all CEFR levels only when [cefrFilter] yields zero matches.
+  Future<void> _collectBucketsWithFallback({
+    required int limit,
+    required List<String> cefrFilter,
+    required Future<List<TypedResult>> Function(
+      _NotificationQueryBucket bucket,
+      List<String> cefr,
+    ) queryRows,
+    required void Function(List<TypedResult> rows, int maxCount) collectRows,
+    required int Function() currentCount,
+  }) async {
+    final activeQuota = limit == 1 ? 1 : (limit * 0.6).round().clamp(1, limit);
+
+    Future<void> runForCefr(List<String> cefr) async {
+      final activeRows = await queryRows(
+        _NotificationQueryBucket.activeStudied,
+        cefr,
+      );
+      collectRows(activeRows, activeQuota);
+
+      if (currentCount() < limit) {
+        final newRows = await queryRows(
+          _NotificationQueryBucket.newItems,
+          cefr,
+        );
+        collectRows(newRows, limit);
+      }
+
+      if (currentCount() < limit && activeRows.isNotEmpty) {
+        collectRows(activeRows, limit);
+      }
+
+      if (currentCount() < limit) {
+        final allRows = await queryRows(
+          _NotificationQueryBucket.allActive,
+          cefr,
+        );
+        collectRows(allRows, limit);
+      }
+    }
+
+    await runForCefr(cefrFilter);
+    if (currentCount() == 0 && cefrFilter.isNotEmpty) {
+      await runForCefr(const []);
+    }
+  }
+
   Future<List<NotificationVocabulary>> selectVocabulariesForNotification({
     int limit = 50,
     List<String>? preferredCefr,
@@ -353,7 +544,6 @@ class NotificationService {
     if (database == null || limit <= 0) return const [];
 
     try {
-      final nowMs = DateTime.now().millisecondsSinceEpoch;
       final cefrFilter = preferredCefr != null
           ? _normalizeCefrList(preferredCefr)
           : await _loadPreferredCefr(database);
@@ -363,6 +553,7 @@ class NotificationService {
           <
             ({
               String headwordId,
+              String studyItemId,
               String spelling,
               String meaning,
               String? cefrLevel,
@@ -370,9 +561,9 @@ class NotificationService {
           >[];
       final seenHeadwordIds = <String>{};
 
-      void collectRows(List<TypedResult> rows) {
+      void collectRows(List<TypedResult> rows, int maxCount) {
         for (final row in rows) {
-          if (candidates.length >= limit) break;
+          if (candidates.length >= maxCount) break;
           final sense = row.readTable(database.senses);
           final headword = row.readTable(database.headwords);
           if (!seenHeadwordIds.add(headword.id)) continue;
@@ -387,6 +578,7 @@ class NotificationService {
 
           candidates.add((
             headwordId: headword.id,
+            studyItemId: sense.id,
             spelling: headword.spelling,
             meaning: meaning,
             cefrLevel: effectiveCefr,
@@ -394,51 +586,18 @@ class NotificationService {
         }
       }
 
-      // 1. Due items matching CEFR preference
-      final dueRows = await _queryVocabRows(
-        database: database,
-        onlyDue: true,
+      await _collectBucketsWithFallback(
+        limit: limit,
         cefrFilter: cefrFilter,
-        fetchLimit: fetchLimit,
-        nowMs: nowMs,
+        queryRows: (bucket, cefr) => _queryVocabRows(
+          database: database,
+          bucket: bucket,
+          cefrFilter: cefr,
+          fetchLimit: fetchLimit,
+        ),
+        collectRows: collectRows,
+        currentCount: () => candidates.length,
       );
-      collectRows(dueRows);
-
-      // 2. Top up with other active words of the same CEFR level
-      if (candidates.length < limit) {
-        final activeRows = await _queryVocabRows(
-          database: database,
-          onlyDue: false,
-          cefrFilter: cefrFilter,
-          fetchLimit: fetchLimit,
-          nowMs: nowMs,
-        );
-        collectRows(activeRows);
-      }
-
-      // 3. Only if the selected CEFR level(s) produced zero matches, fall back
-      // to all levels so reminders still work.
-      if (candidates.isEmpty && cefrFilter.isNotEmpty) {
-        final anyDueRows = await _queryVocabRows(
-          database: database,
-          onlyDue: true,
-          cefrFilter: const [],
-          fetchLimit: fetchLimit,
-          nowMs: nowMs,
-        );
-        collectRows(anyDueRows);
-
-        if (candidates.length < limit) {
-          final anyActiveRows = await _queryVocabRows(
-            database: database,
-            onlyDue: false,
-            cefrFilter: const [],
-            fetchLimit: fetchLimit,
-            nowMs: nowMs,
-          );
-          collectRows(anyActiveRows);
-        }
-      }
 
       if (candidates.isEmpty) return const [];
 
@@ -464,6 +623,7 @@ class NotificationService {
       return candidates.map((c) {
         return NotificationVocabulary(
           headwordId: c.headwordId,
+          studyItemId: c.studyItemId,
           spelling: c.spelling,
           ipa: pronMap[c.headwordId],
           meaning: c.meaning,
@@ -478,10 +638,190 @@ class NotificationService {
     }
   }
 
+  Expression<bool>? _buildPhraseCefrPredicate(
+    AppDatabase database,
+    List<String> cefrFilter,
+  ) {
+    if (cefrFilter.isEmpty) return null;
+    return database.phraseSenses.cefrLevel.isIn(cefrFilter) |
+        (database.phraseSenses.cefrLevel.isNull() &
+            database.phrases.cefrLevel.isIn(cefrFilter));
+  }
+
+  Future<List<TypedResult>> _queryPhraseRows({
+    required AppDatabase database,
+    required _NotificationQueryBucket bucket,
+    required List<String> cefrFilter,
+    required int fetchLimit,
+  }) {
+    final cefrPredicate = _buildPhraseCefrPredicate(database, cefrFilter);
+
+    if (bucket != _NotificationQueryBucket.allActive) {
+      final statusExpr = bucket == _NotificationQueryBucket.activeStudied
+          ? database.learningProgress.status.isIn(const ['learning', 'review'])
+          : database.learningProgress.status.equals('new');
+      Expression<bool> whereExpr =
+          statusExpr &
+          database.phraseSenses.isActive.equals(1) &
+          database.phrases.isArchived.equals(0);
+      if (cefrPredicate != null) {
+        whereExpr = whereExpr & cefrPredicate;
+      }
+
+      final orderTerms = bucket == _NotificationQueryBucket.activeStudied
+          ? [
+              OrderingTerm.desc(database.learningProgress.lapses),
+              OrderingTerm.asc(database.learningProgress.dueAtMs),
+              OrderingTerm.random(),
+            ]
+          : [OrderingTerm.random()];
+
+      final query =
+          database.select(database.learningProgress).join([
+              innerJoin(
+                database.phraseSenses,
+                database.phraseSenses.id.equalsExp(
+                  database.learningProgress.studyItemId,
+                ),
+              ),
+              innerJoin(
+                database.phrases,
+                database.phrases.id.equalsExp(database.phraseSenses.phraseId),
+              ),
+            ])
+            ..where(whereExpr)
+            ..orderBy(orderTerms)
+            ..limit(fetchLimit);
+      return query.get();
+    }
+
+    Expression<bool> whereExpr =
+        database.phraseSenses.isActive.equals(1) &
+        database.phrases.isArchived.equals(0);
+    if (cefrPredicate != null) {
+      whereExpr = whereExpr & cefrPredicate;
+    }
+
+    final query =
+        database.select(database.phraseSenses).join([
+            innerJoin(
+              database.phrases,
+              database.phrases.id.equalsExp(database.phraseSenses.phraseId),
+            ),
+          ])
+          ..where(whereExpr)
+          ..orderBy([OrderingTerm.random()])
+          ..limit(fetchLimit);
+    return query.get();
+  }
+
+  Future<List<NotificationVocabulary>> selectPhrasesForNotification({
+    int limit = 15,
+    List<String>? preferredCefr,
+  }) async {
+    final database = db;
+    if (database == null || limit <= 0) return const [];
+
+    try {
+      final cefrFilter = preferredCefr != null
+          ? _normalizeCefrList(preferredCefr)
+          : await _loadPreferredCefr(database);
+      final fetchLimit = limit * 3;
+
+      final results = <NotificationVocabulary>[];
+      final seenPhraseIds = <String>{};
+
+      void collectRows(List<TypedResult> rows, int maxCount) {
+        for (final row in rows) {
+          if (results.length >= maxCount) break;
+          final ps = row.readTable(database.phraseSenses);
+          final phrase = row.readTable(database.phrases);
+          if (!seenPhraseIds.add(phrase.id)) continue;
+
+          final meaning = (ps.meaningVi?.trim().isNotEmpty == true)
+              ? ps.meaningVi!.trim()
+              : ps.definitionEn.trim();
+          final effectiveCefr = (ps.cefrLevel?.trim().isNotEmpty == true)
+              ? ps.cefrLevel!.trim().toUpperCase()
+              : phrase.cefrLevel?.trim().toUpperCase();
+
+          results.add(
+            NotificationVocabulary(
+              headwordId: phrase.id,
+              studyItemId: ps.id,
+              spelling: phrase.phrase,
+              ipa: null,
+              meaning: meaning,
+              cefrLevel: effectiveCefr,
+              isPhrase: true,
+            ),
+          );
+        }
+      }
+
+      await _collectBucketsWithFallback(
+        limit: limit,
+        cefrFilter: cefrFilter,
+        queryRows: (bucket, cefr) => _queryPhraseRows(
+          database: database,
+          bucket: bucket,
+          cefrFilter: cefr,
+          fetchLimit: fetchLimit,
+        ),
+        collectRows: collectRows,
+        currentCount: () => results.length,
+      );
+
+      return results;
+    } catch (e, st) {
+      debugPrint(
+        'NotificationService selectPhrasesForNotification failed: $e\n$st',
+      );
+      return const [];
+    }
+  }
+
+  Future<List<NotificationVocabulary>> selectMixedItemsForNotification({
+    int limit = 40,
+    List<String>? preferredCefr,
+    bool? includeIdioms,
+  }) async {
+    final database = db;
+    if (database == null || limit <= 0) return const [];
+
+    final prefs = await _loadNotificationPrefs(database);
+    final cefr = preferredCefr ?? prefs.preferredCefr;
+    final useIdioms = includeIdioms ?? prefs.includeIdioms;
+
+    if (!useIdioms) {
+      return selectVocabulariesForNotification(
+        limit: limit,
+        preferredCefr: cefr,
+      );
+    }
+
+    final phraseQuota = limit >= 4 ? (limit / 4).round().clamp(1, limit ~/ 2) : 1;
+    final phrases = await selectPhrasesForNotification(
+      limit: phraseQuota,
+      preferredCefr: cefr,
+    );
+    final vocabLimit = (limit - phrases.length).clamp(0, limit);
+    final vocabs = vocabLimit > 0
+        ? await selectVocabulariesForNotification(
+            limit: vocabLimit,
+            preferredCefr: cefr,
+          )
+        : const <NotificationVocabulary>[];
+
+    final combined = <NotificationVocabulary>[...vocabs, ...phrases]
+      ..shuffle(Random());
+    return combined;
+  }
+
   Future<NotificationVocabulary?> _getRandomDueVocabulary() async {
-    final list = await selectVocabulariesForNotification(limit: 1);
+    final list = await selectMixedItemsForNotification(limit: 4);
     if (list.isEmpty) return null;
-    return list.first;
+    return list[Random().nextInt(list.length)];
   }
 
   Future<void> _cancelPendingReminders() async {
@@ -533,6 +873,74 @@ class NotificationService {
     }
   }
 
+  Future<void> recordScheduledNotifications(
+    List<({String studyItemId, int scheduledAtMs})> entries, {
+    bool replaceFuture = false,
+    DateTime? now,
+  }) async {
+    final database = db;
+    if (database == null) return;
+
+    try {
+      final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+      final cutoffMs = nowMs - const Duration(days: 7).inMilliseconds;
+
+      final merged = <({String id, int at})>[];
+      final seenPairs = <String>{};
+
+      void addEntry(String id, int at) {
+        if (id.isEmpty || at < cutoffMs) return;
+        final key = '$id|$at';
+        if (seenPairs.add(key)) {
+          merged.add((id: id, at: at));
+        }
+      }
+
+      final existingRow = await (database.select(
+        database.userSettings,
+      )..where((s) => s.key.equals(notificationLogSettingKey))).getSingleOrNull();
+
+      if (existingRow != null) {
+        final decoded = json.decode(existingRow.valueJson);
+        if (decoded is List) {
+          for (final raw in decoded) {
+            if (raw is! Map) continue;
+            final id = raw['id'];
+            final at = raw['at'];
+            if (id is! String || at is! int) continue;
+            if (replaceFuture && at > nowMs) continue;
+            addEntry(id, at);
+          }
+        }
+      }
+
+      for (final entry in entries) {
+        addEntry(entry.studyItemId, entry.scheduledAtMs);
+      }
+
+      merged.sort((a, b) => a.at.compareTo(b.at));
+      final trimmed = merged.length > 300
+          ? merged.sublist(merged.length - 300)
+          : merged;
+
+      final payloadJson = json.encode([
+        for (final item in trimmed) {'id': item.id, 'at': item.at},
+      ]);
+
+      await database
+          .into(database.userSettings)
+          .insertOnConflictUpdate(
+            UserSettingsCompanion.insert(
+              key: notificationLogSettingKey,
+              valueJson: payloadJson,
+              updatedAtMs: nowMs,
+            ),
+          );
+    } catch (e) {
+      debugPrint('NotificationService recordScheduledNotifications failed: $e');
+    }
+  }
+
   /// Schedules reminders only if pending notifications have dropped below half
   /// of the platform's target batch size.
   Future<int?> rescheduleFromCronIfNeeded({
@@ -541,6 +949,8 @@ class NotificationService {
     required String body,
     String? payload,
     List<String>? preferredCefr,
+    bool? includeIdioms,
+    bool? spacedRepetition,
   }) async {
     final targetCount = defaultOccurrencesCount;
     final threshold = targetCount ~/ 2;
@@ -562,6 +972,8 @@ class NotificationService {
       occurrencesToSchedule: targetCount,
       payload: payload,
       preferredCefr: preferredCefr,
+      includeIdioms: includeIdioms,
+      spacedRepetition: spacedRepetition,
     );
   }
 
@@ -573,6 +985,8 @@ class NotificationService {
     int? occurrencesToSchedule,
     String? payload,
     List<String>? preferredCefr,
+    bool? includeIdioms,
+    bool? spacedRepetition,
   }) async {
     try {
       if (CronParser.validate(cronExpression) != null) {
@@ -590,37 +1004,75 @@ class NotificationService {
         count: count,
       );
 
-      // Pre-fetch random vocabularies matching user's CEFR preference
-      final dueVocabs = await selectVocabulariesForNotification(
-        limit: count,
-        preferredCefr: preferredCefr,
-      );
+      final database = db;
+      final storedPrefs = database != null
+          ? await _loadNotificationPrefs(database)
+          : (
+              preferredCefr: const <String>[],
+              includeIdioms: true,
+              spacedRepetition: true,
+            );
+      final useIdioms = includeIdioms ?? storedPrefs.includeIdioms;
+      final useSpaced = spacedRepetition ?? storedPrefs.spacedRepetition;
+      final cefr = preferredCefr ?? storedPrefs.preferredCefr;
+
+      List<ScheduledNotificationSlot> spacedSlots = const [];
+      List<NotificationVocabulary> flatPool = const [];
       final random = Random();
-      final pool = List<NotificationVocabulary>.from(dueVocabs)..shuffle(random);
       String? lastHeadwordId;
+
+      if (useSpaced) {
+        final uniqueTarget = (count / 3).ceil().clamp(8, count);
+        final items = await selectMixedItemsForNotification(
+          limit: uniqueTarget,
+          preferredCefr: cefr,
+          includeIdioms: useIdioms,
+        );
+        spacedSlots = buildSpacedNotificationSchedule(
+          items,
+          slotCount: upcoming.length,
+        );
+      } else {
+        final items = await selectMixedItemsForNotification(
+          limit: count,
+          preferredCefr: cefr,
+          includeIdioms: useIdioms,
+        );
+        flatPool = List<NotificationVocabulary>.from(items)..shuffle(random);
+      }
 
       int scheduledCount = 0;
       final isDesktop = _isDesktop;
+      final scheduledEntries = <({String studyItemId, int scheduledAtMs})>[];
 
       for (int i = 0; i < upcoming.length; i++) {
         final targetDt = upcoming[i];
         final notifId = 100 + i;
 
         NotificationVocabulary? vocabulary;
-        if (pool.isNotEmpty) {
-          if (pool.length >= upcoming.length) {
-            vocabulary = pool[i];
+        int? exposureNumber;
+        int? totalExposures;
+
+        if (useSpaced && i < spacedSlots.length) {
+          final slot = spacedSlots[i];
+          vocabulary = slot.item;
+          exposureNumber = slot.exposureNumber;
+          totalExposures = slot.totalExposures;
+        } else if (flatPool.isNotEmpty) {
+          if (flatPool.length >= upcoming.length) {
+            vocabulary = flatPool[i];
           } else {
-            final idx = i % pool.length;
+            final idx = i % flatPool.length;
             if (i > 0 && idx == 0) {
-              pool.shuffle(random);
-              if (pool.length > 1 && pool.first.headwordId == lastHeadwordId) {
-                final swap = pool[0];
-                pool[0] = pool[1];
-                pool[1] = swap;
+              flatPool.shuffle(random);
+              if (flatPool.length > 1 &&
+                  flatPool.first.headwordId == lastHeadwordId) {
+                final swap = flatPool[0];
+                flatPool[0] = flatPool[1];
+                flatPool[1] = swap;
               }
             }
-            vocabulary = pool[idx];
+            vocabulary = flatPool[idx];
             lastHeadwordId = vocabulary.headwordId;
           }
         }
@@ -630,11 +1082,15 @@ class NotificationService {
             : vocabulary.buildNotificationTitle();
         final notificationBody = vocabulary == null
             ? body
-            : vocabulary.buildNotificationBody();
+            : vocabulary.buildNotificationBody(
+                exposureNumber: exposureNumber,
+                totalExposures: totalExposures,
+              );
         final notificationPayload = vocabulary == null
             ? payload
-            : 'vocabulary:${vocabulary.headwordId}';
+            : vocabulary.notificationPayload;
 
+        var slotScheduled = false;
         if (isDesktop) {
           // On Desktop platforms, zonedSchedule is not supported by plugins. Use in-memory timers.
           final delay = targetDt.difference(DateTime.now());
@@ -655,7 +1111,7 @@ class NotificationService {
               }
             });
             _desktopTimers.add(timer);
-            scheduledCount++;
+            slotScheduled = true;
           }
         } else {
           // On Mobile (Android / iOS): Use zonedSchedule with precise timestamp
@@ -673,7 +1129,7 @@ class NotificationService {
               androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
               payload: notificationPayload,
             );
-            scheduledCount++;
+            slotScheduled = true;
           } catch (e) {
             debugPrint(
               'Exact alarm scheduling failed for item $i, retrying with inexact: $e',
@@ -690,14 +1146,26 @@ class NotificationService {
                 androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
                 payload: notificationPayload,
               );
-              scheduledCount++;
+              slotScheduled = true;
             } catch (e2) {
               debugPrint('Failed to schedule item $i at $targetDt: $e2');
             }
           }
         }
+
+        if (slotScheduled) {
+          scheduledCount++;
+          final studyItemId = vocabulary?.studyItemId;
+          if (studyItemId != null) {
+            scheduledEntries.add((
+              studyItemId: studyItemId,
+              scheduledAtMs: targetDt.millisecondsSinceEpoch,
+            ));
+          }
+        }
       }
 
+      await recordScheduledNotifications(scheduledEntries, replaceFuture: true);
       await _syncAndroidBackgroundJobs(enabled: true, upcoming: upcoming);
 
       debugPrint(

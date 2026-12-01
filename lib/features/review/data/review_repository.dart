@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../domain/sm2_scheduler.dart';
 
 class ReviewItemCandidate {
@@ -15,6 +18,7 @@ class ReviewItemCandidate {
   final List<String> exampleTexts;
   final List<String> exampleTranslations;
   final double priorityScore;
+  final bool fromNotification;
 
   const ReviewItemCandidate({
     required this.studyItem,
@@ -27,6 +31,7 @@ class ReviewItemCandidate {
     this.exampleTexts = const [],
     this.exampleTranslations = const [],
     required this.priorityScore,
+    this.fromNotification = false,
   });
 }
 
@@ -292,6 +297,238 @@ class ReviewRepository {
 
     await _hydrateExamples(results);
     return results;
+  }
+
+  /// Returns recently delivered notification items (`scheduledAtMs <= now`
+  /// within [lookback]) mapped from `studyItemId` to their latest timestamp.
+  Future<Map<String, int>> getRecentlyNotifiedStudyItems({
+    DateTime? now,
+    Duration lookback = const Duration(days: 7),
+  }) async {
+    final reference = now ?? DateTime.now();
+    final nowMs = reference.millisecondsSinceEpoch;
+    final cutoffMs = nowMs - lookback.inMilliseconds;
+
+    final row =
+        await (db.select(db.userSettings)..where(
+              (s) => s.key.equals(NotificationService.notificationLogSettingKey),
+            ))
+            .getSingleOrNull();
+    if (row == null) return const {};
+
+    try {
+      final decoded = json.decode(row.valueJson);
+      if (decoded is! List) return const {};
+      final latestById = <String, int>{};
+      for (final raw in decoded) {
+        if (raw is! Map) continue;
+        final id = raw['id'];
+        final at = raw['at'];
+        if (id is! String || at is! int) continue;
+        if (at < cutoffMs || at > nowMs) continue;
+        final existing = latestById[id];
+        if (existing == null || at > existing) {
+          latestById[id] = at;
+        }
+      }
+      return latestById;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Loads words and phrases whose scheduled notifications have already arrived
+  /// recently and have not yet been reviewed since that notification.
+  Future<List<ReviewItemCandidate>> getRecentlyNotifiedCandidates({
+    int limit = 10,
+    DateTime? now,
+    Duration lookback = const Duration(days: 7),
+  }) async {
+    if (limit <= 0) return const [];
+    final notifiedMap = await getRecentlyNotifiedStudyItems(
+      now: now,
+      lookback: lookback,
+    );
+    if (notifiedMap.isEmpty) return const [];
+
+    final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final ids = notifiedMap.keys.toList();
+    final lp = db.learningProgress;
+    final items = <({ReviewItemCandidate candidate, int notifiedAtMs})>[];
+
+    void collect(
+      TypedResult row, {
+      required String title,
+      required String posOrType,
+      required String definitionEn,
+      String? meaningVi,
+      String? cefr,
+    }) {
+      final prog = row.readTable(lp);
+      final notifiedAtMs = notifiedMap[prog.studyItemId];
+      if (notifiedAtMs == null) return;
+      if (prog.lastReviewedAtMs != null &&
+          prog.lastReviewedAtMs! >= notifiedAtMs) {
+        return;
+      }
+
+      items.add((
+        notifiedAtMs: notifiedAtMs,
+        candidate: ReviewItemCandidate(
+          studyItem: row.readTable(db.studyItems),
+          progress: prog,
+          title: title,
+          posOrType: posOrType,
+          definitionEn: definitionEn,
+          meaningVi: meaningVi,
+          cefrLevel: cefr,
+          exampleTexts: [],
+          exampleTranslations: [],
+          priorityScore: Sm2Scheduler.calculatePriorityScore(
+            dueAtMs: prog.dueAtMs,
+            totalCorrect: prog.totalCorrect,
+            totalIncorrect: prog.totalIncorrect,
+            lapses: prog.lapses,
+            nowMs: nowMs,
+            isUserPreference: true,
+          ),
+          fromNotification: true,
+        ),
+      ));
+    }
+
+    final senseRows =
+        await (db.select(lp).join([
+              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
+              innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
+              innerJoin(
+                db.headwords,
+                db.headwords.id.equalsExp(db.senses.headwordId),
+              ),
+            ])..where(
+              lp.studyItemId.isIn(ids) &
+                  lp.status.isNotValue('mastered') &
+                  db.senses.isActive.equals(1) &
+                  db.headwords.isArchived.equals(0),
+            ))
+            .get();
+    for (final row in senseRows) {
+      final sense = row.readTable(db.senses);
+      final hw = row.readTable(db.headwords);
+      collect(
+        row,
+        title: hw.spelling,
+        posOrType: sense.partOfSpeech,
+        definitionEn: sense.definitionEn,
+        meaningVi: sense.meaningVi,
+        cefr: sense.cefrLevel ?? hw.cefrLevel,
+      );
+    }
+
+    final phraseRows =
+        await (db.select(lp).join([
+              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
+              innerJoin(
+                db.phraseSenses,
+                db.phraseSenses.id.equalsExp(lp.studyItemId),
+              ),
+              innerJoin(
+                db.phrases,
+                db.phrases.id.equalsExp(db.phraseSenses.phraseId),
+              ),
+            ])..where(
+              lp.studyItemId.isIn(ids) &
+                  lp.status.isNotValue('mastered') &
+                  db.phraseSenses.isActive.equals(1) &
+                  db.phrases.isArchived.equals(0),
+            ))
+            .get();
+    for (final row in phraseRows) {
+      final ps = row.readTable(db.phraseSenses);
+      final phrase = row.readTable(db.phrases);
+      collect(
+        row,
+        title: phrase.phrase,
+        posOrType: phrase.phraseType,
+        definitionEn: ps.definitionEn,
+        meaningVi: ps.meaningVi,
+        cefr: ps.cefrLevel ?? phrase.cefrLevel,
+      );
+    }
+
+    items.sort((a, b) => b.notifiedAtMs.compareTo(a.notifiedAtMs));
+    final top = items.take(limit).map((e) => e.candidate).toList();
+    await _hydrateExamples(top);
+    return top;
+  }
+
+  /// Combines recently-notified items, due SM-2 review items, and fresh new
+  /// words into a single shuffled session so the user can study with one tap.
+  Future<List<ReviewItemCandidate>> getSmartMixedSession({
+    int totalLimit = 15,
+    int newWordsQuota = 5,
+    List<String> preferredCefr = const [],
+    List<String> preferredTags = const [],
+    DateTime? now,
+  }) async {
+    if (totalLimit <= 0) return const [];
+
+    final notifiedLimit = (totalLimit ~/ 2).clamp(1, totalLimit);
+    final notifiedItems = await getRecentlyNotifiedCandidates(
+      limit: notifiedLimit,
+      now: now,
+    );
+
+    final dueItems = await getStartedDueReviewItems(
+      limit: totalLimit,
+      preferredCefr: preferredCefr,
+      preferredTags: preferredTags,
+    );
+
+    final dueTarget = (totalLimit - newWordsQuota).clamp(0, totalLimit);
+    final picked = <ReviewItemCandidate>[];
+    final seenIds = <String>{};
+
+    for (final item in notifiedItems) {
+      if (picked.length >= totalLimit) break;
+      if (seenIds.add(item.studyItem.id)) {
+        picked.add(item);
+      }
+    }
+
+    for (final item in dueItems) {
+      if (picked.length >= dueTarget) break;
+      if (seenIds.add(item.studyItem.id)) {
+        picked.add(item);
+      }
+    }
+
+    final newCountNeeded = totalLimit - picked.length;
+    if (newCountNeeded > 0) {
+      final newWords = await getNewWordsToLearn(
+        limit: newCountNeeded + notifiedItems.length,
+        preferredCefr: preferredCefr,
+        preferredTags: preferredTags,
+      );
+      for (final item in newWords) {
+        if (picked.length >= totalLimit) break;
+        if (seenIds.add(item.studyItem.id)) {
+          picked.add(item);
+        }
+      }
+    }
+
+    if (picked.length < totalLimit) {
+      for (final item in dueItems) {
+        if (picked.length >= totalLimit) break;
+        if (seenIds.add(item.studyItem.id)) {
+          picked.add(item);
+        }
+      }
+    }
+
+    picked.shuffle();
+    return picked;
   }
 
   Future<void> _hydrateExamples(List<ReviewItemCandidate> items) async {

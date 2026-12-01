@@ -1,9 +1,13 @@
+import 'dart:math';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
+import 'package:vien/core/notifications/notification_service.dart';
 import 'package:vien/features/review/data/review_repository.dart';
 import 'package:vien/features/review/domain/cloze_helper.dart';
+import 'package:vien/features/review/presentation/review_screen.dart';
 
 void main() {
   late AppDatabase db;
@@ -57,6 +61,58 @@ void main() {
     await db.into(db.learningProgress).insert(
           LearningProgressCompanion.insert(
             studyItemId: senseId,
+            status: 'new',
+            updatedAtMs: now,
+          ),
+        );
+  }
+
+  Future<void> seedPhrase({
+    required String phraseId,
+    required String psId,
+    required String phraseText,
+    required String cefr,
+    required String exampleEn,
+  }) async {
+    const now = 1700000000000;
+    await db.into(db.phrases).insert(
+          PhrasesCompanion.insert(
+            id: phraseId,
+            phrase: phraseText,
+            normalizedPhrase: phraseText.toLowerCase(),
+            phraseType: 'idiom',
+            cefrLevel: Value(cefr),
+            createdAtMs: now,
+            updatedAtMs: now,
+          ),
+        );
+    await db.into(db.studyItems).insert(
+          StudyItemsCompanion.insert(
+            id: psId,
+            itemType: 'phrase_sense',
+            createdAtMs: now,
+          ),
+        );
+    await db.into(db.phraseSenses).insert(
+          PhraseSensesCompanion.insert(
+            id: psId,
+            phraseId: phraseId,
+            definitionEn: 'Definition of $phraseText',
+            meaningVi: Value('Nghĩa $phraseText'),
+            cefrLevel: Value(cefr),
+          ),
+        );
+    await db.into(db.examples).insert(
+          ExamplesCompanion.insert(
+            id: 'ex-$psId',
+            studyItemId: psId,
+            englishText: exampleEn,
+            vietnameseText: const Value('Ví dụ thành ngữ'),
+          ),
+        );
+    await db.into(db.learningProgress).insert(
+          LearningProgressCompanion.insert(
+            studyItemId: psId,
             status: 'new',
             updatedAtMs: now,
           ),
@@ -253,6 +309,219 @@ void main() {
       expect(progress.reviewedToday, 2);
       expect(progress.learnedNewToday, 1);
       expect(progress.streakDays, 3);
+    });
+
+    test('getSmartMixedSession mixes due reviews and new words respecting CEFR', () async {
+      final pastDue = DateTime.now()
+          .subtract(const Duration(hours: 3))
+          .millisecondsSinceEpoch;
+
+      for (var i = 0; i < 6; i++) {
+        await seedWord(
+          hwId: 'hw-due-$i',
+          senseId: 'sense-due-$i',
+          spelling: 'dueword$i',
+          cefr: 'B1',
+          exampleEn: 'I practice dueword$i daily.',
+        );
+        await (db.update(db.learningProgress)
+              ..where((p) => p.studyItemId.equals('sense-due-$i')))
+            .write(
+              LearningProgressCompanion(
+                status: const Value('learning'),
+                dueAtMs: Value(pastDue),
+              ),
+            );
+      }
+
+      for (var i = 0; i < 8; i++) {
+        await seedWord(
+          hwId: 'hw-new-$i',
+          senseId: 'sense-new-$i',
+          spelling: 'newword$i',
+          cefr: 'B1',
+          exampleEn: 'She learns newword$i quickly.',
+        );
+      }
+      await seedWord(
+        hwId: 'hw-a1-other',
+        senseId: 'sense-a1-other',
+        spelling: 'apple',
+        cefr: 'A1',
+        exampleEn: 'An apple a day.',
+      );
+
+      final mixed = await reviewRepo.getSmartMixedSession(
+        totalLimit: 10,
+        newWordsQuota: 4,
+        preferredCefr: const ['B1'],
+      );
+      expect(mixed, hasLength(10));
+      expect(mixed.map((e) => e.studyItem.id).toSet(), hasLength(10));
+
+      final dueCount = mixed.where((e) => e.progress.status != 'new').length;
+      final newCount = mixed.where((e) => e.progress.status == 'new').length;
+      expect(dueCount, 6);
+      expect(newCount, 4);
+      expect(
+        mixed
+            .where((e) => e.progress.status == 'new')
+            .every((e) => e.cefrLevel == 'B1'),
+        isTrue,
+      );
+    });
+
+    test('getSmartMixedSession fills with new words when no due items exist', () async {
+      for (var i = 0; i < 5; i++) {
+        await seedWord(
+          hwId: 'hw-only-new-$i',
+          senseId: 'sense-only-new-$i',
+          spelling: 'word$i',
+          cefr: 'A2',
+          exampleEn: 'This is word$i in context.',
+        );
+      }
+
+      final mixed = await reviewRepo.getSmartMixedSession(
+        totalLimit: 5,
+        newWordsQuota: 2,
+      );
+      expect(mixed, hasLength(5));
+      expect(mixed.every((e) => e.progress.status == 'new'), isTrue);
+    });
+
+    test('getRecentlyNotifiedCandidates & getSmartMixedSession sync recently notified words and idioms', () async {
+      await seedWord(
+        hwId: 'hw-notified-word',
+        senseId: 'sense-notified-word',
+        spelling: 'resilient',
+        cefr: 'B2',
+        exampleEn: 'Stay resilient under pressure.',
+      );
+      await seedPhrase(
+        phraseId: 'phr-notified-idiom',
+        psId: 'ps-notified-idiom',
+        phraseText: 'break the ice',
+        cefr: 'B1',
+        exampleEn: 'Let us play a game to break the ice.',
+      );
+      await seedWord(
+        hwId: 'hw-future-only',
+        senseId: 'sense-future-only',
+        spelling: 'upcoming',
+        cefr: 'B1',
+        exampleEn: 'An upcoming event.',
+      );
+      await seedWord(
+        hwId: 'hw-already-reviewed',
+        senseId: 'sense-already-reviewed',
+        spelling: 'reviewed',
+        cefr: 'B1',
+        exampleEn: 'We reviewed the notes.',
+      );
+      for (var i = 0; i < 6; i++) {
+        await seedWord(
+          hwId: 'hw-extra-$i',
+          senseId: 'sense-extra-$i',
+          spelling: 'extra$i',
+          cefr: 'B1',
+          exampleEn: 'This is extra$i word.',
+        );
+      }
+
+      final now = DateTime(2026, 12, 2, 12, 0);
+      final sentWordAt = now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch;
+      final sentIdiomAt = now.subtract(const Duration(hours: 1)).millisecondsSinceEpoch;
+      final futureAt = now.add(const Duration(hours: 3)).millisecondsSinceEpoch;
+
+      // Mark sense-already-reviewed as reviewed AFTER its notification arrived
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-already-reviewed')))
+          .write(
+            LearningProgressCompanion(
+              status: const Value('learning'),
+              lastReviewedAtMs: Value(
+                now.subtract(const Duration(minutes: 30)).millisecondsSinceEpoch,
+              ),
+            ),
+          );
+
+      final notifService = NotificationService(db: db);
+      await notifService.recordScheduledNotifications(
+        [
+          (studyItemId: 'sense-notified-word', scheduledAtMs: sentWordAt),
+          (studyItemId: 'ps-notified-idiom', scheduledAtMs: sentIdiomAt),
+          (studyItemId: 'sense-future-only', scheduledAtMs: futureAt),
+          (studyItemId: 'sense-already-reviewed', scheduledAtMs: sentWordAt),
+        ],
+        now: now,
+      );
+
+      final candidates = await reviewRepo.getRecentlyNotifiedCandidates(
+        limit: 10,
+        now: now,
+      );
+      expect(
+        candidates.map((c) => c.studyItem.id).toList(),
+        ['ps-notified-idiom', 'sense-notified-word'],
+      );
+      expect(candidates.every((c) => c.fromNotification), isTrue);
+      expect(candidates.first.exampleTexts, isNotEmpty);
+
+      final mixed = await reviewRepo.getSmartMixedSession(
+        totalLimit: 6,
+        newWordsQuota: 3,
+        preferredCefr: const ['B1'],
+        now: now,
+      );
+      expect(mixed, hasLength(6));
+      final notifiedInSession = mixed.where((c) => c.fromNotification).toList();
+      expect(
+        notifiedInSession.map((c) => c.studyItem.id).toSet(),
+        {'ps-notified-idiom', 'sense-notified-word'},
+      );
+    });
+  });
+
+  group('assignRandomExerciseKinds', () {
+    test('varies kinds, skips cloze without maskable example, and avoids 3 in a row', () async {
+      for (var i = 0; i < 16; i++) {
+        await seedWord(
+          hwId: 'hw-mix-$i',
+          senseId: 'sense-mix-$i',
+          spelling: 'focus$i',
+          cefr: 'B1',
+          exampleEn: i.isEven
+              ? 'We should focus$i on speaking clearly.'
+              : 'Unrelated sentence without target.',
+        );
+      }
+
+      final items = await reviewRepo.getNewWordsToLearn(limit: 16);
+      final kinds = assignRandomExerciseKinds(
+        items,
+        filter: ReviewExerciseFilter.mixed,
+        random: Random(7),
+      );
+
+      expect(kinds, hasLength(items.length));
+      expect(kinds.toSet().length, greaterThanOrEqualTo(3));
+
+      for (var i = 0; i < items.length; i++) {
+        final hasMask = maskTargetWordInSentence(
+              items[i].exampleTexts.first,
+              items[i].title,
+            ) !=
+            null;
+        if (!hasMask) {
+          expect(kinds[i], isNot(ReviewCardKind.cloze));
+        }
+        if (i >= 2) {
+          final threeSame = kinds[i] == kinds[i - 1] &&
+              kinds[i - 1] == kinds[i - 2];
+          expect(threeSame, isFalse);
+        }
+      }
     });
   });
 }

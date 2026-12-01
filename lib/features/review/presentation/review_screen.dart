@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
@@ -9,9 +11,59 @@ import '../../settings/data/settings_repository.dart';
 import '../data/review_repository.dart';
 import '../domain/cloze_helper.dart';
 
-enum ReviewSessionMode { dueReview, learnNew }
+enum ReviewSessionMode { smartMix, dueReview, learnNew }
 
-enum ReviewExerciseType { flashcard, cloze, dictation }
+enum ReviewExerciseFilter { mixed, flashcard, cloze, dictation }
+
+enum ReviewCardKind { flashcardEnToVi, flashcardViToEn, cloze, dictation }
+
+/// Assigns an exercise kind to each card in [items]. When [filter] is
+/// [ReviewExerciseFilter.mixed], eligible kinds are picked randomly per card
+/// while avoiding 3 identical kinds in a row when multiple options exist.
+List<ReviewCardKind> assignRandomExerciseKinds(
+  List<ReviewItemCandidate> items, {
+  ReviewExerciseFilter filter = ReviewExerciseFilter.mixed,
+  Random? random,
+}) {
+  final rng = random ?? Random();
+  final result = <ReviewCardKind>[];
+
+  for (var i = 0; i < items.length; i++) {
+    final item = items[i];
+    final hasMaskableExample =
+        item.exampleTexts.isNotEmpty &&
+        maskTargetWordInSentence(item.exampleTexts.first, item.title) != null;
+
+    ReviewCardKind chosen;
+    switch (filter) {
+      case ReviewExerciseFilter.flashcard:
+        chosen = i.isEven
+            ? ReviewCardKind.flashcardEnToVi
+            : ReviewCardKind.flashcardViToEn;
+      case ReviewExerciseFilter.cloze:
+        chosen = hasMaskableExample
+            ? ReviewCardKind.cloze
+            : ReviewCardKind.flashcardViToEn;
+      case ReviewExerciseFilter.dictation:
+        chosen = ReviewCardKind.dictation;
+      case ReviewExerciseFilter.mixed:
+        final eligible = <ReviewCardKind>[
+          ReviewCardKind.flashcardEnToVi,
+          ReviewCardKind.flashcardViToEn,
+          ReviewCardKind.dictation,
+          if (hasMaskableExample) ReviewCardKind.cloze,
+        ];
+        if (result.length >= 2 &&
+            result[result.length - 1] == result[result.length - 2] &&
+            eligible.length > 1) {
+          eligible.remove(result.last);
+        }
+        chosen = eligible[rng.nextInt(eligible.length)];
+    }
+    result.add(chosen);
+  }
+  return result;
+}
 
 class ReviewScreen extends StatefulWidget {
   final ReviewRepository reviewRepo;
@@ -22,7 +74,7 @@ class ReviewScreen extends StatefulWidget {
     super.key,
     required this.reviewRepo,
     required this.settingsRepo,
-    this.initialMode = ReviewSessionMode.dueReview,
+    this.initialMode = ReviewSessionMode.smartMix,
   });
 
   @override
@@ -31,15 +83,14 @@ class ReviewScreen extends StatefulWidget {
 
 class _ReviewScreenState extends State<ReviewScreen> {
   List<ReviewItemCandidate> _items = [];
-  UserPreferences _prefs = const UserPreferences();
+  List<ReviewCardKind> _cardKinds = [];
   bool _isLoading = true;
   int _currentIndex = 0;
   bool _isAnswerRevealed = false;
   int _sessionReviewedCount = 0;
 
   late ReviewSessionMode _sessionMode;
-  ReviewExerciseType _exerciseType = ReviewExerciseType.flashcard;
-  bool _reverseDirection = false;
+  ReviewExerciseFilter _exerciseFilter = ReviewExerciseFilter.mixed;
 
   final TextEditingController _answerController = TextEditingController();
   bool? _typedCorrect;
@@ -58,25 +109,47 @@ class _ReviewScreenState extends State<ReviewScreen> {
     super.dispose();
   }
 
+  ReviewCardKind get _currentKind => _currentIndex < _cardKinds.length
+      ? _cardKinds[_currentIndex]
+      : ReviewCardKind.flashcardEnToVi;
+
   Future<void> _loadItems() async {
+    await TtsService().stop();
+    if (!mounted) return;
     setState(() => _isLoading = true);
+
     final prefs = await widget.settingsRepo.getPreferences();
-    final items = _sessionMode == ReviewSessionMode.learnNew
-        ? await widget.reviewRepo.getNewWordsToLearn(
-            limit: prefs.dailyGoal > 0 ? prefs.dailyGoal : 10,
-            preferredCefr: prefs.preferredCefr,
-            preferredTags: prefs.preferredTags,
-          )
-        : await widget.reviewRepo.getStartedDueReviewItems(
-            limit: 20,
-            preferredCefr: prefs.preferredCefr,
-            preferredTags: prefs.preferredTags,
-          );
+    final goal = prefs.dailyGoal > 0 ? prefs.dailyGoal : 10;
+
+    final List<ReviewItemCandidate> items;
+    switch (_sessionMode) {
+      case ReviewSessionMode.smartMix:
+        items = await widget.reviewRepo.getSmartMixedSession(
+          totalLimit: goal.clamp(10, 20),
+          newWordsQuota: (goal ~/ 2).clamp(3, 10),
+          preferredCefr: prefs.preferredCefr,
+          preferredTags: prefs.preferredTags,
+        );
+      case ReviewSessionMode.learnNew:
+        items = await widget.reviewRepo.getNewWordsToLearn(
+          limit: goal,
+          preferredCefr: prefs.preferredCefr,
+          preferredTags: prefs.preferredTags,
+        );
+      case ReviewSessionMode.dueReview:
+        items = await widget.reviewRepo.getStartedDueReviewItems(
+          limit: 20,
+          preferredCefr: prefs.preferredCefr,
+          preferredTags: prefs.preferredTags,
+        );
+    }
+
     if (!mounted) return;
     _answerController.clear();
+    final kinds = assignRandomExerciseKinds(items, filter: _exerciseFilter);
     setState(() {
-      _prefs = prefs;
       _items = items;
+      _cardKinds = kinds;
       _isLoading = false;
       _currentIndex = 0;
       _isAnswerRevealed = false;
@@ -86,31 +159,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   void _speakDictationIfNeeded() {
-    if (_exerciseType == ReviewExerciseType.dictation &&
+    if (_currentKind == ReviewCardKind.dictation &&
         _currentIndex < _items.length &&
         !_isAnswerRevealed) {
       TtsService().speak(_items[_currentIndex].title);
     }
-  }
-
-  void _switchSessionMode(ReviewSessionMode mode) {
-    if (_sessionMode == mode) return;
-    setState(() {
-      _sessionMode = mode;
-      _sessionReviewedCount = 0;
-    });
-    _loadItems();
-  }
-
-  void _switchExerciseType(ReviewExerciseType type) {
-    if (_exerciseType == type) return;
-    _answerController.clear();
-    setState(() {
-      _exerciseType = type;
-      _isAnswerRevealed = false;
-      _typedCorrect = null;
-    });
-    _speakDictationIfNeeded();
   }
 
   void _checkTypedAnswer(ReviewItemCandidate current) {
@@ -123,14 +176,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _answerQuality(int quality) async {
     if (_currentIndex >= _items.length) return;
+    await TtsService().stop();
 
     final item = _items[_currentIndex];
     await widget.reviewRepo.submitReviewResult(
       studyItemId: item.studyItem.id,
       quality: quality,
-      studyMode: _sessionMode == ReviewSessionMode.learnNew
-          ? 'learn_new'
-          : 'review',
+      studyMode: item.progress.status == 'new' ? 'learn_new' : 'review',
       isCorrect: quality >= 3 ? 1 : 0,
     );
     if (!mounted) return;
@@ -147,6 +199,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _markMastered() async {
     if (_currentIndex >= _items.length) return;
+    await TtsService().stop();
     final item = _items[_currentIndex];
     await widget.reviewRepo.markAsMastered(item.studyItem.id);
     if (!mounted) return;
@@ -161,64 +214,156 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _speakDictationIfNeeded();
   }
 
-  Widget _buildModeHeader() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            ChoiceChip(
-              label: const Text('Ôn đến hạn'),
-              selected: _sessionMode == ReviewSessionMode.dueReview,
-              onSelected: (_) =>
-                  _switchSessionMode(ReviewSessionMode.dueReview),
-            ),
-            const SizedBox(width: 8),
-            ChoiceChip(
-              label: const Text('Học từ mới'),
-              selected: _sessionMode == ReviewSessionMode.learnNew,
-              onSelected: (_) => _switchSessionMode(ReviewSessionMode.learnNew),
-            ),
-            const Spacer(),
-            if (_exerciseType == ReviewExerciseType.flashcard)
-              FilterChip(
-                label: Text(_reverseDirection ? 'Việt → Anh' : 'Anh → Việt'),
-                selected: _reverseDirection,
-                onSelected: (val) => setState(() {
-                  _reverseDirection = val;
-                  _isAnswerRevealed = false;
-                }),
+  Future<void> _openTuneSheet() async {
+    var tempMode = _sessionMode;
+    var tempFilter = _exerciseFilter;
+
+    final applied = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Tùy chỉnh phiên học',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Nguồn từ vựng',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Tự động trộn (Khuyên dùng)'),
+                        selected: tempMode == ReviewSessionMode.smartMix,
+                        onSelected: (_) => setSheetState(
+                          () => tempMode = ReviewSessionMode.smartMix,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Chỉ ôn đến hạn'),
+                        selected: tempMode == ReviewSessionMode.dueReview,
+                        onSelected: (_) => setSheetState(
+                          () => tempMode = ReviewSessionMode.dueReview,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Chỉ học từ mới'),
+                        selected: tempMode == ReviewSessionMode.learnNew,
+                        onSelected: (_) => setSheetState(
+                          () => tempMode = ReviewSessionMode.learnNew,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Dạng bài tập',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Trộn ngẫu nhiên'),
+                        selected: tempFilter == ReviewExerciseFilter.mixed,
+                        onSelected: (_) => setSheetState(
+                          () => tempFilter = ReviewExerciseFilter.mixed,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Thẻ lật'),
+                        selected: tempFilter == ReviewExerciseFilter.flashcard,
+                        onSelected: (_) => setSheetState(
+                          () => tempFilter = ReviewExerciseFilter.flashcard,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Điền từ'),
+                        selected: tempFilter == ReviewExerciseFilter.cloze,
+                        onSelected: (_) => setSheetState(
+                          () => tempFilter = ReviewExerciseFilter.cloze,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Nghe & Gõ'),
+                        selected: tempFilter == ReviewExerciseFilter.dictation,
+                        onSelected: (_) => setSheetState(
+                          () => tempFilter = ReviewExerciseFilter.dictation,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Áp dụng'),
+                  ),
+                ],
               ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<ReviewExerciseType>(
-          segments: const [
-            ButtonSegment(
-              value: ReviewExerciseType.flashcard,
-              label: Text('Thẻ lật'),
-              icon: Icon(Icons.style_outlined, size: 18),
             ),
-            ButtonSegment(
-              value: ReviewExerciseType.cloze,
-              label: Text('Điền từ'),
-              icon: Icon(Icons.edit_note, size: 18),
-            ),
-            ButtonSegment(
-              value: ReviewExerciseType.dictation,
-              label: Text('Nghe & Gõ'),
-              icon: Icon(Icons.hearing_outlined, size: 18),
-            ),
-          ],
-          selected: {_exerciseType},
-          onSelectionChanged: (selected) => _switchExerciseType(selected.first),
-        ),
-      ],
+          );
+        },
+      ),
     );
+
+    if (applied != true || !mounted) return;
+    final modeChanged = tempMode != _sessionMode;
+    final filterChanged = tempFilter != _exerciseFilter;
+    if (!modeChanged && !filterChanged) return;
+
+    setState(() {
+      _sessionMode = tempMode;
+      _exerciseFilter = tempFilter;
+    });
+
+    if (modeChanged) {
+      _sessionReviewedCount = 0;
+      await _loadItems();
+    } else {
+      await TtsService().stop();
+      if (!mounted) return;
+      _answerController.clear();
+      setState(() {
+        _cardKinds = assignRandomExerciseKinds(_items, filter: _exerciseFilter);
+        _isAnswerRevealed = false;
+        _typedCorrect = null;
+      });
+      _speakDictationIfNeeded();
+    }
+  }
+
+  String _kindLabel(ReviewCardKind kind) {
+    return switch (kind) {
+      ReviewCardKind.flashcardEnToVi => 'Thẻ Anh → Việt',
+      ReviewCardKind.flashcardViToEn => 'Thẻ Việt → Anh',
+      ReviewCardKind.cloze => 'Điền từ',
+      ReviewCardKind.dictation => 'Nghe & Gõ',
+    };
   }
 
   Widget _buildCardPrompt(BuildContext context, ReviewItemCandidate current) {
     final cs = Theme.of(context).colorScheme;
+    final kind = _currentKind;
     final hasExample = current.exampleTexts.isNotEmpty;
     final firstExample = hasExample ? current.exampleTexts.first : null;
     final firstViExample =
@@ -230,7 +375,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         ? maskTargetWordInSentence(firstExample, current.title)
         : null;
 
-    if (_exerciseType == ReviewExerciseType.cloze) {
+    if (kind == ReviewCardKind.cloze) {
       return Column(
         children: [
           if (maskedSentence != null) ...[
@@ -246,9 +391,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             const SizedBox(height: 10),
           ],
           Text(
-            firstViExample ??
-                current.meaningVi ??
-                current.definitionEn,
+            firstViExample ?? current.meaningVi ?? current.definitionEn,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15,
@@ -293,13 +436,25 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
-    if (_exerciseType == ReviewExerciseType.dictation) {
+    if (kind == ReviewCardKind.dictation) {
       return Column(
         children: [
           const Text(
             'Nghe và gõ lại từ tiếng Anh',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
+          if (current.progress.status == 'new' && current.meaningVi != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              'Gợi ý nghĩa: ${current.meaningVi!}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppTheme.accentColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           Wrap(
             spacing: 10,
@@ -344,8 +499,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
-    // Flashcard mode
-    if (_reverseDirection) {
+    if (kind == ReviewCardKind.flashcardViToEn) {
       return Column(
         children: [
           Text(
@@ -382,7 +536,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
-    // Default Anh -> Việt flashcard
+    // Default: flashcardEnToVi
     return Column(
       children: [
         Row(
@@ -449,6 +603,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     ReviewItemCandidate current,
   ) {
     final cs = Theme.of(context).colorScheme;
+    final kind = _currentKind;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -486,8 +641,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
             ),
           ),
         ],
-        if (_exerciseType != ReviewExerciseType.flashcard ||
-            _reverseDirection) ...[
+        if (kind != ReviewCardKind.flashcardEnToVi) ...[
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -585,9 +739,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titleText = _sessionMode == ReviewSessionMode.learnNew
-        ? 'Học từ mới'
-        : 'Ôn tập thích ứng (SM-2)';
+    final titleText = switch (_sessionMode) {
+      ReviewSessionMode.smartMix => 'Học & Ôn tập',
+      ReviewSessionMode.learnNew => 'Học từ mới',
+      ReviewSessionMode.dueReview => 'Ôn tập (SM-2)',
+    };
 
     if (_isLoading) {
       return Scaffold(
@@ -597,85 +753,67 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     if (_items.isEmpty || _currentIndex >= _items.length) {
-      final goalCount = _prefs.dailyGoal > 0 ? _prefs.dailyGoal : 10;
       return Scaffold(
-        appBar: AppBar(title: Text(titleText)),
+        appBar: AppBar(
+          title: Text(titleText),
+          actions: [
+            IconButton(
+              onPressed: _openTuneSheet,
+              tooltip: 'Tùy chỉnh chế độ học',
+              icon: const Icon(Icons.tune),
+            ),
+          ],
+        ),
         body: SafeArea(
           child: ResponsiveContainer(
             maxWidth: 600,
             expand: true,
-            child: Column(
-              children: [
-                _buildModeHeader(),
-                Expanded(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: AppTheme.greenColor.withValues(
-                                alpha: 0.12,
-                              ),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.check_circle_outline,
-                              size: 72,
-                              color: AppTheme.greenColor,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          const Text(
-                            'Tuyệt vời!',
-                            style: TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _sessionReviewedCount > 0
-                                ? 'Bạn đã hoàn thành phiên học với $_sessionReviewedCount mục!'
-                                : (_sessionMode == ReviewSessionMode.dueReview
-                                      ? 'Hiện chưa có từ đã học nào đến hạn ôn tập.'
-                                      : 'Không còn từ mới phù hợp để học thêm.'),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey,
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Wrap(
-                            spacing: 12,
-                            runSpacing: 12,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              if (_sessionMode == ReviewSessionMode.dueReview)
-                                ElevatedButton.icon(
-                                  onPressed: () => _switchSessionMode(
-                                    ReviewSessionMode.learnNew,
-                                  ),
-                                  icon: const Icon(Icons.auto_awesome),
-                                  label: Text('Học $goalCount từ mới hôm nay'),
-                                ),
-                              OutlinedButton.icon(
-                                onPressed: _loadItems,
-                                icon: const Icon(Icons.refresh),
-                                label: const Text('Kiểm tra lại'),
-                              ),
-                            ],
-                          ),
-                        ],
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: AppTheme.greenColor.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_circle_outline,
+                        size: 72,
+                        color: AppTheme.greenColor,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Tuyệt vời!',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _sessionReviewedCount > 0
+                          ? 'Bạn đã hoàn thành phiên học với $_sessionReviewedCount mục!'
+                          : 'Hiện không có mục nào cần học trong chế độ này.',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 16, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        _sessionReviewedCount = 0;
+                        _loadItems();
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: const Text('Học tiếp lượt mới'),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -683,12 +821,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
     }
 
     final current = _items[_currentIndex];
+    final isNewWord = current.progress.status == 'new';
+    final kind = _currentKind;
     final progressVal = (_currentIndex + 1) / _items.length;
 
     return Scaffold(
       appBar: AppBar(
         title: Text('$titleText (${_currentIndex + 1}/${_items.length})'),
         actions: [
+          IconButton(
+            onPressed: _openTuneSheet,
+            tooltip: 'Tùy chỉnh chế độ học',
+            icon: const Icon(Icons.tune),
+          ),
           TextButton.icon(
             onPressed: _markMastered,
             icon: const Icon(Icons.done_all, size: 18),
@@ -713,8 +858,6 @@ class _ReviewScreenState extends State<ReviewScreen> {
           maxWidth: 680,
           child: Column(
             children: [
-              _buildModeHeader(),
-              const SizedBox(height: 12),
               Expanded(
                 child: Card(
                   elevation: 2,
@@ -731,12 +874,93 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      (isNewWord
+                                              ? AppTheme.accentColor
+                                              : AppTheme.primaryColor)
+                                          .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  isNewWord ? 'Từ mới' : 'Ôn tập',
+                                  style: TextStyle(
+                                    color: isNewWord
+                                        ? AppTheme.accentColor
+                                        : AppTheme.primaryColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                              if (current.fromNotification)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.amberColor.withValues(
+                                      alpha: 0.16,
+                                    ),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.notifications_active_outlined,
+                                        size: 12,
+                                        color: AppTheme.amberColor,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Vừa thông báo',
+                                        style: TextStyle(
+                                          color: AppTheme.amberColor,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 11,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHighest,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  _kindLabel(kind),
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
@@ -756,10 +980,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                   ),
                                 ),
                               ),
-                              if (current.cefrLevel != null) ...[
-                                const SizedBox(width: 8),
+                              if (current.cefrLevel != null)
                                 CefrBadge(level: current.cefrLevel),
-                              ],
                             ],
                           ),
                           const SizedBox(height: 20),

@@ -38,6 +38,8 @@ Future<void> backgroundRescheduleReminders() async {
         body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
         payload: '/review',
         preferredCefr: prefs.preferredCefr,
+        includeIdioms: prefs.reminderIncludeIdioms,
+        spacedRepetition: prefs.reminderSpacedRepetition,
       );
     } else {
       await notifService.cancelAll();

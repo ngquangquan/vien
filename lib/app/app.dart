@@ -15,6 +15,7 @@ import '../features/quiz/data/quiz_repository.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/speaking/data/speaking_repository.dart';
 import '../features/grammar/data/grammar_repository.dart';
+import '../features/phrases/presentation/phrase_detail_screen.dart';
 import '../features/vocabulary/presentation/headword_detail_screen.dart';
 import 'main_scaffold.dart';
 import 'theme.dart';
@@ -116,6 +117,8 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
+          includeIdioms: prefs.reminderIncludeIdioms,
+          spacedRepetition: prefs.reminderSpacedRepetition,
         );
       } else {
         await widget.notifService.scheduleFromCron(
@@ -124,6 +127,8 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
+          includeIdioms: prefs.reminderIncludeIdioms,
+          spacedRepetition: prefs.reminderSpacedRepetition,
         );
       }
     } catch (e, st) {
@@ -156,17 +161,34 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   }
 
   Future<void> _openPayload(String? payload) async {
-    if (payload == null || !payload.startsWith('vocabulary:')) return;
-    final headwordId = payload.substring('vocabulary:'.length);
+    if (payload == null) return;
     final navigator = navigatorKey.currentState;
-    if (navigator == null || headwordId.isEmpty) return;
+    if (navigator == null) return;
 
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            HeadwordDetailScreen(headwordId: headwordId, vocabRepo: vocabRepo),
-      ),
-    );
+    if (payload.startsWith('vocabulary:')) {
+      final headwordId = payload.substring('vocabulary:'.length);
+      if (headwordId.isEmpty) return;
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => HeadwordDetailScreen(
+            headwordId: headwordId,
+            vocabRepo: vocabRepo,
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (payload.startsWith('phrase:')) {
+      final phraseId = payload.substring('phrase:'.length);
+      if (phraseId.isEmpty) return;
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PhraseDetailScreen(phraseId: phraseId, phrasesRepo: phrasesRepo),
+        ),
+      );
+    }
   }
 
   Future<void> _openLaunchNotification() async {

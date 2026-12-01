@@ -20,6 +20,8 @@ class UserPreferences {
   final String reminderEndTime; // '22:00'
   final String reminderCronExpression; // '0 8,20 * * *'
   final List<int> reminderWeekdays; // 1 = Mon ... 7 = Sun
+  final bool reminderIncludeIdioms;
+  final bool reminderSpacedRepetition;
 
   const UserPreferences({
     this.dailyGoal = 10,
@@ -34,6 +36,8 @@ class UserPreferences {
     this.reminderEndTime = '22:00',
     this.reminderCronExpression = '0 8,20 * * *',
     this.reminderWeekdays = const [1, 2, 3, 4, 5, 6, 7],
+    this.reminderIncludeIdioms = true,
+    this.reminderSpacedRepetition = true,
   });
 
   UserPreferences copyWith({
@@ -49,6 +53,8 @@ class UserPreferences {
     String? reminderEndTime,
     String? reminderCronExpression,
     List<int>? reminderWeekdays,
+    bool? reminderIncludeIdioms,
+    bool? reminderSpacedRepetition,
   }) {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -65,6 +71,10 @@ class UserPreferences {
       reminderCronExpression:
           reminderCronExpression ?? this.reminderCronExpression,
       reminderWeekdays: reminderWeekdays ?? this.reminderWeekdays,
+      reminderIncludeIdioms:
+          reminderIncludeIdioms ?? this.reminderIncludeIdioms,
+      reminderSpacedRepetition:
+          reminderSpacedRepetition ?? this.reminderSpacedRepetition,
     );
   }
 
@@ -81,6 +91,8 @@ class UserPreferences {
     'reminderEndTime': reminderEndTime,
     'reminderCronExpression': reminderCronExpression,
     'reminderWeekdays': reminderWeekdays,
+    'reminderIncludeIdioms': reminderIncludeIdioms,
+    'reminderSpacedRepetition': reminderSpacedRepetition,
   };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -104,6 +116,9 @@ class UserPreferences {
       reminderWeekdays:
           (json['reminderWeekdays'] as List<dynamic>?)?.cast<int>() ??
           const [1, 2, 3, 4, 5, 6, 7],
+      reminderIncludeIdioms: json['reminderIncludeIdioms'] as bool? ?? true,
+      reminderSpacedRepetition:
+          json['reminderSpacedRepetition'] as bool? ?? true,
     );
   }
 }

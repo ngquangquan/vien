@@ -34,6 +34,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
   late TimeOfDay _endTime;
   late TextEditingController _cronController;
   late List<int> _weekdays;
+  bool _includeIdioms = true;
+  bool _spacedRepetition = true;
 
   String? _cronValidationError;
   String _vietnameseExplanation = '';
@@ -93,6 +95,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
     if (_weekdays.isEmpty) {
       _weekdays = [1, 2, 3, 4, 5, 6, 7];
     }
+    _includeIdioms = prefs.reminderIncludeIdioms;
+    _spacedRepetition = prefs.reminderSpacedRepetition;
 
     _cronController.text = prefs.reminderCronExpression;
 
@@ -291,6 +295,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
         reminderEndTime: _formatTimeOfDay(_endTime),
         reminderCronExpression: finalCron,
         reminderWeekdays: _weekdays,
+        reminderIncludeIdioms: _includeIdioms,
+        reminderSpacedRepetition: _spacedRepetition,
       );
 
       await widget.settingsRepo.savePreferences(updated);
@@ -314,6 +320,8 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: updated.preferredCefr,
+          includeIdioms: updated.reminderIncludeIdioms,
+          spacedRepetition: updated.reminderSpacedRepetition,
         );
 
         if (mounted) {
@@ -722,6 +730,48 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                         ),
                       ),
                     ],
+
+                    const SizedBox(height: 16),
+
+                    // Content & spaced repetition options card
+                    Card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+                            child: Text(
+                              'Nội dung & Chu kỳ nhắc lặp',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                          SwitchListTile(
+                            title: const Text(
+                              'Bao gồm Thành ngữ & Cụm từ (Idioms)',
+                            ),
+                            subtitle: const Text(
+                              'Trộn khoảng 25% idioms & cụm từ giao tiếp cùng từ vựng',
+                            ),
+                            value: _includeIdioms,
+                            onChanged: (val) =>
+                                setState(() => _includeIdioms = val),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            title: const Text('Lặp lại theo chu kỳ dễ nhớ'),
+                            subtitle: const Text(
+                              'Mỗi từ/idiom tự lặp 4 lần giãn cách (+3 → +10 → +25 mốc)',
+                            ),
+                            value: _spacedRepetition,
+                            onChanged: (val) =>
+                                setState(() => _spacedRepetition = val),
+                          ),
+                        ],
+                      ),
+                    ),
 
                     const SizedBox(height: 16),
 

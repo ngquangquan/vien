@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
@@ -17,6 +19,8 @@ void main() {
     String? headwordCefr,
     List<({String senseId, String? senseCefr, String meaning})> senses = const [],
     int? dueAtMs,
+    String status = 'new',
+    int lapses = 0,
   }) async {
     const now = 1700000000000;
     await db.into(db.headwords).insert(
@@ -57,12 +61,62 @@ void main() {
       await db.into(db.learningProgress).insert(
             LearningProgressCompanion.insert(
               studyItemId: s.senseId,
-              status: 'new',
+              status: status,
+              lapses: Value(lapses),
               dueAtMs: Value(dueAtMs),
               updatedAtMs: now,
             ),
           );
     }
+  }
+
+  Future<void> insertPhrase({
+    required String id,
+    required String phrase,
+    String? cefr,
+    required String meaning,
+    String status = 'new',
+    int lapses = 0,
+    int? dueAtMs,
+  }) async {
+    const now = 1700000000000;
+    await db.into(db.phrases).insert(
+          PhrasesCompanion.insert(
+            id: id,
+            phrase: phrase,
+            normalizedPhrase: phrase.toLowerCase(),
+            phraseType: 'idiom',
+            cefrLevel: Value(cefr),
+            createdAtMs: now,
+            updatedAtMs: now,
+          ),
+        );
+    final psId = 'ps-$id';
+    await db.into(db.studyItems).insert(
+          StudyItemsCompanion.insert(
+            id: psId,
+            itemType: 'phrase_sense',
+            createdAtMs: now,
+          ),
+        );
+    await db.into(db.phraseSenses).insert(
+          PhraseSensesCompanion.insert(
+            id: psId,
+            phraseId: id,
+            definitionEn: 'Definition of $phrase',
+            meaningVi: Value(meaning),
+            cefrLevel: Value(cefr),
+          ),
+        );
+    await db.into(db.learningProgress).insert(
+          LearningProgressCompanion.insert(
+            studyItemId: psId,
+            status: status,
+            lapses: Value(lapses),
+            dueAtMs: Value(dueAtMs),
+            updatedAtMs: now,
+          ),
+        );
   }
 
   setUp(() {
@@ -229,6 +283,235 @@ void main() {
 
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       expect(notifService.defaultOccurrencesCount, 50);
+    });
+
+    test('selectPhrasesForNotification and selectMixedItemsForNotification include idioms and respect CEFR', () async {
+      for (var i = 0; i < 12; i++) {
+        await insertWord(
+          id: 'hw-b1-$i',
+          spelling: 'word$i',
+          headwordCefr: 'B1',
+        );
+      }
+      await insertWord(id: 'hw-a1-x', spelling: 'apple', headwordCefr: 'A1');
+
+      await insertPhrase(
+        id: 'phr-b1-1',
+        phrase: 'break a leg',
+        cefr: 'B1',
+        meaning: 'Chúc may mắn',
+      );
+      await insertPhrase(
+        id: 'phr-b1-2',
+        phrase: 'call it a day',
+        cefr: 'B1',
+        meaning: 'Kết thúc công việc trong ngày',
+      );
+      await insertPhrase(
+        id: 'phr-a1-1',
+        phrase: 'piece of cake',
+        cefr: 'A1',
+        meaning: 'Dễ như ăn bánh',
+      );
+
+      final phrasesB1 = await notifService.selectPhrasesForNotification(
+        limit: 10,
+        preferredCefr: const ['B1'],
+      );
+      expect(phrasesB1.map((p) => p.headwordId).toSet(), {'phr-b1-1', 'phr-b1-2'});
+      expect(phrasesB1.every((p) => p.isPhrase), isTrue);
+      expect(phrasesB1.first.buildNotificationTitle(), startsWith('💬 '));
+      expect(phrasesB1.first.notificationPayload, startsWith('phrase:'));
+
+      final mixed = await notifService.selectMixedItemsForNotification(
+        limit: 10,
+        preferredCefr: const ['B1'],
+        includeIdioms: true,
+      );
+      expect(mixed, hasLength(10));
+      expect(mixed.where((m) => m.isPhrase), isNotEmpty);
+      expect(mixed.where((m) => !m.isPhrase), isNotEmpty);
+      expect(mixed.every((m) => m.cefrLevel == 'B1'), isTrue);
+
+      final vocabOnly = await notifService.selectMixedItemsForNotification(
+        limit: 10,
+        preferredCefr: const ['B1'],
+        includeIdioms: false,
+      );
+      expect(vocabOnly.every((m) => !m.isPhrase), isTrue);
+    });
+
+    test('buildSpacedNotificationSchedule repeats items on spaced offsets without back-to-back duplicates', () {
+      final items = [
+        for (var i = 0; i < 30; i++)
+          NotificationVocabulary(
+            headwordId: 'item-$i',
+            spelling: 'word$i',
+            ipa: null,
+            meaning: 'Nghĩa $i',
+            cefrLevel: 'B1',
+            isPhrase: i % 4 == 0,
+          ),
+      ];
+
+      final slots = buildSpacedNotificationSchedule(items, slotCount: 100);
+      expect(slots, hasLength(100));
+
+      for (var i = 1; i < slots.length; i++) {
+        expect(
+          slots[i].item.headwordId,
+          isNot(equals(slots[i - 1].item.headwordId)),
+          reason: 'Adjacent slots $i and ${i - 1} should not repeat',
+        );
+      }
+
+      final firstItemSlots = [
+        for (var i = 0; i < slots.length; i++)
+          if (slots[i].item.headwordId == 'item-0') (index: i, slot: slots[i]),
+      ];
+      expect(firstItemSlots.length, greaterThanOrEqualTo(3));
+      expect(firstItemSlots[0].slot.exposureNumber, 1);
+      expect(firstItemSlots[1].slot.exposureNumber, 2);
+      expect(
+        firstItemSlots[1].slot.item.buildNotificationBody(
+          exposureNumber: firstItemSlots[1].slot.exposureNumber,
+          totalExposures: firstItemSlots[1].slot.totalExposures,
+        ),
+        startsWith('[Ôn lại 2/4] '),
+      );
+    });
+
+    test('UserPreferences defaults reminderIncludeIdioms and reminderSpacedRepetition to true', () {
+      final legacy = UserPreferences.fromJson(const {'dailyGoal': 15});
+      expect(legacy.reminderIncludeIdioms, isTrue);
+      expect(legacy.reminderSpacedRepetition, isTrue);
+
+      final roundTrip = UserPreferences.fromJson(
+        legacy
+            .copyWith(
+              reminderIncludeIdioms: false,
+              reminderSpacedRepetition: false,
+            )
+            .toJson(),
+      );
+      expect(roundTrip.reminderIncludeIdioms, isFalse);
+      expect(roundTrip.reminderSpacedRepetition, isFalse);
+    });
+
+    test('prioritizes actively studied words and phrases (~60% active / ~40% new) and populates studyItemId', () async {
+      // Seed 50 new words so random selection without prioritization would drown active ones
+      for (var i = 0; i < 50; i++) {
+        await insertWord(
+          id: 'hw-new-$i',
+          spelling: 'newword$i',
+          headwordCefr: 'B1',
+          status: 'new',
+        );
+      }
+      // Seed 8 actively studied words, two with lapses
+      for (var i = 0; i < 6; i++) {
+        await insertWord(
+          id: 'hw-act-$i',
+          spelling: 'active$i',
+          headwordCefr: 'B1',
+          status: 'learning',
+          lapses: i == 0 ? 3 : 0,
+          dueAtMs: 1700000000000 + i * 1000,
+        );
+      }
+      for (var i = 6; i < 8; i++) {
+        await insertWord(
+          id: 'hw-act-$i',
+          spelling: 'active$i',
+          headwordCefr: 'B1',
+          status: 'review',
+          lapses: i == 6 ? 2 : 0,
+          dueAtMs: 1700000000000 + i * 1000,
+        );
+      }
+
+      final selectedWords = await notifService.selectVocabulariesForNotification(
+        limit: 10,
+        preferredCefr: const ['B1'],
+      );
+      expect(selectedWords, hasLength(10));
+      expect(selectedWords.every((w) => w.studyItemId != null), isTrue);
+
+      final activeSelected = selectedWords
+          .where((w) => w.headwordId.startsWith('hw-act-'))
+          .toList();
+      final newSelected = selectedWords
+          .where((w) => w.headwordId.startsWith('hw-new-'))
+          .toList();
+      expect(activeSelected, hasLength(6));
+      expect(newSelected, hasLength(4));
+      // Highest-lapse active items appear at the front
+      expect(selectedWords.first.headwordId, 'hw-act-0');
+      expect(selectedWords[1].headwordId, 'hw-act-6');
+
+      // Phrases also prioritize active idioms + populate studyItemId
+      for (var i = 0; i < 10; i++) {
+        await insertPhrase(
+          id: 'phr-new-$i',
+          phrase: 'new idiom $i',
+          cefr: 'B1',
+          meaning: 'Thành ngữ mới $i',
+          status: 'new',
+        );
+      }
+      for (var i = 0; i < 3; i++) {
+        await insertPhrase(
+          id: 'phr-act-$i',
+          phrase: 'active idiom $i',
+          cefr: 'B1',
+          meaning: 'Thành ngữ đang học $i',
+          status: 'learning',
+          lapses: i == 1 ? 4 : 0,
+        );
+      }
+
+      final selectedPhrases = await notifService.selectPhrasesForNotification(
+        limit: 5,
+        preferredCefr: const ['B1'],
+      );
+      expect(selectedPhrases, hasLength(5));
+      expect(selectedPhrases.every((p) => p.studyItemId != null), isTrue);
+      expect(
+        selectedPhrases.where((p) => p.headwordId.startsWith('phr-act-')),
+        hasLength(3),
+      );
+      expect(selectedPhrases.first.headwordId, 'phr-act-1');
+    });
+
+    test('recordScheduledNotifications persists past 7d deliveries and replaces stale future slots', () async {
+      final now = DateTime(2026, 12, 2, 10, 0);
+      final expiredPast = now.subtract(const Duration(days: 8)).millisecondsSinceEpoch;
+      final recentPast = now.subtract(const Duration(hours: 4)).millisecondsSinceEpoch;
+      final oldFuture = now.add(const Duration(hours: 2)).millisecondsSinceEpoch;
+      final newFuture = now.add(const Duration(hours: 6)).millisecondsSinceEpoch;
+
+      await notifService.recordScheduledNotifications(
+        [
+          (studyItemId: 'sense-expired', scheduledAtMs: expiredPast),
+          (studyItemId: 'sense-recent', scheduledAtMs: recentPast),
+          (studyItemId: 'sense-old-future', scheduledAtMs: oldFuture),
+        ],
+        now: now,
+      );
+
+      await notifService.recordScheduledNotifications(
+        [(studyItemId: 'sense-new-future', scheduledAtMs: newFuture)],
+        replaceFuture: true,
+        now: now,
+      );
+
+      final row = await (db.select(
+        db.userSettings,
+      )..where((s) => s.key.equals(NotificationService.notificationLogSettingKey))).getSingle();
+      final decoded = (json.decode(row.valueJson) as List).cast<Map<String, dynamic>>();
+      final ids = decoded.map((e) => e['id']).toList();
+
+      expect(ids, ['sense-recent', 'sense-new-future']);
     });
   });
 }

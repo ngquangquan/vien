@@ -165,76 +165,57 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 12),
                       Text(
                         dueCount > 0
-                            ? '$dueCount từ đã học cần ôn lại'
-                            : 'Học ${_prefs.dailyGoal} từ mới hôm nay!',
+                            ? '$dueCount từ cần ôn + từ mới hôm nay'
+                            : 'Phiên học thông minh hôm nay',
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      const SizedBox(height: 4),
+                      Text(
+                        dueCount > 0
+                            ? 'Tự động trộn thẻ lật, điền từ & nghe gõ'
+                            : 'Tự động trộn từ mới (${_prefs.dailyGoal} từ) với nhiều dạng bài',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
                       const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          ElevatedButton.icon(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: const Color(0xFF1E40AF),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 12,
-                              ),
-                            ),
-                            onPressed: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (ctx) => ReviewScreen(
-                                    reviewRepo: widget.reviewRepo,
-                                    settingsRepo: widget.settingsRepo,
-                                    initialMode: ReviewSessionMode.dueReview,
-                                  ),
-                                ),
-                              );
-                              _loadData();
-                            },
-                            icon: const Icon(Icons.play_arrow),
-                            label: Text(
-                              dueCount > 0 ? 'Ôn tập ngay' : 'Mở ôn tập',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1E40AF),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 14,
                             ),
                           ),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: Colors.white,
-                              side: const BorderSide(color: Colors.white70),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 18,
-                                vertical: 12,
-                              ),
-                            ),
-                            onPressed: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (ctx) => ReviewScreen(
-                                    reviewRepo: widget.reviewRepo,
-                                    settingsRepo: widget.settingsRepo,
-                                    initialMode: ReviewSessionMode.learnNew,
-                                  ),
+                          onPressed: () async {
+                            await Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (ctx) => ReviewScreen(
+                                  reviewRepo: widget.reviewRepo,
+                                  settingsRepo: widget.settingsRepo,
                                 ),
-                              );
-                              _loadData();
-                            },
-                            icon: const Icon(Icons.auto_awesome),
-                            label: const Text(
-                              'Học từ mới',
-                              style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                            );
+                            _loadData();
+                          },
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: const Text(
+                            'Bắt đầu học ngay',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
