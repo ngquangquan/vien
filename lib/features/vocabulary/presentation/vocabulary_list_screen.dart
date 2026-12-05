@@ -27,6 +27,7 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
   String? _selectedPos;
   bool? _isFavorite;
   bool _onlyArchived = false;
+  LearningStatusFilter _statusFilter = LearningStatusFilter.all;
 
   final List<String> _cefrList = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
   final List<String> _posList = [
@@ -62,6 +63,7 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
       partsOfSpeech: _selectedPos != null ? [_selectedPos!] : const [],
       isFavorite: _isFavorite,
       onlyArchived: _onlyArchived,
+      statusFilter: _statusFilter,
     );
   }
 
@@ -168,6 +170,33 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
               ],
             ),
           ),
+          // Learning status filter pills
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final entry in const [
+                  (LearningStatusFilter.all, 'Mọi trạng thái', null),
+                  (LearningStatusFilter.unstarted, 'Chưa học', Color(0xFF64748B)),
+                  (LearningStatusFilter.learning, 'Đang học', AppTheme.amberColor),
+                  (LearningStatusFilter.leech, 'Từ khó', AppTheme.redColor),
+                  (LearningStatusFilter.mastered, 'Đã thuộc', AppTheme.greenColor),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: _statusFilter == entry.$1,
+                      selectedColor: entry.$3?.withValues(alpha: 0.18),
+                      onSelected: (_) =>
+                          setState(() => _statusFilter = entry.$1),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 8),
 
           // List of Headwords
@@ -238,11 +267,14 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
-                                          hw.spelling,
-                                          style: const TextStyle(
-                                            fontSize: 18,
-                                            fontWeight: FontWeight.bold,
+                                        Flexible(
+                                          child: Text(
+                                            hw.spelling,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                         ),
                                         if (hw.cefrLevel != null) ...[

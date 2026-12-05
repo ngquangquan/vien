@@ -1089,9 +1089,9 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () {
+                    onTap: () async {
                       _stopAllAudio();
-                      Navigator.push(
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (_) => DialoguePracticeScreen(
@@ -1101,6 +1101,9 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                           ),
                         ),
                       );
+                      if (mounted) {
+                        _bindSpeakingCallbacks();
+                      }
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(16),

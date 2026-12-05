@@ -6518,6 +6518,73 @@ class $LearningProgressTable extends LearningProgress
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _learningStepMeta = const VerificationMeta(
+    'learningStep',
+  );
+  @override
+  late final GeneratedColumn<int> learningStep = GeneratedColumn<int>(
+    'learning_step',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSpotCheckAtMsMeta = const VerificationMeta(
+    'lastSpotCheckAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> lastSpotCheckAtMs = GeneratedColumn<int>(
+    'last_spot_check_at_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isLeechMeta = const VerificationMeta(
+    'isLeech',
+  );
+  @override
+  late final GeneratedColumn<int> isLeech = GeneratedColumn<int>(
+    'is_leech',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _mnemonicMeta = const VerificationMeta(
+    'mnemonic',
+  );
+  @override
+  late final GeneratedColumn<String> mnemonic = GeneratedColumn<String>(
+    'mnemonic',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fsrsStabilityMeta = const VerificationMeta(
+    'fsrsStability',
+  );
+  @override
+  late final GeneratedColumn<double> fsrsStability = GeneratedColumn<double>(
+    'fsrs_stability',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fsrsDifficultyMeta = const VerificationMeta(
+    'fsrsDifficulty',
+  );
+  @override
+  late final GeneratedColumn<double> fsrsDifficulty = GeneratedColumn<double>(
+    'fsrs_difficulty',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     studyItemId,
@@ -6532,6 +6599,12 @@ class $LearningProgressTable extends LearningProgress
     totalIncorrect,
     isFavorite,
     updatedAtMs,
+    learningStep,
+    lastSpotCheckAtMs,
+    isLeech,
+    mnemonic,
+    fsrsStability,
+    fsrsDifficulty,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6644,6 +6717,54 @@ class $LearningProgressTable extends LearningProgress
     } else if (isInserting) {
       context.missing(_updatedAtMsMeta);
     }
+    if (data.containsKey('learning_step')) {
+      context.handle(
+        _learningStepMeta,
+        learningStep.isAcceptableOrUnknown(
+          data['learning_step']!,
+          _learningStepMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_spot_check_at_ms')) {
+      context.handle(
+        _lastSpotCheckAtMsMeta,
+        lastSpotCheckAtMs.isAcceptableOrUnknown(
+          data['last_spot_check_at_ms']!,
+          _lastSpotCheckAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_leech')) {
+      context.handle(
+        _isLeechMeta,
+        isLeech.isAcceptableOrUnknown(data['is_leech']!, _isLeechMeta),
+      );
+    }
+    if (data.containsKey('mnemonic')) {
+      context.handle(
+        _mnemonicMeta,
+        mnemonic.isAcceptableOrUnknown(data['mnemonic']!, _mnemonicMeta),
+      );
+    }
+    if (data.containsKey('fsrs_stability')) {
+      context.handle(
+        _fsrsStabilityMeta,
+        fsrsStability.isAcceptableOrUnknown(
+          data['fsrs_stability']!,
+          _fsrsStabilityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fsrs_difficulty')) {
+      context.handle(
+        _fsrsDifficultyMeta,
+        fsrsDifficulty.isAcceptableOrUnknown(
+          data['fsrs_difficulty']!,
+          _fsrsDifficultyMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -6701,6 +6822,30 @@ class $LearningProgressTable extends LearningProgress
         DriftSqlType.int,
         data['${effectivePrefix}updated_at_ms'],
       )!,
+      learningStep: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}learning_step'],
+      ),
+      lastSpotCheckAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_spot_check_at_ms'],
+      ),
+      isLeech: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}is_leech'],
+      )!,
+      mnemonic: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mnemonic'],
+      ),
+      fsrsStability: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fsrs_stability'],
+      ),
+      fsrsDifficulty: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}fsrs_difficulty'],
+      ),
     );
   }
 
@@ -6724,6 +6869,26 @@ class LearningProgressData extends DataClass
   final int totalIncorrect;
   final int isFavorite;
   final int updatedAtMs;
+
+  /// Step inside the focused working set (0 = intro, 1 = recognise meaning,
+  /// 2 = recognise word, 3 = active recall). `null` when the item is not
+  /// currently being (re)learned.
+  final int? learningStep;
+
+  /// Last time this item was picked for a random spot-check while not due.
+  final int? lastSpotCheckAtMs;
+
+  /// 1 when the item keeps being forgotten (many lapses).
+  final int isLeech;
+
+  /// Optional user-written memory tip (mnemonic), especially useful for leeches.
+  final String? mnemonic;
+
+  /// FSRS memory stability S (days until retrievability drops to 90%).
+  final double? fsrsStability;
+
+  /// FSRS item difficulty D in [1.0, 10.0].
+  final double? fsrsDifficulty;
   const LearningProgressData({
     required this.studyItemId,
     required this.status,
@@ -6737,6 +6902,12 @@ class LearningProgressData extends DataClass
     required this.totalIncorrect,
     required this.isFavorite,
     required this.updatedAtMs,
+    this.learningStep,
+    this.lastSpotCheckAtMs,
+    required this.isLeech,
+    this.mnemonic,
+    this.fsrsStability,
+    this.fsrsDifficulty,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6757,6 +6928,22 @@ class LearningProgressData extends DataClass
     map['total_incorrect'] = Variable<int>(totalIncorrect);
     map['is_favorite'] = Variable<int>(isFavorite);
     map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || learningStep != null) {
+      map['learning_step'] = Variable<int>(learningStep);
+    }
+    if (!nullToAbsent || lastSpotCheckAtMs != null) {
+      map['last_spot_check_at_ms'] = Variable<int>(lastSpotCheckAtMs);
+    }
+    map['is_leech'] = Variable<int>(isLeech);
+    if (!nullToAbsent || mnemonic != null) {
+      map['mnemonic'] = Variable<String>(mnemonic);
+    }
+    if (!nullToAbsent || fsrsStability != null) {
+      map['fsrs_stability'] = Variable<double>(fsrsStability);
+    }
+    if (!nullToAbsent || fsrsDifficulty != null) {
+      map['fsrs_difficulty'] = Variable<double>(fsrsDifficulty);
+    }
     return map;
   }
 
@@ -6778,6 +6965,22 @@ class LearningProgressData extends DataClass
       totalIncorrect: Value(totalIncorrect),
       isFavorite: Value(isFavorite),
       updatedAtMs: Value(updatedAtMs),
+      learningStep: learningStep == null && nullToAbsent
+          ? const Value.absent()
+          : Value(learningStep),
+      lastSpotCheckAtMs: lastSpotCheckAtMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSpotCheckAtMs),
+      isLeech: Value(isLeech),
+      mnemonic: mnemonic == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mnemonic),
+      fsrsStability: fsrsStability == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fsrsStability),
+      fsrsDifficulty: fsrsDifficulty == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fsrsDifficulty),
     );
   }
 
@@ -6799,6 +7002,12 @@ class LearningProgressData extends DataClass
       totalIncorrect: serializer.fromJson<int>(json['totalIncorrect']),
       isFavorite: serializer.fromJson<int>(json['isFavorite']),
       updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      learningStep: serializer.fromJson<int?>(json['learningStep']),
+      lastSpotCheckAtMs: serializer.fromJson<int?>(json['lastSpotCheckAtMs']),
+      isLeech: serializer.fromJson<int>(json['isLeech']),
+      mnemonic: serializer.fromJson<String?>(json['mnemonic']),
+      fsrsStability: serializer.fromJson<double?>(json['fsrsStability']),
+      fsrsDifficulty: serializer.fromJson<double?>(json['fsrsDifficulty']),
     );
   }
   @override
@@ -6817,6 +7026,12 @@ class LearningProgressData extends DataClass
       'totalIncorrect': serializer.toJson<int>(totalIncorrect),
       'isFavorite': serializer.toJson<int>(isFavorite),
       'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'learningStep': serializer.toJson<int?>(learningStep),
+      'lastSpotCheckAtMs': serializer.toJson<int?>(lastSpotCheckAtMs),
+      'isLeech': serializer.toJson<int>(isLeech),
+      'mnemonic': serializer.toJson<String?>(mnemonic),
+      'fsrsStability': serializer.toJson<double?>(fsrsStability),
+      'fsrsDifficulty': serializer.toJson<double?>(fsrsDifficulty),
     };
   }
 
@@ -6833,6 +7048,12 @@ class LearningProgressData extends DataClass
     int? totalIncorrect,
     int? isFavorite,
     int? updatedAtMs,
+    Value<int?> learningStep = const Value.absent(),
+    Value<int?> lastSpotCheckAtMs = const Value.absent(),
+    int? isLeech,
+    Value<String?> mnemonic = const Value.absent(),
+    Value<double?> fsrsStability = const Value.absent(),
+    Value<double?> fsrsDifficulty = const Value.absent(),
   }) => LearningProgressData(
     studyItemId: studyItemId ?? this.studyItemId,
     status: status ?? this.status,
@@ -6848,6 +7069,18 @@ class LearningProgressData extends DataClass
     totalIncorrect: totalIncorrect ?? this.totalIncorrect,
     isFavorite: isFavorite ?? this.isFavorite,
     updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    learningStep: learningStep.present ? learningStep.value : this.learningStep,
+    lastSpotCheckAtMs: lastSpotCheckAtMs.present
+        ? lastSpotCheckAtMs.value
+        : this.lastSpotCheckAtMs,
+    isLeech: isLeech ?? this.isLeech,
+    mnemonic: mnemonic.present ? mnemonic.value : this.mnemonic,
+    fsrsStability: fsrsStability.present
+        ? fsrsStability.value
+        : this.fsrsStability,
+    fsrsDifficulty: fsrsDifficulty.present
+        ? fsrsDifficulty.value
+        : this.fsrsDifficulty,
   );
   LearningProgressData copyWithCompanion(LearningProgressCompanion data) {
     return LearningProgressData(
@@ -6881,6 +7114,20 @@ class LearningProgressData extends DataClass
       updatedAtMs: data.updatedAtMs.present
           ? data.updatedAtMs.value
           : this.updatedAtMs,
+      learningStep: data.learningStep.present
+          ? data.learningStep.value
+          : this.learningStep,
+      lastSpotCheckAtMs: data.lastSpotCheckAtMs.present
+          ? data.lastSpotCheckAtMs.value
+          : this.lastSpotCheckAtMs,
+      isLeech: data.isLeech.present ? data.isLeech.value : this.isLeech,
+      mnemonic: data.mnemonic.present ? data.mnemonic.value : this.mnemonic,
+      fsrsStability: data.fsrsStability.present
+          ? data.fsrsStability.value
+          : this.fsrsStability,
+      fsrsDifficulty: data.fsrsDifficulty.present
+          ? data.fsrsDifficulty.value
+          : this.fsrsDifficulty,
     );
   }
 
@@ -6898,7 +7145,13 @@ class LearningProgressData extends DataClass
           ..write('totalCorrect: $totalCorrect, ')
           ..write('totalIncorrect: $totalIncorrect, ')
           ..write('isFavorite: $isFavorite, ')
-          ..write('updatedAtMs: $updatedAtMs')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('learningStep: $learningStep, ')
+          ..write('lastSpotCheckAtMs: $lastSpotCheckAtMs, ')
+          ..write('isLeech: $isLeech, ')
+          ..write('mnemonic: $mnemonic, ')
+          ..write('fsrsStability: $fsrsStability, ')
+          ..write('fsrsDifficulty: $fsrsDifficulty')
           ..write(')'))
         .toString();
   }
@@ -6917,6 +7170,12 @@ class LearningProgressData extends DataClass
     totalIncorrect,
     isFavorite,
     updatedAtMs,
+    learningStep,
+    lastSpotCheckAtMs,
+    isLeech,
+    mnemonic,
+    fsrsStability,
+    fsrsDifficulty,
   );
   @override
   bool operator ==(Object other) =>
@@ -6933,7 +7192,13 @@ class LearningProgressData extends DataClass
           other.totalCorrect == this.totalCorrect &&
           other.totalIncorrect == this.totalIncorrect &&
           other.isFavorite == this.isFavorite &&
-          other.updatedAtMs == this.updatedAtMs);
+          other.updatedAtMs == this.updatedAtMs &&
+          other.learningStep == this.learningStep &&
+          other.lastSpotCheckAtMs == this.lastSpotCheckAtMs &&
+          other.isLeech == this.isLeech &&
+          other.mnemonic == this.mnemonic &&
+          other.fsrsStability == this.fsrsStability &&
+          other.fsrsDifficulty == this.fsrsDifficulty);
 }
 
 class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
@@ -6949,6 +7214,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
   final Value<int> totalIncorrect;
   final Value<int> isFavorite;
   final Value<int> updatedAtMs;
+  final Value<int?> learningStep;
+  final Value<int?> lastSpotCheckAtMs;
+  final Value<int> isLeech;
+  final Value<String?> mnemonic;
+  final Value<double?> fsrsStability;
+  final Value<double?> fsrsDifficulty;
   final Value<int> rowid;
   const LearningProgressCompanion({
     this.studyItemId = const Value.absent(),
@@ -6963,6 +7234,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
     this.totalIncorrect = const Value.absent(),
     this.isFavorite = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
+    this.learningStep = const Value.absent(),
+    this.lastSpotCheckAtMs = const Value.absent(),
+    this.isLeech = const Value.absent(),
+    this.mnemonic = const Value.absent(),
+    this.fsrsStability = const Value.absent(),
+    this.fsrsDifficulty = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LearningProgressCompanion.insert({
@@ -6978,6 +7255,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
     this.totalIncorrect = const Value.absent(),
     this.isFavorite = const Value.absent(),
     required int updatedAtMs,
+    this.learningStep = const Value.absent(),
+    this.lastSpotCheckAtMs = const Value.absent(),
+    this.isLeech = const Value.absent(),
+    this.mnemonic = const Value.absent(),
+    this.fsrsStability = const Value.absent(),
+    this.fsrsDifficulty = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : studyItemId = Value(studyItemId),
        status = Value(status),
@@ -6995,6 +7278,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
     Expression<int>? totalIncorrect,
     Expression<int>? isFavorite,
     Expression<int>? updatedAtMs,
+    Expression<int>? learningStep,
+    Expression<int>? lastSpotCheckAtMs,
+    Expression<int>? isLeech,
+    Expression<String>? mnemonic,
+    Expression<double>? fsrsStability,
+    Expression<double>? fsrsDifficulty,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -7010,6 +7299,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
       if (totalIncorrect != null) 'total_incorrect': totalIncorrect,
       if (isFavorite != null) 'is_favorite': isFavorite,
       if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (learningStep != null) 'learning_step': learningStep,
+      if (lastSpotCheckAtMs != null) 'last_spot_check_at_ms': lastSpotCheckAtMs,
+      if (isLeech != null) 'is_leech': isLeech,
+      if (mnemonic != null) 'mnemonic': mnemonic,
+      if (fsrsStability != null) 'fsrs_stability': fsrsStability,
+      if (fsrsDifficulty != null) 'fsrs_difficulty': fsrsDifficulty,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -7027,6 +7322,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
     Value<int>? totalIncorrect,
     Value<int>? isFavorite,
     Value<int>? updatedAtMs,
+    Value<int?>? learningStep,
+    Value<int?>? lastSpotCheckAtMs,
+    Value<int>? isLeech,
+    Value<String?>? mnemonic,
+    Value<double?>? fsrsStability,
+    Value<double?>? fsrsDifficulty,
     Value<int>? rowid,
   }) {
     return LearningProgressCompanion(
@@ -7042,6 +7343,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
       totalIncorrect: totalIncorrect ?? this.totalIncorrect,
       isFavorite: isFavorite ?? this.isFavorite,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      learningStep: learningStep ?? this.learningStep,
+      lastSpotCheckAtMs: lastSpotCheckAtMs ?? this.lastSpotCheckAtMs,
+      isLeech: isLeech ?? this.isLeech,
+      mnemonic: mnemonic ?? this.mnemonic,
+      fsrsStability: fsrsStability ?? this.fsrsStability,
+      fsrsDifficulty: fsrsDifficulty ?? this.fsrsDifficulty,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -7085,6 +7392,24 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
     if (updatedAtMs.present) {
       map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
     }
+    if (learningStep.present) {
+      map['learning_step'] = Variable<int>(learningStep.value);
+    }
+    if (lastSpotCheckAtMs.present) {
+      map['last_spot_check_at_ms'] = Variable<int>(lastSpotCheckAtMs.value);
+    }
+    if (isLeech.present) {
+      map['is_leech'] = Variable<int>(isLeech.value);
+    }
+    if (mnemonic.present) {
+      map['mnemonic'] = Variable<String>(mnemonic.value);
+    }
+    if (fsrsStability.present) {
+      map['fsrs_stability'] = Variable<double>(fsrsStability.value);
+    }
+    if (fsrsDifficulty.present) {
+      map['fsrs_difficulty'] = Variable<double>(fsrsDifficulty.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -7106,6 +7431,12 @@ class LearningProgressCompanion extends UpdateCompanion<LearningProgressData> {
           ..write('totalIncorrect: $totalIncorrect, ')
           ..write('isFavorite: $isFavorite, ')
           ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('learningStep: $learningStep, ')
+          ..write('lastSpotCheckAtMs: $lastSpotCheckAtMs, ')
+          ..write('isLeech: $isLeech, ')
+          ..write('mnemonic: $mnemonic, ')
+          ..write('fsrsStability: $fsrsStability, ')
+          ..write('fsrsDifficulty: $fsrsDifficulty, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -15483,6 +15814,12 @@ typedef $$LearningProgressTableCreateCompanionBuilder =
       Value<int> totalIncorrect,
       Value<int> isFavorite,
       required int updatedAtMs,
+      Value<int?> learningStep,
+      Value<int?> lastSpotCheckAtMs,
+      Value<int> isLeech,
+      Value<String?> mnemonic,
+      Value<double?> fsrsStability,
+      Value<double?> fsrsDifficulty,
       Value<int> rowid,
     });
 typedef $$LearningProgressTableUpdateCompanionBuilder =
@@ -15499,6 +15836,12 @@ typedef $$LearningProgressTableUpdateCompanionBuilder =
       Value<int> totalIncorrect,
       Value<int> isFavorite,
       Value<int> updatedAtMs,
+      Value<int?> learningStep,
+      Value<int?> lastSpotCheckAtMs,
+      Value<int> isLeech,
+      Value<String?> mnemonic,
+      Value<double?> fsrsStability,
+      Value<double?> fsrsDifficulty,
       Value<int> rowid,
     });
 
@@ -15597,6 +15940,36 @@ class $$LearningProgressTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get learningStep => $composableBuilder(
+    column: $table.learningStep,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSpotCheckAtMs => $composableBuilder(
+    column: $table.lastSpotCheckAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get isLeech => $composableBuilder(
+    column: $table.isLeech,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mnemonic => $composableBuilder(
+    column: $table.mnemonic,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fsrsStability => $composableBuilder(
+    column: $table.fsrsStability,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get fsrsDifficulty => $composableBuilder(
+    column: $table.fsrsDifficulty,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$StudyItemsTableFilterComposer get studyItemId {
     final $$StudyItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -15685,6 +16058,36 @@ class $$LearningProgressTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get learningStep => $composableBuilder(
+    column: $table.learningStep,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSpotCheckAtMs => $composableBuilder(
+    column: $table.lastSpotCheckAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get isLeech => $composableBuilder(
+    column: $table.isLeech,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mnemonic => $composableBuilder(
+    column: $table.mnemonic,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fsrsStability => $composableBuilder(
+    column: $table.fsrsStability,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get fsrsDifficulty => $composableBuilder(
+    column: $table.fsrsDifficulty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$StudyItemsTableOrderingComposer get studyItemId {
     final $$StudyItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15767,6 +16170,32 @@ class $$LearningProgressTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get learningStep => $composableBuilder(
+    column: $table.learningStep,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastSpotCheckAtMs => $composableBuilder(
+    column: $table.lastSpotCheckAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get isLeech =>
+      $composableBuilder(column: $table.isLeech, builder: (column) => column);
+
+  GeneratedColumn<String> get mnemonic =>
+      $composableBuilder(column: $table.mnemonic, builder: (column) => column);
+
+  GeneratedColumn<double> get fsrsStability => $composableBuilder(
+    column: $table.fsrsStability,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get fsrsDifficulty => $composableBuilder(
+    column: $table.fsrsDifficulty,
+    builder: (column) => column,
+  );
+
   $$StudyItemsTableAnnotationComposer get studyItemId {
     final $$StudyItemsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -15833,6 +16262,12 @@ class $$LearningProgressTableTableManager
                 Value<int> totalIncorrect = const Value.absent(),
                 Value<int> isFavorite = const Value.absent(),
                 Value<int> updatedAtMs = const Value.absent(),
+                Value<int?> learningStep = const Value.absent(),
+                Value<int?> lastSpotCheckAtMs = const Value.absent(),
+                Value<int> isLeech = const Value.absent(),
+                Value<String?> mnemonic = const Value.absent(),
+                Value<double?> fsrsStability = const Value.absent(),
+                Value<double?> fsrsDifficulty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LearningProgressCompanion(
                 studyItemId: studyItemId,
@@ -15847,6 +16282,12 @@ class $$LearningProgressTableTableManager
                 totalIncorrect: totalIncorrect,
                 isFavorite: isFavorite,
                 updatedAtMs: updatedAtMs,
+                learningStep: learningStep,
+                lastSpotCheckAtMs: lastSpotCheckAtMs,
+                isLeech: isLeech,
+                mnemonic: mnemonic,
+                fsrsStability: fsrsStability,
+                fsrsDifficulty: fsrsDifficulty,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -15863,6 +16304,12 @@ class $$LearningProgressTableTableManager
                 Value<int> totalIncorrect = const Value.absent(),
                 Value<int> isFavorite = const Value.absent(),
                 required int updatedAtMs,
+                Value<int?> learningStep = const Value.absent(),
+                Value<int?> lastSpotCheckAtMs = const Value.absent(),
+                Value<int> isLeech = const Value.absent(),
+                Value<String?> mnemonic = const Value.absent(),
+                Value<double?> fsrsStability = const Value.absent(),
+                Value<double?> fsrsDifficulty = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LearningProgressCompanion.insert(
                 studyItemId: studyItemId,
@@ -15877,6 +16324,12 @@ class $$LearningProgressTableTableManager
                 totalIncorrect: totalIncorrect,
                 isFavorite: isFavorite,
                 updatedAtMs: updatedAtMs,
+                learningStep: learningStep,
+                lastSpotCheckAtMs: lastSpotCheckAtMs,
+                isLeech: isLeech,
+                mnemonic: mnemonic,
+                fsrsStability: fsrsStability,
+                fsrsDifficulty: fsrsDifficulty,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

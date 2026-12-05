@@ -36,6 +36,9 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
   late List<int> _weekdays;
   bool _includeIdioms = true;
   bool _spacedRepetition = true;
+  bool _activeRecall = true;
+  bool _inlineReply = true;
+  bool _pauseOnGoalReached = false;
 
   String? _cronValidationError;
   String _vietnameseExplanation = '';
@@ -97,6 +100,9 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
     }
     _includeIdioms = prefs.reminderIncludeIdioms;
     _spacedRepetition = prefs.reminderSpacedRepetition;
+    _activeRecall = prefs.reminderActiveRecall;
+    _inlineReply = prefs.reminderInlineReply;
+    _pauseOnGoalReached = prefs.reminderPauseOnGoalReached;
 
     _cronController.text = prefs.reminderCronExpression;
 
@@ -297,6 +303,9 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
         reminderWeekdays: _weekdays,
         reminderIncludeIdioms: _includeIdioms,
         reminderSpacedRepetition: _spacedRepetition,
+        reminderActiveRecall: _activeRecall,
+        reminderInlineReply: _inlineReply,
+        reminderPauseOnGoalReached: _pauseOnGoalReached,
       );
 
       await widget.settingsRepo.savePreferences(updated);
@@ -562,9 +571,14 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                                 runSpacing: 8,
                                 children: _intervalOptions.map((mins) {
                                   final isSelected = _intervalMinutes == mins;
-                                  final label = mins < 60
-                                      ? '$mins phút'
-                                      : '${mins ~/ 60} giờ';
+                                  final String label;
+                                  if (mins < 60) {
+                                    label = '$mins phút';
+                                  } else if (mins % 60 == 0) {
+                                    label = '${mins ~/ 60} giờ';
+                                  } else {
+                                    label = '${mins ~/ 60}g${mins % 60}p';
+                                  }
                                   return ChoiceChip(
                                     label: Text('Mỗi $label'),
                                     selected: isSelected,
@@ -763,11 +777,47 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                           SwitchListTile(
                             title: const Text('Lặp lại theo chu kỳ dễ nhớ'),
                             subtitle: const Text(
-                              'Mỗi từ/idiom tự lặp 4 lần giãn cách (+3 → +10 → +25 mốc)',
+                              'Mỗi từ/cụm từ tự lặp 4 lần giãn cách (+3 → +10 → +25 mốc)',
                             ),
                             value: _spacedRepetition,
                             onChanged: (val) =>
                                 setState(() => _spacedRepetition = val),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            title: const Text(
+                              'Gợi nhớ chủ động (Hỏi trước / Điền từ)',
+                            ),
+                            subtitle: const Text(
+                              'Từ lần gặp thứ 2 ẩn nghĩa hoặc che từ trong câu ví dụ để ép não tự nhớ',
+                            ),
+                            value: _activeRecall,
+                            onChanged: (val) =>
+                                setState(() => _activeRecall = val),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            title: const Text(
+                              'Gõ trả lời trực tiếp trên thông báo',
+                            ),
+                            subtitle: const Text(
+                              'Thêm nút gõ đáp án ngay trên thanh thông báo Android không cần mở app',
+                            ),
+                            value: _inlineReply,
+                            onChanged: (val) =>
+                                setState(() => _inlineReply = val),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
+                            title: const Text(
+                              'Tạm nghỉ nhắc trong ngày khi đạt mục tiêu',
+                            ),
+                            subtitle: const Text(
+                              'Tự bỏ qua các mốc nhắc còn lại của hôm nay sau khi hoàn thành mục tiêu ngày',
+                            ),
+                            value: _pauseOnGoalReached,
+                            onChanged: (val) =>
+                                setState(() => _pauseOnGoalReached = val),
                           ),
                         ],
                       ),

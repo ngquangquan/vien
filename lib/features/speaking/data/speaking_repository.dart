@@ -10,7 +10,6 @@ class SpeakingPracticeItem {
   final String sentenceVi;
   final String meaningVi;
   final String? cefrLevel;
-  final bool isPhrase;
 
   const SpeakingPracticeItem({
     required this.id,
@@ -19,7 +18,6 @@ class SpeakingPracticeItem {
     required this.sentenceVi,
     required this.meaningVi,
     required this.cefrLevel,
-    required this.isPhrase,
   });
 }
 
@@ -71,8 +69,11 @@ class SpeakingRepository {
                 ..limit(limit * 5))
               .get();
 
+      final phraseQuota = limit >= 4 ? (limit / 4).round() : 0;
+      final wordQuota = limit - phraseQuota;
+
       for (final row in wordRows) {
-        if (results.length >= limit) break;
+        if (results.length >= wordQuota) break;
         final ex = row.readTable(db.examples);
         final cleanedSentence = cleanSentenceForSpeaking(ex.englishText);
         if (cleanedSentence == null) continue;
@@ -89,7 +90,6 @@ class SpeakingRepository {
                 ? sense.meaningVi!.trim()
                 : sense.definitionEn.trim(),
             cefrLevel: sense.cefrLevel ?? hw.cefrLevel,
-            isPhrase: false,
           ),
         );
       }
@@ -141,7 +141,31 @@ class SpeakingRepository {
                   ? ps.meaningVi!.trim()
                   : ps.definitionEn.trim(),
               cefrLevel: ps.cefrLevel ?? phrase.cefrLevel,
-              isPhrase: true,
+            ),
+          );
+        }
+      }
+
+      // If phrases didn't fill the remaining slots, top up with extra word examples.
+      if (results.length < limit) {
+        for (final row in wordRows) {
+          if (results.length >= limit) break;
+          final ex = row.readTable(db.examples);
+          final cleanedSentence = cleanSentenceForSpeaking(ex.englishText);
+          if (cleanedSentence == null) continue;
+          final sense = row.readTable(db.senses);
+          final hw = row.readTable(db.headwords);
+          if (!seenIds.add(hw.id)) continue;
+          results.add(
+            SpeakingPracticeItem(
+              id: ex.id,
+              targetWord: hw.spelling,
+              sentenceEn: cleanedSentence,
+              sentenceVi: (ex.vietnameseText ?? '').trim(),
+              meaningVi: (sense.meaningVi?.trim().isNotEmpty == true)
+                  ? sense.meaningVi!.trim()
+                  : sense.definitionEn.trim(),
+              cefrLevel: sense.cefrLevel ?? hw.cefrLevel,
             ),
           );
         }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/notifications/notification_service.dart';
 import '../../../core/speaking/speaking_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../grammar/data/grammar_repository.dart';
@@ -9,6 +10,8 @@ import '../../phrases/data/phrases_repository.dart';
 import '../../phrases/presentation/phrases_list_screen.dart';
 import '../../quiz/data/quiz_repository.dart';
 import '../../quiz/presentation/quiz_screen.dart';
+import '../../reading/data/reading_repository.dart';
+import '../../reading/presentation/reading_list_screen.dart';
 import '../../review/data/review_repository.dart';
 import '../../review/presentation/review_screen.dart';
 import '../../settings/data/settings_repository.dart';
@@ -23,6 +26,7 @@ class HomeScreen extends StatefulWidget {
   final ReviewRepository reviewRepo;
   final QuizRepository quizRepo;
   final SettingsRepository settingsRepo;
+  final NotificationService? notifService;
   final SpeakingRepository? speakingRepo;
   final GrammarRepository? grammarRepo;
   final SpeakingService? speakingService;
@@ -34,6 +38,7 @@ class HomeScreen extends StatefulWidget {
     required this.reviewRepo,
     required this.quizRepo,
     required this.settingsRepo,
+    this.notifService,
     this.speakingRepo,
     this.grammarRepo,
     this.speakingService,
@@ -51,6 +56,8 @@ class _HomeScreenState extends State<HomeScreen> {
     streakDays: 0,
   );
   UserPreferences _prefs = const UserPreferences();
+  StudyAnalytics _analytics = StudyAnalytics.empty;
+  int _dueGrammarCount = 0;
   bool _isLoading = true;
 
   @override
@@ -63,11 +70,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final stats = await widget.reviewRepo.getLearningStats();
     final dailyProgress = await widget.reviewRepo.getDailyStudyProgress();
     final prefs = await widget.settingsRepo.getPreferences();
+    final analytics = await widget.reviewRepo.getStudyAnalytics();
+    final grammarRepo =
+        widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
+    final dueGrammar = await grammarRepo.getDueLessons();
     if (mounted) {
       setState(() {
         _stats = stats;
         _dailyProgress = dailyProgress;
         _prefs = prefs;
+        _analytics = analytics;
+        _dueGrammarCount = dueGrammar.length;
         _isLoading = false;
       });
     }
@@ -133,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text(
-                            'Ôn tập hôm nay (SM-2)',
+                            'Học & Ôn tập thông minh',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 14,
@@ -176,46 +189,92 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 4),
                       Text(
                         dueCount > 0
-                            ? 'Tự động trộn thẻ lật, điền từ & nghe gõ'
-                            : 'Tự động trộn từ mới (${_prefs.dailyGoal} từ) với nhiều dạng bài',
+                            ? 'Tập trung nhóm từ mới, ôn đúng hạn & kiểm tra chéo'
+                            : 'Học nhóm 5–6 từ mới qua các bậc khó dần, tự chấm điểm',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 13,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF1E40AF),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 20,
-                              vertical: 14,
-                            ),
-                          ),
-                          onPressed: () async {
-                            await Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (ctx) => ReviewScreen(
-                                  reviewRepo: widget.reviewRepo,
-                                  settingsRepo: widget.settingsRepo,
+                      Row(
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: ElevatedButton.icon(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                foregroundColor: const Color(0xFF1E40AF),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
                                 ),
                               ),
-                            );
-                            _loadData();
-                          },
-                          icon: const Icon(Icons.play_arrow_rounded),
-                          label: const Text(
-                            'Bắt đầu học ngay',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (ctx) => ReviewScreen(
+                                      reviewRepo: widget.reviewRepo,
+                                      settingsRepo: widget.settingsRepo,
+                                      speakingService: widget.speakingService,
+                                      notifService: widget.notifService,
+                                    ),
+                                  ),
+                                );
+                                _loadData();
+                              },
+                              icon: const Icon(Icons.play_arrow_rounded),
+                              label: const Text(
+                                'Bắt đầu học ngay',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 15,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            flex: 2,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.65),
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 14,
+                                ),
+                              ),
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (ctx) => ReviewScreen(
+                                      reviewRepo: widget.reviewRepo,
+                                      settingsRepo: widget.settingsRepo,
+                                      initialMode:
+                                          ReviewSessionMode.quickReview,
+                                      speakingService: widget.speakingService,
+                                      notifService: widget.notifService,
+                                    ),
+                                  ),
+                                );
+                                _loadData();
+                              },
+                              icon: const Icon(Icons.bolt_rounded, size: 18),
+                              label: const Text(
+                                'Ôn nhanh',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -343,8 +402,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _buildActionCard(
                       context,
-                      title: 'Thành ngữ & Cụm từ',
-                      subtitle: 'Idioms & Collocations',
+                      title: 'Cụm từ & Phrasal Verbs',
+                      subtitle: 'Idioms, Collocations & PV',
                       icon: Icons.format_quote,
                       color: const Color(0xFF0D9488),
                       onTap: () => Navigator.push(
@@ -357,20 +416,44 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _buildActionCard(
                       context,
+                      title: 'Đọc hiểu (A1–C1)',
+                      subtitle: 'Chạm từ tra ngay & Quiz',
+                      icon: Icons.auto_stories_outlined,
+                      color: const Color(0xFF6366F1),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => ReadingListScreen(
+                              readingRepo: ReadingRepository(widget.vocabRepo.db),
+                              vocabRepo: widget.vocabRepo,
+                            ),
+                          ),
+                        );
+                        _loadData();
+                      },
+                    ),
+                    _buildActionCard(
+                      context,
                       title: 'Ngữ pháp (A1–C1)',
-                      subtitle: 'Bài học & Sắp xếp câu',
+                      subtitle: _dueGrammarCount > 0
+                          ? '$_dueGrammarCount bài cần ôn (FSRS)'
+                          : '40 bài học & Thực hành',
                       icon: Icons.spellcheck,
                       color: const Color(0xFFEC4899),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (ctx) => GrammarListScreen(
-                            grammarRepo:
-                                widget.grammarRepo ??
-                                GrammarRepository(widget.vocabRepo.db),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => GrammarListScreen(
+                              grammarRepo:
+                                  widget.grammarRepo ??
+                                  GrammarRepository(widget.vocabRepo.db),
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                        _loadData();
+                      },
                     ),
                     _buildActionCard(
                       context,
@@ -409,19 +492,24 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _buildActionCard(
                       context,
-                      title: 'Ôn tập thích ứng',
-                      subtitle: 'Khoảng cách SM-2',
+                      title: 'Học & Ôn thông minh',
+                      subtitle: 'Nhóm tập trung & FSRS',
                       icon: Icons.psychology_outlined,
                       color: const Color(0xFFF59E0B),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (ctx) => ReviewScreen(
-                            reviewRepo: widget.reviewRepo,
-                            settingsRepo: widget.settingsRepo,
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (ctx) => ReviewScreen(
+                              reviewRepo: widget.reviewRepo,
+                              settingsRepo: widget.settingsRepo,
+                              speakingService: widget.speakingService,
+                              notifService: widget.notifService,
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                        _loadData();
+                      },
                     ),
                   ],
                 );
@@ -520,6 +608,54 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+            const SizedBox(height: 16),
+            StreamBuilder<int>(
+              stream: widget.reviewRepo.watchLeechCount(),
+              builder: (context, snapshot) {
+                final leechCount = snapshot.data ?? 0;
+                if (leechCount == 0) return const SizedBox.shrink();
+                return Card(
+                  color: AppTheme.redColor.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    side: BorderSide(
+                      color: AppTheme.redColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: ListTile(
+                    leading: const Icon(
+                      Icons.warning_amber_rounded,
+                      color: AppTheme.redColor,
+                    ),
+                    title: Text(
+                      '$leechCount từ khó hay quên',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: const Text(
+                      'Ôn riêng với đầy đủ ví dụ & ngữ cảnh',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (ctx) => ReviewScreen(
+                              reviewRepo: widget.reviewRepo,
+                              settingsRepo: widget.settingsRepo,
+                              initialMode: ReviewSessionMode.leeches,
+                              speakingService: widget.speakingService,
+                              notifService: widget.notifService,
+                            ),
+                        ),
+                      );
+                      _loadData();
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 16),
+            _buildForecastCard(context),
             const SizedBox(height: 24),
                   ],
                 ),
@@ -606,6 +742,120 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildForecastCard(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final counts = _analytics.next7DaysDue;
+    final maxCount = counts.fold<int>(1, (a, b) => a > b ? a : b);
+    final retention = _analytics.retentionRate30d;
+    final retentionPct = retention == null ? null : (retention * 100).round();
+    final retentionColor = retentionPct == null
+        ? cs.onSurfaceVariant
+        : (retentionPct >= 85
+              ? AppTheme.greenColor
+              : (retentionPct >= 70 ? AppTheme.amberColor : AppTheme.redColor));
+
+    final today = DateTime.now();
+    String dayLabel(int offset) {
+      if (offset == 0) return 'Nay';
+      final dt = today.add(Duration(days: offset));
+      return dt.weekday == DateTime.sunday ? 'CN' : 'T${dt.weekday + 1}';
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Dự báo ôn tập 7 ngày (FSRS)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: retentionColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    retentionPct == null
+                        ? 'Tỷ lệ nhớ: --'
+                        : 'Nhớ 30 ngày: $retentionPct%',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: retentionColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 92,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < counts.length; i++)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              '${counts[i]}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: i == 0
+                                    ? FontWeight.bold
+                                    : FontWeight.w500,
+                                color: i == 0
+                                    ? AppTheme.primaryColor
+                                    : cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              height: counts[i] == 0
+                                  ? 4
+                                  : (counts[i] / maxCount * 50).clamp(6, 50),
+                              decoration: BoxDecoration(
+                                color: i == 0
+                                    ? AppTheme.primaryColor
+                                    : AppTheme.primaryColor.withValues(
+                                        alpha: 0.45,
+                                      ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              dayLabel(i),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

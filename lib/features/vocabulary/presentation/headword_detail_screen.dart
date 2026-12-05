@@ -279,6 +279,111 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
                                   ),
                                 ),
                               ],
+                              if (detail.senses.isNotEmpty) ...[
+                                const Divider(height: 24),
+                                Builder(
+                                  builder: (ctx) {
+                                    final firstSense = detail.senses.first;
+                                    final prog = firstSense.progress;
+                                    final inWorking =
+                                        prog?.learningStep != null;
+                                    final isMastered =
+                                        prog?.status == 'mastered';
+                                    final isStarted =
+                                        prog != null && prog.status != 'new';
+                                    return Wrap(
+                                      spacing: 8,
+                                      runSpacing: 8,
+                                      children: [
+                                        ElevatedButton.icon(
+                                          onPressed: inWorking
+                                              ? null
+                                              : () async {
+                                                  final messenger =
+                                                      ScaffoldMessenger.of(
+                                                        context,
+                                                      );
+                                                  await widget.vocabRepo
+                                                      .addSenseToWorkingSet(
+                                                        firstSense.sense.id,
+                                                      );
+                                                  if (!mounted) return;
+                                                  messenger.showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        'Đã đưa "${hw.spelling}" vào nhóm học tập trung.',
+                                                      ),
+                                                    ),
+                                                  );
+                                                  _load();
+                                                },
+                                          icon: Icon(
+                                            inWorking
+                                                ? Icons.check_circle_outline
+                                                : Icons.school_outlined,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            inWorking
+                                                ? 'Đang trong nhóm học'
+                                                : 'Đưa vào nhóm học',
+                                          ),
+                                        ),
+                                        if (!isMastered)
+                                          OutlinedButton.icon(
+                                            onPressed: () async {
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              await widget.vocabRepo
+                                                  .markSenseAsMastered(
+                                                    firstSense.sense.id,
+                                                  );
+                                              if (!mounted) return;
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'Đã đánh dấu "${hw.spelling}" là Thuần thục.',
+                                                  ),
+                                                ),
+                                              );
+                                              _load();
+                                            },
+                                            icon: const Icon(
+                                              Icons.done_all,
+                                              size: 18,
+                                            ),
+                                            label: const Text('Đã thuộc'),
+                                          ),
+                                        if (isStarted)
+                                          TextButton.icon(
+                                            onPressed: () async {
+                                              final messenger =
+                                                  ScaffoldMessenger.of(context);
+                                              await widget.vocabRepo
+                                                  .resetSenseProgress(
+                                                    firstSense.sense.id,
+                                                  );
+                                              if (!mounted) return;
+                                              messenger.showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'Đã đặt lại tiến độ học của "${hw.spelling}".',
+                                                  ),
+                                                ),
+                                              );
+                                              _load();
+                                            },
+                                            icon: const Icon(
+                                              Icons.restart_alt,
+                                              size: 18,
+                                            ),
+                                            label: const Text('Học lại'),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ],
                             ],
                           ),
                         ),

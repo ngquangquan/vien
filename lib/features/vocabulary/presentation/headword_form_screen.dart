@@ -82,7 +82,15 @@ class _HeadwordFormScreenState extends State<HeadwordFormScreen> {
     'preposition',
     'pronoun',
     'conjunction',
+    'determiner',
+    'article',
+    'auxiliary',
+    'modal',
     'interjection',
+    'exclamation',
+    'phrasal verb',
+    'phrase',
+    'collocation',
     'idiom',
     'other',
   ];
@@ -408,14 +416,21 @@ class _HeadwordFormScreenState extends State<HeadwordFormScreen> {
                               decoration: const InputDecoration(
                                 labelText: 'Từ loại (POS) *',
                               ),
-                              items: _posOptions
-                                  .map(
-                                    (p) => DropdownMenuItem(
-                                      value: p,
-                                      child: Text(p.toUpperCase()),
-                                    ),
-                                  )
-                                  .toList(),
+                              items:
+                                  [
+                                        ..._posOptions,
+                                        if (!_posOptions.contains(
+                                          s.partOfSpeech,
+                                        ))
+                                          s.partOfSpeech,
+                                      ]
+                                      .map(
+                                        (p) => DropdownMenuItem(
+                                          value: p,
+                                          child: Text(p.toUpperCase()),
+                                        ),
+                                      )
+                                      .toList(),
                               onChanged: (v) {
                                 if (v != null) {
                                   setState(() => s.partOfSpeech = v);

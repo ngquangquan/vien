@@ -25,6 +25,7 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
   String _searchQuery = '';
   String? _selectedType;
   bool _onlyArchived = false;
+  LearningStatusFilter _statusFilter = LearningStatusFilter.all;
 
   final List<String> _types = [
     'idiom',
@@ -57,6 +58,7 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
       query: _searchQuery,
       phraseTypes: _selectedType != null ? [_selectedType!] : const [],
       onlyArchived: _onlyArchived,
+      statusFilter: _statusFilter,
     );
   }
 
@@ -136,6 +138,32 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
               ],
             ),
           ),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final entry in const [
+                  (LearningStatusFilter.all, 'Mọi trạng thái', null),
+                  (LearningStatusFilter.unstarted, 'Chưa học', Color(0xFF64748B)),
+                  (LearningStatusFilter.learning, 'Đang học', AppTheme.amberColor),
+                  (LearningStatusFilter.leech, 'Từ khó', AppTheme.redColor),
+                  (LearningStatusFilter.mastered, 'Đã thuộc', AppTheme.greenColor),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(entry.$2),
+                      selected: _statusFilter == entry.$1,
+                      selectedColor: entry.$3?.withValues(alpha: 0.18),
+                      onSelected: (_) =>
+                          setState(() => _statusFilter = entry.$1),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 8),
 
           Expanded(
@@ -205,11 +233,14 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
-                                          phr.phrase,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.bold,
+                                        Flexible(
+                                          child: Text(
+                                            phr.phrase,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 17,
+                                              fontWeight: FontWeight.bold,
+                                            ),
                                           ),
                                         ),
                                         if (phr.cefrLevel != null) ...[

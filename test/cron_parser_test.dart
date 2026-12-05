@@ -110,6 +110,28 @@ void main() {
         DateTime(2026, 10, 19, 11, 0),
         DateTime(2026, 10, 20, 8, 0),
       ]);
+
+      // Sub-hour interval with non-zero start minute must not fire before start
+      final subHour = CronParser.buildIntervalCron(
+        intervalMinutes: 30,
+        startTime: const TimeOfDay(hour: 8, minute: 30),
+        endTime: const TimeOfDay(hour: 10, minute: 0),
+      );
+      expect(CronParser.validate(subHour), isNull);
+      expect(CronParser.nextOccurrences(subHour, from: base, count: 4), [
+        DateTime(2026, 10, 19, 8, 30),
+        DateTime(2026, 10, 19, 9, 0),
+        DateTime(2026, 10, 19, 9, 30),
+        DateTime(2026, 10, 19, 10, 0),
+      ]);
+
+      // Overnight window (start > end) produces valid cron
+      final overnight = CronParser.buildIntervalCron(
+        intervalMinutes: 120,
+        startTime: const TimeOfDay(hour: 22, minute: 0),
+        endTime: const TimeOfDay(hour: 2, minute: 0),
+      );
+      expect(CronParser.validate(overnight), isNull);
     });
 
     test('Matches DateTime correctly', () {

@@ -508,14 +508,15 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: [
             ChoiceChip(
               label: Text('Bạn đóng vai ${widget.dialogue.roleB} (B)'),
               selected: _userRole == 'B',
               onSelected: (_) => _startRoleplay(role: 'B'),
             ),
-            const SizedBox(width: 8),
             ChoiceChip(
               label: Text('Bạn đóng vai ${widget.dialogue.roleA} (A)'),
               selected: _userRole == 'A',

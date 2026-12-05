@@ -82,6 +82,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         reviewRepo: widget.reviewRepo,
         quizRepo: widget.quizRepo,
         settingsRepo: widget.settingsRepo,
+        notifService: widget.notifService,
         speakingRepo: _speakingRepo,
         grammarRepo: _grammarRepo,
         speakingService: _speakingService,

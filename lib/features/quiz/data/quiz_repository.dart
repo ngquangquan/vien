@@ -7,13 +7,11 @@ class QuizQuestionDetail {
   final Question question;
   final List<QuestionOption> options;
   final String? targetItemTitle;
-  final String? targetItemMeaning;
 
   const QuizQuestionDetail({
     required this.question,
     required this.options,
     this.targetItemTitle,
-    this.targetItemMeaning,
   });
 
   QuestionOption? get correctOption => options
@@ -25,13 +23,11 @@ class QuizAnswerResult {
   final bool isCorrect;
   final String explanation;
   final String correctOptionId;
-  final String selectedOptionId;
 
   const QuizAnswerResult({
     required this.isCorrect,
     required this.explanation,
     required this.correctOptionId,
-    required this.selectedOptionId,
   });
 }
 
@@ -74,7 +70,6 @@ class QuizRepository {
       }
 
       String? targetTitle;
-      String? targetMeaning;
 
       if (q.targetItemId != null) {
         final sense = await (db.select(
@@ -85,7 +80,6 @@ class QuizRepository {
             db.headwords,
           )..where((h) => h.id.equals(sense.headwordId))).getSingleOrNull();
           targetTitle = hw?.spelling;
-          targetMeaning = sense.meaningVi ?? sense.definitionEn;
         } else {
           final ps = await (db.select(
             db.phraseSenses,
@@ -95,7 +89,6 @@ class QuizRepository {
               db.phrases,
             )..where((p) => p.id.equals(ps.phraseId))).getSingleOrNull();
             targetTitle = phr?.phrase;
-            targetMeaning = ps.meaningVi ?? ps.definitionEn;
           }
         }
       }
@@ -105,7 +98,6 @@ class QuizRepository {
           question: q,
           options: options,
           targetItemTitle: targetTitle,
-          targetItemMeaning: targetMeaning,
         ),
       );
 
@@ -156,7 +148,6 @@ class QuizRepository {
               ? 'Chính xác!'
               : 'Đáp án đúng là: ${correctOpt.optionText}'),
       correctOptionId: correctOpt.id,
-      selectedOptionId: selectedOptionId,
     );
   }
 }

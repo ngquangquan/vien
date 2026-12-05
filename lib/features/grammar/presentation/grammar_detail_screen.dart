@@ -10,13 +10,11 @@ import 'grammar_practice_screen.dart';
 
 class GrammarDetailScreen extends StatelessWidget {
   final GrammarLesson lesson;
-  final GrammarLessonProgress? progress;
   final GrammarRepository grammarRepo;
 
   const GrammarDetailScreen({
     super.key,
     required this.lesson,
-    this.progress,
     required this.grammarRepo,
   });
 

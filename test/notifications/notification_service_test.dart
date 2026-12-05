@@ -513,5 +513,222 @@ void main() {
 
       expect(ids, ['sense-recent', 'sense-new-future']);
     });
+
+    test('resolves active-recall notification styles and parses enriched payloads', () {
+      const vocab = NotificationVocabulary(
+        headwordId: 'hw-1',
+        studyItemId: 'sense-1',
+        spelling: 'go',
+        ipa: 'ɡoʊ',
+        meaning: 'đi',
+        cefrLevel: 'A1',
+        exampleEn: 'They went to school early.',
+        exampleVi: 'Họ đi học sớm.',
+        mnemonic: 'Go = đi tới',
+        inflections: ['went', 'gone'],
+        status: 'new',
+      );
+
+      // Exposure 1 of new word -> intro with example & mnemonic in BigText
+      expect(vocab.resolveCardStyle(exposureNumber: 1), NotificationCardStyle.intro);
+      final introBig = vocab.buildExpandedBigText(
+        exposureNumber: 1,
+        totalExposures: 4,
+        style: NotificationCardStyle.intro,
+      );
+      expect(introBig, contains('Ví dụ: "They went to school early."'));
+      expect(introBig, contains('💡 Mẹo nhớ: Go = đi tới'));
+
+      // Exposure 2 -> recallMeaning without leaking meaning
+      expect(
+        vocab.resolveCardStyle(exposureNumber: 2),
+        NotificationCardStyle.recallMeaning,
+      );
+      final recallBody = vocab.buildNotificationBody(
+        exposureNumber: 2,
+        totalExposures: 4,
+        style: NotificationCardStyle.recallMeaning,
+      );
+      expect(recallBody, startsWith('[Ôn lại 2/4] '));
+
+      // Exposure 3 -> cloze masking irregular inflection "went"
+      expect(vocab.resolveCardStyle(exposureNumber: 3), NotificationCardStyle.cloze);
+      final clozeBody = vocab.buildNotificationBody(
+        exposureNumber: 3,
+        totalExposures: 4,
+        style: NotificationCardStyle.cloze,
+      );
+      expect(clozeBody, contains('They _____ to school early.'));
+
+      // Enriched payload parses cleanly while keeping vocabulary: prefix
+      final payload = vocab.buildPayload(style: NotificationCardStyle.cloze);
+      expect(payload, startsWith('vocabulary:hw-1'));
+      final parsed = NotificationPayload.parse(payload);
+      expect(parsed, isNotNull);
+      expect(parsed!.targetId, 'hw-1');
+      expect(parsed.studyItemId, 'sense-1');
+      expect(parsed.isRecall, isTrue);
+      expect(parsed.isSpotCheck, isFalse);
+
+      // Legacy payload without metadata still parses cleanly
+      final legacy = NotificationPayload.parse('phrase:phr-legacy');
+      expect(legacy!.isPhrase, isTrue);
+      expect(legacy.targetId, 'phr-legacy');
+      expect(legacy.studyItemId, isNull);
+    });
+
+    test('prioritizes leeches and working-set items, and selects mastered spot-checks', () async {
+      await insertWord(
+        id: 'hw-normal',
+        spelling: 'normal',
+        headwordCefr: 'B1',
+        status: 'review',
+        lapses: 1,
+      );
+      await insertWord(
+        id: 'hw-working',
+        spelling: 'working',
+        headwordCefr: 'B1',
+        status: 'learning',
+      );
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-working-1')))
+          .write(const LearningProgressCompanion(learningStep: Value(2)));
+
+      await insertWord(
+        id: 'hw-leech',
+        spelling: 'leechword',
+        headwordCefr: 'B1',
+        status: 'learning',
+        lapses: 5,
+      );
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-leech-1')))
+          .write(const LearningProgressCompanion(isLeech: Value(1)));
+
+      final futureDue =
+          DateTime.now().add(const Duration(days: 60)).millisecondsSinceEpoch;
+      await insertWord(
+        id: 'hw-mastered',
+        spelling: 'masteredword',
+        headwordCefr: 'B1',
+        status: 'mastered',
+        dueAtMs: futureDue,
+      );
+
+      final vocabs = await notifService.selectVocabulariesForNotification(
+        limit: 5,
+        preferredCefr: const ['B1'],
+      );
+      expect(vocabs.first.headwordId, 'hw-leech');
+      expect(vocabs.first.isLeech, isTrue);
+      expect(vocabs[1].headwordId, 'hw-working');
+
+      final spots = await notifService.selectSpotChecksForNotification(
+        limit: 5,
+        preferredCefr: const ['B1'],
+      );
+      expect(spots.map((s) => s.headwordId), ['hw-mastered']);
+      expect(spots.first.isSpotCheck, isTrue);
+      expect(
+        spots.first.resolveCardStyle(),
+        NotificationCardStyle.spotCheck,
+      );
+    });
+
+    test('handleNotificationAction updates FSRS progress for remembered and forgot buttons', () async {
+      await insertWord(
+        id: 'hw-act',
+        spelling: 'resilient',
+        headwordCefr: 'B2',
+        status: 'review',
+      );
+      final payload = 'vocabulary:hw-act|item:sense-hw-act-1|mode:recall';
+
+      // Tap "Nhớ rồi ✓" -> advances FSRS schedule & clears learningStep
+      final okRemember = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionRememberedId,
+        payload: payload,
+      );
+      expect(okRemember, isTrue);
+      var prog = await (db.select(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .getSingle();
+      expect(prog.totalCorrect, 1);
+      expect(prog.fsrsStability, isNotNull);
+      expect(prog.learningStep, isNull);
+
+      // Tap "Quên • Ôn lại" -> records lapse & enters working set at step 2
+      final okForgot = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionForgotId,
+        payload: payload,
+      );
+      expect(okForgot, isTrue);
+      prog = await (db.select(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .getSingle();
+      expect(prog.lapses, 1);
+      expect(prog.status, 'learning');
+      expect(prog.learningStep, 2);
+
+      // Spot-check "Nhớ rồi ✓" -> preserves mastered & stamps lastSpotCheckAtMs
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .write(
+            const LearningProgressCompanion(
+              status: Value('mastered'),
+              intervalDays: Value(180.0),
+              learningStep: Value(null),
+            ),
+          );
+      final okSpot = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionRememberedId,
+        payload: 'vocabulary:hw-act|item:sense-hw-act-1|mode:spot',
+      );
+      expect(okSpot, isTrue);
+      prog = await (db.select(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .getSingle();
+      expect(prog.status, 'mastered');
+      expect(prog.intervalDays, 180.0);
+      expect(prog.lastSpotCheckAtMs, isNotNull);
+
+      // Android inline typed reply: exact match vs typo vs wrong answer
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .write(const LearningProgressCompanion(status: Value('review')));
+
+      final okExact = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionInlineReplyId,
+        payload: payload,
+        input: 'resilient',
+      );
+      expect(okExact, isTrue);
+
+      final okWrong = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionInlineReplyId,
+        payload: payload,
+        input: 'completelywrong',
+      );
+      expect(okWrong, isTrue);
+      prog = await (db.select(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
+          .getSingle();
+      expect(prog.status, 'learning');
+      expect(prog.learningStep, 2);
+
+      // UserPreferences round-trip for new notification flags
+      final prefJson = const UserPreferences()
+          .copyWith(
+            reminderActiveRecall: false,
+            reminderInlineReply: false,
+            reminderPauseOnGoalReached: true,
+          )
+          .toJson();
+      final decoded = UserPreferences.fromJson(prefJson);
+      expect(decoded.reminderActiveRecall, isFalse);
+      expect(decoded.reminderInlineReply, isFalse);
+      expect(decoded.reminderPauseOnGoalReached, isTrue);
+    });
   });
 }

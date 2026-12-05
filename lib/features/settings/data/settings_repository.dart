@@ -1,8 +1,5 @@
 import 'dart:convert';
 
-import 'package:drift/drift.dart';
-import 'package:uuid/uuid.dart';
-
 import '../../../core/database/app_database.dart';
 
 class UserPreferences {
@@ -22,6 +19,10 @@ class UserPreferences {
   final List<int> reminderWeekdays; // 1 = Mon ... 7 = Sun
   final bool reminderIncludeIdioms;
   final bool reminderSpacedRepetition;
+  final bool reminderActiveRecall;
+  final bool reminderInlineReply;
+  final bool reminderPauseOnGoalReached;
+  final double ttsSpeechRate;
 
   const UserPreferences({
     this.dailyGoal = 10,
@@ -38,6 +39,10 @@ class UserPreferences {
     this.reminderWeekdays = const [1, 2, 3, 4, 5, 6, 7],
     this.reminderIncludeIdioms = true,
     this.reminderSpacedRepetition = true,
+    this.reminderActiveRecall = true,
+    this.reminderInlineReply = true,
+    this.reminderPauseOnGoalReached = false,
+    this.ttsSpeechRate = 0.5,
   });
 
   UserPreferences copyWith({
@@ -55,6 +60,10 @@ class UserPreferences {
     List<int>? reminderWeekdays,
     bool? reminderIncludeIdioms,
     bool? reminderSpacedRepetition,
+    bool? reminderActiveRecall,
+    bool? reminderInlineReply,
+    bool? reminderPauseOnGoalReached,
+    double? ttsSpeechRate,
   }) {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -75,6 +84,11 @@ class UserPreferences {
           reminderIncludeIdioms ?? this.reminderIncludeIdioms,
       reminderSpacedRepetition:
           reminderSpacedRepetition ?? this.reminderSpacedRepetition,
+      reminderActiveRecall: reminderActiveRecall ?? this.reminderActiveRecall,
+      reminderInlineReply: reminderInlineReply ?? this.reminderInlineReply,
+      reminderPauseOnGoalReached:
+          reminderPauseOnGoalReached ?? this.reminderPauseOnGoalReached,
+      ttsSpeechRate: ttsSpeechRate ?? this.ttsSpeechRate,
     );
   }
 
@@ -93,6 +107,10 @@ class UserPreferences {
     'reminderWeekdays': reminderWeekdays,
     'reminderIncludeIdioms': reminderIncludeIdioms,
     'reminderSpacedRepetition': reminderSpacedRepetition,
+    'reminderActiveRecall': reminderActiveRecall,
+    'reminderInlineReply': reminderInlineReply,
+    'reminderPauseOnGoalReached': reminderPauseOnGoalReached,
+    'ttsSpeechRate': ttsSpeechRate,
   };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -119,13 +137,18 @@ class UserPreferences {
       reminderIncludeIdioms: json['reminderIncludeIdioms'] as bool? ?? true,
       reminderSpacedRepetition:
           json['reminderSpacedRepetition'] as bool? ?? true,
+      reminderActiveRecall: json['reminderActiveRecall'] as bool? ?? true,
+      reminderInlineReply: json['reminderInlineReply'] as bool? ?? true,
+      reminderPauseOnGoalReached:
+          json['reminderPauseOnGoalReached'] as bool? ?? false,
+      ttsSpeechRate:
+          ((json['ttsSpeechRate'] as num?)?.toDouble() ?? 0.5).clamp(0.1, 1.0),
     );
   }
 }
 
 class SettingsRepository {
   final AppDatabase db;
-  final _uuid = const Uuid();
 
   SettingsRepository(this.db);
 
@@ -156,41 +179,5 @@ class SettingsRepository {
             updatedAtMs: now,
           ),
         );
-  }
-
-  Stream<List<NotificationRule>> watchNotificationRules() {
-    return db.select(db.notificationRules).watch();
-  }
-
-  Future<List<NotificationRule>> getNotificationRules() {
-    return db.select(db.notificationRules).get();
-  }
-
-  Future<void> saveNotificationRule(NotificationRule rule) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final ruleId = rule.id.trim().isEmpty ? _uuid.v4() : rule.id;
-
-    await db
-        .into(db.notificationRules)
-        .insertOnConflictUpdate(
-          NotificationRulesCompanion.insert(
-            id: ruleId,
-            ruleType: rule.ruleType,
-            enabled: Value(rule.enabled),
-            timeOfDay: rule.timeOfDay,
-            weekdaysMask: Value(rule.weekdaysMask),
-            dailyCount: Value(rule.dailyCount),
-            minCefr: Value(rule.minCefr),
-            maxCefr: Value(rule.maxCefr),
-            tagFilterId: Value(rule.tagFilterId),
-            updatedAtMs: now,
-          ),
-        );
-  }
-
-  Future<int> deleteNotificationRule(String id) {
-    return (db.delete(
-      db.notificationRules,
-    )..where((r) => r.id.equals(id))).go();
   }
 }

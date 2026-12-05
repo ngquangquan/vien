@@ -15,18 +15,6 @@ class TagsRepository {
     )..orderBy([(t) => OrderingTerm(expression: t.name)])).watch();
   }
 
-  Future<List<Tag>> getAllTags() {
-    return (db.select(
-      db.tags,
-    )..orderBy([(t) => OrderingTerm(expression: t.name)])).get();
-  }
-
-  Future<Tag?> getTagById(String id) {
-    return (db.select(
-      db.tags,
-    )..where((t) => t.id.equals(id))).getSingleOrNull();
-  }
-
   Future<Tag> createTag({
     required String name,
     required String category,
@@ -57,12 +45,10 @@ class TagsRepository {
           ),
         );
 
-    final created = await getTagById(id);
-    return created!;
-  }
-
-  Future<void> updateTag(Tag tag) async {
-    await db.update(db.tags).replace(tag);
+    final created = await (db.select(
+      db.tags,
+    )..where((t) => t.id.equals(id))).getSingle();
+    return created;
   }
 
   Future<int> deleteTag(String id) async {

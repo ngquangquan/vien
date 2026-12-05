@@ -21,6 +21,26 @@ class LearningProgress extends Table {
   IntColumn get isFavorite => integer().withDefault(const Constant(0))();
   IntColumn get updatedAtMs => integer()();
 
+  /// Step inside the focused working set (0 = intro, 1 = recognise meaning,
+  /// 2 = recognise word, 3 = active recall). `null` when the item is not
+  /// currently being (re)learned.
+  IntColumn get learningStep => integer().nullable()();
+
+  /// Last time this item was picked for a random spot-check while not due.
+  IntColumn get lastSpotCheckAtMs => integer().nullable()();
+
+  /// 1 when the item keeps being forgotten (many lapses).
+  IntColumn get isLeech => integer().withDefault(const Constant(0))();
+
+  /// Optional user-written memory tip (mnemonic), especially useful for leeches.
+  TextColumn get mnemonic => text().nullable()();
+
+  /// FSRS memory stability S (days until retrievability drops to 90%).
+  RealColumn get fsrsStability => real().nullable()();
+
+  /// FSRS item difficulty D in [1.0, 10.0].
+  RealColumn get fsrsDifficulty => real().nullable()();
+
   @override
   Set<Column> get primaryKey => {studyItemId};
 }

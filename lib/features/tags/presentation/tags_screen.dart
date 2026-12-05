@@ -14,13 +14,13 @@ class TagsScreen extends StatefulWidget {
 }
 
 class _TagsScreenState extends State<TagsScreen> {
-  void _showAddTagDialog() {
+  Future<void> _showAddTagDialog() async {
     final nameCtrl = TextEditingController();
-    final slugCtrl = TextEditingController();
     final descCtrl = TextEditingController();
     String category = 'topic';
 
-    showDialog(
+    try {
+      await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
@@ -93,9 +93,6 @@ class _TagsScreenState extends State<TagsScreen> {
                   await widget.tagsRepo.createTag(
                     name: name,
                     category: category,
-                    slug: slugCtrl.text.trim().isEmpty
-                        ? null
-                        : slugCtrl.text.trim(),
                     description: descCtrl.text.trim().isEmpty
                         ? null
                         : descCtrl.text.trim(),
@@ -116,6 +113,10 @@ class _TagsScreenState extends State<TagsScreen> {
         ),
       ),
     );
+    } finally {
+      nameCtrl.dispose();
+      descCtrl.dispose();
+    }
   }
 
   @override

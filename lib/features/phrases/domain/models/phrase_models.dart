@@ -1,4 +1,8 @@
 import '../../../../core/database/app_database.dart';
+import '../../../vocabulary/domain/models/vocabulary_models.dart';
+
+export '../../../vocabulary/domain/models/vocabulary_models.dart'
+    show LearningStatusFilter;
 
 class PhraseSenseDetail {
   final PhraseSense sense;
@@ -28,6 +32,7 @@ class PhraseFilter {
   final List<String> tagIds;
   final bool? isFavorite;
   final bool onlyArchived;
+  final LearningStatusFilter statusFilter;
 
   const PhraseFilter({
     this.query,
@@ -36,6 +41,7 @@ class PhraseFilter {
     this.tagIds = const [],
     this.isFavorite,
     this.onlyArchived = false,
+    this.statusFilter = LearningStatusFilter.all,
   });
 
   bool get hasActiveFilter =>
@@ -44,5 +50,6 @@ class PhraseFilter {
       cefrLevels.isNotEmpty ||
       tagIds.isNotEmpty ||
       isFavorite != null ||
-      onlyArchived;
+      onlyArchived ||
+      statusFilter != LearningStatusFilter.all;
 }

@@ -223,6 +223,101 @@ class _PhraseDetailScreenState extends State<PhraseDetailScreen> {
                           style: const TextStyle(color: Colors.grey),
                         ),
                       ],
+                      if (detail.senses.isNotEmpty) ...[
+                        const Divider(height: 24),
+                        Builder(
+                          builder: (ctx) {
+                            final firstSense = detail.senses.first;
+                            final prog = firstSense.progress;
+                            final inWorking = prog?.learningStep != null;
+                            final isMastered = prog?.status == 'mastered';
+                            final isStarted =
+                                prog != null && prog.status != 'new';
+                            return Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                ElevatedButton.icon(
+                                  onPressed: inWorking
+                                      ? null
+                                      : () async {
+                                          final messenger =
+                                              ScaffoldMessenger.of(context);
+                                          await widget.phrasesRepo
+                                              .addSenseToWorkingSet(
+                                                firstSense.sense.id,
+                                              );
+                                          if (!mounted) return;
+                                          messenger.showSnackBar(
+                                            SnackBar(
+                                              content: Text(
+                                                'Đã đưa "${phr.phrase}" vào nhóm học tập trung.',
+                                              ),
+                                            ),
+                                          );
+                                          _load();
+                                        },
+                                  icon: Icon(
+                                    inWorking
+                                        ? Icons.check_circle_outline
+                                        : Icons.school_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    inWorking
+                                        ? 'Đang trong nhóm học'
+                                        : 'Đưa vào nhóm học',
+                                  ),
+                                ),
+                                if (!isMastered)
+                                  OutlinedButton.icon(
+                                    onPressed: () async {
+                                      final messenger =
+                                          ScaffoldMessenger.of(context);
+                                      await widget.phrasesRepo
+                                          .markSenseAsMastered(
+                                            firstSense.sense.id,
+                                          );
+                                      if (!mounted) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Đã đánh dấu "${phr.phrase}" là Thuần thục.',
+                                          ),
+                                        ),
+                                      );
+                                      _load();
+                                    },
+                                    icon: const Icon(Icons.done_all, size: 18),
+                                    label: const Text('Đã thuộc'),
+                                  ),
+                                if (isStarted)
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      final messenger =
+                                          ScaffoldMessenger.of(context);
+                                      await widget.phrasesRepo
+                                          .resetSenseProgress(
+                                            firstSense.sense.id,
+                                          );
+                                      if (!mounted) return;
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            'Đã đặt lại tiến độ học của "${phr.phrase}".',
+                                          ),
+                                        ),
+                                      );
+                                      _load();
+                                    },
+                                    icon: const Icon(Icons.restart_alt, size: 18),
+                                    label: const Text('Học lại'),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -252,13 +347,17 @@ class _PhraseDetailScreenState extends State<PhraseDetailScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0F172A),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.inverseSurface,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Text(
                                   s.sense.partOfSpeech!.toUpperCase(),
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onInverseSurface,
                                     fontSize: 10,
                                     fontWeight: FontWeight.bold,
                                   ),

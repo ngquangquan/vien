@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../../core/database/app_database.dart';
-import '../../review/domain/sm2_scheduler.dart';
+import '../../review/domain/fsrs_scheduler.dart';
 import '../domain/grammar_models.dart';
 
 class GrammarRepository {
@@ -90,7 +90,7 @@ class GrammarRepository {
     final map = await getProgressMap();
     final prev = map[lessonId];
 
-    final sm2 = Sm2Scheduler.calculateNextSchedule(
+    final fsrs = FsrsScheduler.calculateNextSchedule(
       quality: quality,
       currentRepetition: prev?.repetitionCount ?? 0,
       currentIntervalDays: prev?.intervalDays ?? 0.0,
@@ -99,16 +99,21 @@ class GrammarRepository {
       currentTotalCorrect: 0,
       currentTotalIncorrect: 0,
       nowMs: nowMs,
+      lastReviewedAtMs: prev?.lastPracticedAtMs,
+      currentStability: prev?.fsrsStability,
+      currentDifficulty: prev?.fsrsDifficulty,
     );
 
     final updated = GrammarLessonProgress(
       lessonId: lessonId,
-      status: sm2.status,
-      repetitionCount: sm2.repetitionCount,
-      intervalDays: sm2.intervalDays,
-      easeFactor: sm2.easeFactor,
-      lapses: sm2.lapses,
-      dueAtMs: sm2.dueAtMs,
+      status: fsrs.status,
+      repetitionCount: fsrs.repetitionCount,
+      intervalDays: fsrs.intervalDays,
+      easeFactor: fsrs.easeFactor,
+      fsrsStability: fsrs.stability,
+      fsrsDifficulty: fsrs.difficulty,
+      lapses: fsrs.lapses,
+      dueAtMs: fsrs.dueAtMs,
       lastPracticedAtMs: nowMs,
       lastAccuracy: accuracy,
       bestAccuracy: accuracy > (prev?.bestAccuracy ?? 0.0)

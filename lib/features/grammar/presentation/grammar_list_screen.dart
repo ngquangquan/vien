@@ -56,7 +56,7 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
       return (label: 'Chưa học', color: Colors.grey);
     }
     if (prog.isDueAt(nowMs)) {
-      return (label: 'Cần ôn (SM-2)', color: AppTheme.amberColor);
+      return (label: 'Cần ôn (FSRS)', color: AppTheme.amberColor);
     }
     if (prog.status == 'mastered') {
       return (label: 'Thành thạo', color: AppTheme.greenColor);
@@ -70,7 +70,6 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
       MaterialPageRoute(
         builder: (_) => GrammarDetailScreen(
           lesson: lesson,
-          progress: _progressMap[lesson.id],
           grammarRepo: widget.grammarRepo,
         ),
       ),
@@ -153,7 +152,7 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
                                         color: AppTheme.amberColor,
                                       ),
                                       title: Text(
-                                        '${_dueLessons.length} chủ điểm ngữ pháp đến hạn ôn (SM-2)',
+                                        '${_dueLessons.length} chủ điểm ngữ pháp đến hạn ôn (FSRS)',
                                         style: const TextStyle(
                                           fontWeight: FontWeight.bold,
                                         ),

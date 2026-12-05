@@ -35,7 +35,7 @@ class BackupService {
 
   BackupService(this.db, this.vocabRepo, this.phrasesRepo);
 
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 3;
 
   Future<String> exportToJsonString() async {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -221,6 +221,12 @@ class BackupService {
             'totalIncorrect': p.totalIncorrect,
             'isFavorite': p.isFavorite,
             'updatedAtMs': p.updatedAtMs,
+            'learningStep': p.learningStep,
+            'lastSpotCheckAtMs': p.lastSpotCheckAtMs,
+            'isLeech': p.isLeech,
+            'mnemonic': p.mnemonic,
+            'fsrsStability': p.fsrsStability,
+            'fsrsDifficulty': p.fsrsDifficulty,
           },
         )
         .toList();
@@ -242,6 +248,18 @@ class BackupService {
         )
         .toList();
 
+    final settingsList = await db.select(db.userSettings).get();
+    final userSettingsJson = settingsList
+        .where((s) => !s.key.startsWith('seed_'))
+        .map(
+          (s) => {
+            'key': s.key,
+            'valueJson': s.valueJson,
+            'updatedAtMs': s.updatedAtMs,
+          },
+        )
+        .toList();
+
     final exportMap = {
       'schemaVersion': currentSchemaVersion,
       'exportedAt': now,
@@ -251,6 +269,7 @@ class BackupService {
       'questions': questionsJson,
       'learningProgress': progressJson,
       'reviewEvents': reviewsJson,
+      'userSettings': userSettingsJson,
     };
 
     return const JsonEncoder.withIndent('  ').convert(exportMap);
@@ -604,6 +623,14 @@ class BackupService {
                 totalIncorrect: Value(pm['totalIncorrect'] as int? ?? 0),
                 isFavorite: Value(pm['isFavorite'] as int? ?? 0),
                 updatedAtMs: pm['updatedAtMs'] as int? ?? now,
+                learningStep: Value(pm['learningStep'] as int?),
+                lastSpotCheckAtMs: Value(pm['lastSpotCheckAtMs'] as int?),
+                isLeech: Value(pm['isLeech'] as int? ?? 0),
+                mnemonic: Value(pm['mnemonic'] as String?),
+                fsrsStability: Value((pm['fsrsStability'] as num?)?.toDouble()),
+                fsrsDifficulty: Value(
+                  (pm['fsrsDifficulty'] as num?)?.toDouble(),
+                ),
               ),
             );
       }
@@ -625,6 +652,31 @@ class BackupService {
                 elapsedMs: Value(rm['elapsedMs'] as int?),
                 studyMode: rm['studyMode'] as String,
                 answeredAtMs: rm['answeredAtMs'] as int,
+              ),
+            );
+      }
+
+      // 7. User settings (preferences, grammar & reading progress; skip seed_* keys)
+      final settings = (data['userSettings'] as List<dynamic>?) ?? [];
+      if (replaceMode && settings.isNotEmpty) {
+        await (db.delete(
+          db.userSettings,
+        )..where((s) => s.key.like('seed_%').not())).go();
+      }
+      for (final s in settings) {
+        final sm = s as Map<String, dynamic>;
+        final key = sm['key'] as String?;
+        final valueJson = sm['valueJson'] as String?;
+        if (key == null || valueJson == null || key.startsWith('seed_')) {
+          continue;
+        }
+        await db
+            .into(db.userSettings)
+            .insertOnConflictUpdate(
+              UserSettingsCompanion.insert(
+                key: key,
+                valueJson: valueJson,
+                updatedAtMs: sm['updatedAtMs'] as int? ?? now,
               ),
             );
       }

@@ -12,20 +12,6 @@ class SenseDetail {
     this.tags = const [],
     this.progress,
   });
-
-  SenseDetail copyWith({
-    Sense? sense,
-    List<Example>? examples,
-    List<Tag>? tags,
-    LearningProgressData? progress,
-  }) {
-    return SenseDetail(
-      sense: sense ?? this.sense,
-      examples: examples ?? this.examples,
-      tags: tags ?? this.tags,
-      progress: progress ?? this.progress,
-    );
-  }
 }
 
 class HeadwordDetail {
@@ -42,6 +28,8 @@ class HeadwordDetail {
   });
 }
 
+enum LearningStatusFilter { all, unstarted, learning, leech, mastered }
+
 class VocabularyFilter {
   final String? query;
   final List<String> cefrLevels;
@@ -49,6 +37,7 @@ class VocabularyFilter {
   final List<String> tagIds;
   final bool? isFavorite;
   final bool onlyArchived;
+  final LearningStatusFilter statusFilter;
 
   const VocabularyFilter({
     this.query,
@@ -57,6 +46,7 @@ class VocabularyFilter {
     this.tagIds = const [],
     this.isFavorite,
     this.onlyArchived = false,
+    this.statusFilter = LearningStatusFilter.all,
   });
 
   bool get hasActiveFilter =>
@@ -65,5 +55,6 @@ class VocabularyFilter {
       partsOfSpeech.isNotEmpty ||
       tagIds.isNotEmpty ||
       isFavorite != null ||
-      onlyArchived;
+      onlyArchived ||
+      statusFilter != LearningStatusFilter.all;
 }

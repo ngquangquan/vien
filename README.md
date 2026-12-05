@@ -1,6 +1,6 @@
 # VIEN — English Learning App
 
-> **Ứng dụng học từ vựng tiếng Anh offline** với từ điển CEFR, hệ thống ôn tập thích nghi SM-2, quiz nhiều lựa chọn, và quản lý cụm từ / thành ngữ.
+> **Ứng dụng học tiếng Anh offline** với từ điển CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, thông báo gợi nhớ chủ động có nút thao tác nhanh, luyện ngữ pháp, luyện nói / shadowing và quản lý cụm từ / thành ngữ.
 
 ---
 
@@ -8,12 +8,35 @@
 
 | Tính năng | Mô tả |
 |-----------|-------|
-| 📖 Từ điển CEFR | Headwords với nhiều nghĩa (senses), phát âm IPA, biến thể hình thái |
-| 🔄 Ôn tập SM-2 | Lịch ôn thích nghi theo thuật toán SuperMemo 2 |
-| 🧠 Quiz | Câu hỏi trắc nghiệm nhiều dạng: meaning\_choice, cloze, definition |
-| 🏷️ Tags | Phân loại từ theo chủ đề, cấp độ, văn phong |
-| 💾 Backup / Restore | Xuất JSON offline, merge hoặc replace |
-| 🌙 Dark mode | Hỗ trợ Material 3 light/dark theo system |
+| 📖 Từ điển CEFR | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, lọc trạng thái học (*Chưa học / Đang học / Từ khó / Đã thuộc*) & đưa thẳng vào nhóm học |
+| 📚 Đọc hiểu (A1–C1) | 20 bài đọc phân cấp theo chủ đề, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS, dịch song ngữ & câu hỏi hiểu bài |
+| 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** (tự trộn từ đơn, phrasal verbs, collocations & idioms) qua các bậc khó dần + chế độ **Ôn nhanh (~8 thẻ)** + tự chấm điểm |
+| 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) từng từ & từng bài ngữ pháp, tự chống dồn bài ôn |
+| 🔍 Kiểm tra chéo & Từ khó | Chèn ~10% kiểm tra ngẫu nhiên từ đã thuộc; tự gắn cờ **Từ khó (Leech)** sau ≥ 4 lần quên kèm ghi chú **Mẹo nhớ (Mnemonic)** |
+| 🔔 Thông báo gợi nhớ chủ động | Ưu tiên 4 tầng, tùy bật/tắt gợi nhớ chủ động, **gõ trả lời trực tiếp trên thông báo Android**, nút **Nhớ rồi ✓ / Quên • Ôn lại** và tùy chọn tạm nghỉ khi đạt mục tiêu ngày |
+| 📊 Dự báo & Thống kê | Biểu đồ dự báo số từ cần ôn trong **7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** trên màn hình chính |
+| 🗣️ Luyện nói & Shadowing | Nghe mẫu, nhận diện giọng nói đánh giá phát âm từng từ, tích hợp tập nói ngay trên thẻ ôn tập |
+| 📝 Ngữ pháp (A1–C1) | **40 bài học** & **320 bài tập** (điền từ, sắp xếp câu, tìm lỗi sai) theo lịch ôn FSRS |
+| 💬 Cụm từ, Phrasal Verbs & Quiz | **529 idioms**, **239 phrasal verbs**, **150 collocations** (A2–C1) cùng ngân hàng quiz trắc nghiệm CEFR |
+| 💾 Backup / Restore | Xuất nhập JSON offline (tương thích ngược schema v1/v2/v3), chế độ merge hoặc replace |
+| 🌙 Dark mode | Material 3 tự động theo giao diện hệ thống, hỗ trợ cả mobile và màn hình rộng |
+
+---
+
+## Phương pháp ghi nhớ từ vựng (3 giai đoạn)
+
+1. **Giai đoạn 1 — Nhóm học tập trung (Rolling Working Set):**
+   - Mỗi lần chỉ tập trung tối đa **6 từ** (thuộc xong 1 từ mới kéo từ tiếp theo vào).
+   - Mỗi từ đi qua 4 bậc khó dần: **Bậc 0** (Làm quen + tự đọc phát âm) → **Bậc 1** (Trắc nghiệm Anh → Việt) → **Bậc 2** (Trắc nghiệm Việt → Anh) → **Bậc 3** (Gõ từ theo nghĩa hoặc điền vào câu ví dụ, hỗ trợ dạng chia từ `inflections`, gợi ý chữ cái và dung sai 1 lỗi chính tả Damerau–Levenshtein).
+   - Trả lời sai sẽ lùi bậc và quay lại sớm ngay trong phiên; bấm *"Tôi đã biết từ này"* sẽ kiểm tra nhanh 1 câu gõ từ trước khi chuyển sang *Thuần thục*.
+2. **Giai đoạn 2 — Lặp lại ngắt quãng FSRS & Tự chấm điểm:**
+   - App tự chấm điểm dựa trên đúng/sai, tốc độ trả lời và việc có dùng gợi ý hay không (không cần người dùng tự đánh giá chủ quan).
+   - Quên khi ôn sẽ lập tức đưa từ về nhóm học tập trung từ **bậc 2** ngay trong phiên.
+   - Khi lượng từ đến hạn tồn đọng cao, app tự giảm hạn mức từ mới để tránh dồn bài.
+3. **Giai đoạn 3 — Kiểm tra chéo, Từ khó & Thông báo chủ động:**
+   - Mỗi phiên học chèn thêm 1–2 thẻ **kiểm tra chéo ngẫu nhiên** các từ đã *Thuần thục* chưa đến hạn (ưu tiên từ lâu chưa gặp hoặc từng hay quên).
+   - Từ sai ≥ 4 lần được gắn cờ **Từ khó (Leech)**, hiện thêm ngữ cảnh, có lối tắt ôn riêng và cho phép viết **Mẹo nhớ (Mnemonic)**.
+   - **Thông báo nhắc học** (kênh xuất hiện thường xuyên nhất trong ngày) đồng bộ trực tiếp với tiến độ học: lần đầu giới thiệu nghĩa + ví dụ + mẹo nhớ; các lần lặp sau chuyển sang câu hỏi gợi nhớ / điền từ trong câu; hỗ trợ bấm **Nhớ rồi ✓** hoặc **Quên • Ôn lại** ngay trên thanh thông báo (cả khi app đóng), và tự cập nhật lại lịch nhắc sau mỗi phiên học.
 
 ---
 
@@ -21,22 +44,31 @@
 
 ```
 lib/
-├── app/                    # App widget, routing, theme
+├── app/                         # App widget, routing, notification payload handling, theme
 ├── core/
-│   ├── database/           # Drift schema + SeedService
-│   ├── backup/             # BackupService (export / restore)
-│   └── notifications/      # NotificationService
+│   ├── database/                # Drift SQLite schema (v3) + SeedService
+│   ├── backup/                  # BackupService (export / restore v1-v3)
+│   ├── notifications/           # NotificationService (active recall, 4-tier priority, actions) + CronParser
+│   ├── speaking/                # SpeakingService (Android speech recognition / recording)
+│   └── tts/                     # TtsService (US/UK pronunciation)
 └── features/
-    ├── vocabulary/         # Headwords, senses
-    ├── phrases/            # Phrases, phrase senses
-    ├── review/             # SM-2 review session
-    ├── quiz/               # Multiple-choice quiz
-    ├── tags/               # Tag management
-    └── settings/           # User preferences
+    ├── home/                    # Dashboard, 7-day FSRS forecast, retention rate, leech shortcut
+    ├── vocabulary/              # Headwords, senses, inflections, status filters, add-to-study
+    ├── phrases/                 # Idioms, phrasal verbs, collocations
+    ├── reading/                 # Graded reading passages (A1-C1), tap-to-lookup, highlights & quiz
+    ├── review/
+    │   ├── data/                # ReviewRepository (session planner, FSRS persistence, analytics)
+    │   ├── domain/              # LearningSessionEngine, AutoGrader, FsrsScheduler, ClozeHelper
+    │   └── presentation/        # ReviewScreen (working set, choices, cloze, dictation, mnemonic, speaking)
+    ├── grammar/                 # Grammar lessons & sentence ordering practice
+    ├── speaking/                # Shadowing & dialogue practice + SpeechEvaluator
+    ├── quiz/                    # Multiple-choice quiz
+    ├── tags/                    # Tag management
+    └── settings/                # User preferences, reminder settings, backup UI
 ```
 
 - **Pattern:** MVVM + Repository (Drift reactive streams `.watch()`)
-- **Database:** SQLite via Drift, `PRAGMA foreign_keys = ON`, cascade triggers
+- **Database:** SQLite via Drift (schema v3), `PRAGMA foreign_keys = ON`, cascade triggers
 - **State:** `StreamBuilder` + `setState` (không dùng Provider/Bloc)
 
 ---
@@ -46,6 +78,11 @@ lib/
 ```bash
 flutter pub get
 flutter run
+```
+
+### Sinh lại code Drift (sau khi sửa bảng DB)
+```bash
+dart run build_runner build
 ```
 
 ### Build APK Android
@@ -71,15 +108,21 @@ assets/seed/
 ├── tags/
 │   └── tags.json              ← Tất cả tags
 ├── headwords/
-│   ├── a1.json                ← Từ vựng A1
-│   ├── a2.json                ← Từ vựng A2
-│   ├── b1.json                ← Từ vựng B1
-│   ├── b2.json                ← Từ vựng B2
-│   ├── c1.json                ← Từ vựng C1
-│   └── c2.json                ← Từ vựng C2
+│   ├── oxford_a1.json         ← Từ vựng Oxford A1
+│   ├── oxford_a2.json         ← Từ vựng Oxford A2
+│   ├── oxford_b1.json         ← Từ vựng Oxford B1
+│   ├── oxford_b2.json         ← Từ vựng Oxford B2
+│   └── oxford_c1.json         ← Từ vựng Oxford C1
 ├── phrases/
-│   ├── idioms.json            ← Thành ngữ
-│   └── collocations.json      ← Cụm từ cố định
+│   ├── idioms.json            ← 529 thành ngữ
+│   ├── phrasal_verbs.json     ← 239 cụm động từ (A2–C1)
+│   └── collocations.json      ← 150 cụm từ cố định (A2–C1)
+├── grammar/
+│   └── lessons.json           ← 40 bài học ngữ pháp A1–C1 (load trực tiếp qua rootBundle)
+├── reading/
+│   └── passages.json          ← 20 bài đọc hiểu A1–C1 (load trực tiếp qua rootBundle)
+├── speaking/
+│   └── dialogues.json         ← Hội thoại luyện nói (load trực tiếp qua rootBundle)
 └── questions/
     └── general.json           ← Câu hỏi quiz
 ```
@@ -91,11 +134,11 @@ assets/seed/
 Mỗi headword có cấu trúc:
 
 ```jsonc
-// assets/seed/headwords/b1.json
+// assets/seed/headwords/oxford_b1.json
 {
   "headwords": [
     {
-      "id": "hw-<word>",               // ← unique, dạng hw-<word>
+      "id": "hw-achieve",               // ← unique, dạng hw-<word>
       "spelling": "achieve",
       "normalizedSpelling": "achieve",
       "homographNo": 1,
@@ -108,9 +151,9 @@ Mỗi headword có cấu trúc:
         { "id": "pron-achieve-uk", "accent": "uk", "ipa": "/əˈtʃiːv/" }
       ],
       "inflections": [
-        { "id": "inf-achieve-1", "form": "achieves",  "formType": "third_person_singular" },
-        { "id": "inf-achieve-2", "form": "achieved",  "formType": "past" },
-        { "id": "inf-achieve-3", "form": "achieving", "formType": "ing" }
+        { "id": "inf-achieve-1", "form": "third_person_singular", "value": "achieves" },
+        { "id": "inf-achieve-2", "form": "past", "value": "achieved" },
+        { "id": "inf-achieve-3", "form": "ing", "value": "achieving" }
       ],
       "senses": [
         {
@@ -149,7 +192,7 @@ Mỗi headword có cấu trúc:
 {
   "manifest_version": 1,
   "files": [
-    { "path": "headwords/b1.json", "version": 2 }  // ← 1 → 2
+    { "path": "headwords/oxford_b1.json", "version": 10 }  // ← 9 → 10
     // ...
   ]
 }
@@ -190,19 +233,21 @@ Khi app khởi động lần tiếp theo, chỉ file `b1.json` được re-seed 
 ## Test
 
 ```bash
+flutter analyze
 flutter test
 ```
 
-Tests bao gồm:
-- **Phase 1** — Database schema & idempotent seeding
-- **Phase 2** — Repositories, SM-2 scheduling, quiz, settings
-- **Phase 6** — Backup export / restore
+Bộ test bao gồm:
+- **Database & Migrations** — Schema v1 → v2 → v3, foreign keys, idempotent seeding
+- **Learning Engine & FSRS** — Working set cuốn chiếu, AutoGrader, FSRS stability/difficulty/retrievability, Cloze + inflections, Damerau–Levenshtein typo tolerance, mnemonic, 7-day forecast & retention analytics
+- **Notifications** — Cron parser, chọn từ 4 tầng ưu tiên, active-recall formatting, xử lý nút **Nhớ rồi / Quên** trực tiếp trên DB
+- **Repositories, Grammar, Speaking & Backup** — Round-trip backup/restore v1–v3, speech evaluation, widget flow tests
 
 ---
 
-## Database Schema
+## Database Schema (v3)
 
-Xem [`lib/core/database/app_database.dart`](lib/core/database/app_database.dart) để biết đầy đủ schema.
+Xem [`lib/core/database/app_database.dart`](lib/core/database/app_database.dart) để biết đầy đủ schema và migration.
 
 Các bảng chính:
 
@@ -210,15 +255,14 @@ Các bảng chính:
 |------|-------|
 | `headwords` | Từ đầu mục với CEFR level |
 | `senses` | Nghĩa của từ (1 từ có nhiều nghĩa) |
-| `phrases` | Cụm từ, thành ngữ |
-| `phrase_senses` | Nghĩa của cụm từ |
-| `study_items` | Parent table cho senses + phrase\_senses |
-| `learning_progress` | Tiến độ SM-2 mỗi study item |
-| `review_events` | Lịch sử mỗi lần ôn |
-| `questions` | Câu hỏi quiz |
-| `question_options` | Lựa chọn cho câu hỏi |
-| `tags` / `item_tags` | Tags và quan hệ nhiều-nhiều |
-| `user_settings` | Cài đặt người dùng + seed version tracking |
+| `inflections` | Các dạng chia từ / bất quy tắc (dùng cho từ điển & bài điền từ Cloze) |
+| `phrases` / `phrase_senses` | Cụm từ, thành ngữ và nghĩa tương ứng |
+| `study_items` | Parent table cho `senses` + `phrase_senses` |
+| `learning_progress` | Tiến độ học mỗi study item: trạng thái, FSRS (`fsrs_stability`, `fsrs_difficulty`), bậc nhóm học (`learning_step`), kiểm tra chéo (`last_spot_check_at_ms`), cờ từ khó (`is_leech`), mẹo nhớ (`mnemonic`) |
+| `review_events` | Lịch sử mỗi lần ôn (dùng cho streak, mục tiêu ngày và tỷ lệ nhớ 30 ngày) |
+| `questions` / `question_options` | Ngân hàng câu hỏi quiz |
+| `tags` / `item_tags` | Tags chủ đề và quan hệ nhiều-nhiều |
+| `user_settings` | Cài đặt người dùng, lịch sử thông báo và seed version tracking |
 
 ---
 

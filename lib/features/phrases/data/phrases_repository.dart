@@ -85,6 +85,25 @@ class PhrasesRepository {
         predicates.add(tbl.id.isInQuery(phrasesWithFav));
       }
 
+      if (filter.statusFilter != LearningStatusFilter.all) {
+        final lp = db.learningProgress;
+        final Expression<bool> lpCond = switch (filter.statusFilter) {
+          LearningStatusFilter.unstarted => lp.status.equals('new'),
+          LearningStatusFilter.learning =>
+            lp.status.isIn(const ['learning', 'review']),
+          LearningStatusFilter.leech => lp.isLeech.equals(1),
+          LearningStatusFilter.mastered => lp.status.equals('mastered'),
+          LearningStatusFilter.all => const Constant(true),
+        };
+        final matchingSenseIds = db.selectOnly(lp)
+          ..addColumns([lp.studyItemId])
+          ..where(lpCond);
+        final matchingPhraseIds = db.selectOnly(db.phraseSenses)
+          ..addColumns([db.phraseSenses.phraseId])
+          ..where(db.phraseSenses.id.isInQuery(matchingSenseIds));
+        predicates.add(tbl.id.isInQuery(matchingPhraseIds));
+      }
+
       return Expression.and(predicates);
     });
 
@@ -227,5 +246,100 @@ class PhrasesRepository {
 
   Future<int> deletePhrase(String id) async {
     return (db.delete(db.phrases)..where((p) => p.id.equals(id))).go();
+  }
+
+  Future<void> addSenseToWorkingSet(String studyItemId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final progress = await (db.select(
+      db.learningProgress,
+    )..where((p) => p.studyItemId.equals(studyItemId))).getSingleOrNull();
+
+    if (progress == null) {
+      await db
+          .into(db.learningProgress)
+          .insert(
+            LearningProgressCompanion.insert(
+              studyItemId: studyItemId,
+              status: 'learning',
+              learningStep: const Value(0),
+              updatedAtMs: now,
+            ),
+          );
+    } else {
+      await (db.update(
+        db.learningProgress,
+      )..where((p) => p.studyItemId.equals(studyItemId))).write(
+        LearningProgressCompanion(
+          status: Value(progress.status == 'new' ? 'learning' : progress.status),
+          learningStep: Value(progress.learningStep ?? 0),
+          updatedAtMs: Value(now),
+        ),
+      );
+    }
+  }
+
+  Future<void> markSenseAsMastered(String studyItemId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    const masteredDays = 180.0;
+    final dueAt = now + (masteredDays * 86400 * 1000).round();
+    final current = await (db.select(
+      db.learningProgress,
+    )..where((p) => p.studyItemId.equals(studyItemId))).getSingleOrNull();
+
+    await db
+        .into(db.learningProgress)
+        .insertOnConflictUpdate(
+          LearningProgressCompanion.insert(
+            studyItemId: studyItemId,
+            status: 'mastered',
+            repetitionCount: const Value(5),
+            intervalDays: const Value(masteredDays),
+            easeFactor: const Value(2.5),
+            lapses: Value(current?.lapses ?? 0),
+            dueAtMs: Value(dueAt),
+            lastReviewedAtMs: Value(now),
+            totalCorrect: Value((current?.totalCorrect ?? 0) + 1),
+            totalIncorrect: Value(current?.totalIncorrect ?? 0),
+            isFavorite: Value(current?.isFavorite ?? 0),
+            updatedAtMs: now,
+            learningStep: const Value(null),
+            isLeech: const Value(0),
+            mnemonic: Value(current?.mnemonic),
+            fsrsStability: const Value(masteredDays),
+            fsrsDifficulty: const Value(3.0),
+          ),
+        );
+  }
+
+  Future<void> resetSenseProgress(String studyItemId) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final current = await (db.select(
+      db.learningProgress,
+    )..where((p) => p.studyItemId.equals(studyItemId))).getSingleOrNull();
+
+    await db
+        .into(db.learningProgress)
+        .insertOnConflictUpdate(
+          LearningProgressCompanion.insert(
+            studyItemId: studyItemId,
+            status: 'new',
+            repetitionCount: const Value(0),
+            intervalDays: const Value(0.0),
+            easeFactor: const Value(2.5),
+            lapses: const Value(0),
+            dueAtMs: const Value(null),
+            lastReviewedAtMs: const Value(null),
+            totalCorrect: const Value(0),
+            totalIncorrect: const Value(0),
+            isFavorite: Value(current?.isFavorite ?? 0),
+            updatedAtMs: now,
+            learningStep: const Value(null),
+            lastSpotCheckAtMs: const Value(null),
+            isLeech: const Value(0),
+            mnemonic: Value(current?.mnemonic),
+            fsrsStability: const Value(null),
+            fsrsDifficulty: const Value(null),
+          ),
+        );
   }
 }

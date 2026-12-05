@@ -46,5 +46,5 @@ flutter:
     - assets/seed/phrases/
     - assets/seed/questions/
     - assets/seed/grammar/
+    - assets/seed/reading/
     - assets/seed/speaking/
-    - assets/icon/

@@ -196,5 +196,60 @@ void main() {
         expect(runExamples, isEmpty);
       },
     );
+
+    test(
+      'Schema migration v1 -> v2 adds working-set, spot-check, and leech columns',
+      () async {
+        await db.close();
+        final migratedDb = AppDatabase(
+          NativeDatabase.memory(
+            setup: (rawDb) {
+              rawDb.execute('''
+                CREATE TABLE study_items (
+                  id TEXT NOT NULL PRIMARY KEY,
+                  item_type TEXT NOT NULL,
+                  created_at_ms INTEGER NOT NULL
+                );
+              ''');
+              rawDb.execute('''
+                CREATE TABLE learning_progress (
+                  study_item_id TEXT NOT NULL PRIMARY KEY REFERENCES study_items(id) ON DELETE CASCADE,
+                  status TEXT NOT NULL CHECK (status IN ('new', 'learning', 'review', 'mastered')),
+                  repetition_count INTEGER NOT NULL DEFAULT 0,
+                  interval_days REAL NOT NULL DEFAULT 0.0,
+                  ease_factor REAL NOT NULL DEFAULT 2.5,
+                  lapses INTEGER NOT NULL DEFAULT 0,
+                  due_at_ms INTEGER,
+                  last_reviewed_at_ms INTEGER,
+                  total_correct INTEGER NOT NULL DEFAULT 0,
+                  total_incorrect INTEGER NOT NULL DEFAULT 0,
+                  is_favorite INTEGER NOT NULL DEFAULT 0,
+                  updated_at_ms INTEGER NOT NULL
+                );
+              ''');
+              rawDb.execute(
+                "INSERT INTO study_items (id, item_type, created_at_ms) VALUES ('s-1', 'sense', 1000);",
+              );
+              rawDb.execute(
+                "INSERT INTO learning_progress (study_item_id, status, updated_at_ms) VALUES ('s-1', 'review', 1000);",
+              );
+              rawDb.execute('PRAGMA user_version = 1;');
+            },
+          ),
+        );
+        addTearDown(() => migratedDb.close());
+
+        final row = await (migratedDb.select(
+          migratedDb.learningProgress,
+        )..where((p) => p.studyItemId.equals('s-1'))).getSingle();
+        expect(row.status, 'review');
+        expect(row.learningStep, isNull);
+        expect(row.lastSpotCheckAtMs, isNull);
+        expect(row.isLeech, 0);
+        expect(row.mnemonic, isNull);
+        expect(row.fsrsStability, isNull);
+        expect(row.fsrsDifficulty, isNull);
+      },
+    );
   });
 }

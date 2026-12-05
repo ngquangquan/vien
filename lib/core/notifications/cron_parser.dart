@@ -270,8 +270,9 @@ class CronParser {
     final sortedHours = parser.hours.toList()..sort();
 
     // Check if it's every N minutes
-    if (expression.startsWith('*/') || expression.split(' ')[0].startsWith('*/')) {
-      final minPart = expression.split(' ')[0];
+    final trimmedExpr = expression.trim();
+    final minPart = trimmedExpr.split(RegExp(r'\s+')).first;
+    if (minPart.startsWith('*/')) {
       final step = minPart.substring(2);
       if (sortedHours.length == 24) {
         timeText = 'Mỗi $step phút';
@@ -355,18 +356,33 @@ class CronParser {
     required TimeOfDay endTime,
     List<int>? weekdays,
   }) {
-    final fitsOneStep = intervalMinutes < 60
-        ? 60 % intervalMinutes == 0
-        : intervalMinutes % 60 == 0;
+    final startTotal = startTime.hour * 60 + startTime.minute;
+    final endTotal = endTime.hour * 60 + endTime.minute;
+    final isReversed = endTotal < startTotal;
+    final hasNonZeroSubHourBounds =
+        intervalMinutes < 60 &&
+        (startTime.minute != 0 || endTime.minute != 0);
+    final fitsOneStep =
+        !isReversed &&
+        !hasNonZeroSubHourBounds &&
+        (intervalMinutes < 60
+            ? 60 % intervalMinutes == 0
+            : intervalMinutes % 60 == 0);
     if (!fitsOneStep) {
-      // e.g. 45 or 90 minutes: no single cron step means that, so list the
-      // actual times (start, start+interval, ... up to end).
-      final start = startTime.hour * 60 + startTime.minute;
-      final end = endTime.hour * 60 + endTime.minute;
-      return buildFixedTimesCron([
-        for (var m = start; m == start || m <= end; m += intervalMinutes)
-          TimeOfDay(hour: m ~/ 60, minute: m % 60),
-      ], weekdays: weekdays);
+      // e.g. 45 or 90 minutes, overnight window, or sub-hour with non-zero
+      // start/end minutes: enumerate exact times inside the window.
+      final effectiveEnd = isReversed ? endTotal + 1440 : endTotal;
+      final times = <TimeOfDay>[];
+      for (
+        var m = startTotal;
+        m == startTotal || m <= effectiveEnd;
+        m += intervalMinutes
+      ) {
+        final wrapped = m % 1440;
+        times.add(TimeOfDay(hour: wrapped ~/ 60, minute: wrapped % 60));
+        if (times.length >= 96) break;
+      }
+      return buildFixedTimesCron(times, weekdays: weekdays);
     }
 
     final dowPart = _buildWeekdaysPart(weekdays);

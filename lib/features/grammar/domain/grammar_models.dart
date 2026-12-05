@@ -176,6 +176,8 @@ class GrammarLessonProgress {
   final int repetitionCount;
   final double intervalDays;
   final double easeFactor;
+  final double? fsrsStability;
+  final double? fsrsDifficulty;
   final int lapses;
   final int? dueAtMs;
   final int? lastPracticedAtMs;
@@ -188,6 +190,8 @@ class GrammarLessonProgress {
     required this.repetitionCount,
     required this.intervalDays,
     required this.easeFactor,
+    this.fsrsStability,
+    this.fsrsDifficulty,
     required this.lapses,
     this.dueAtMs,
     this.lastPracticedAtMs,
@@ -203,6 +207,8 @@ class GrammarLessonProgress {
     'repetitionCount': repetitionCount,
     'intervalDays': intervalDays,
     'easeFactor': easeFactor,
+    'fsrsStability': fsrsStability,
+    'fsrsDifficulty': fsrsDifficulty,
     'lapses': lapses,
     'dueAtMs': dueAtMs,
     'lastPracticedAtMs': lastPracticedAtMs,
@@ -217,6 +223,8 @@ class GrammarLessonProgress {
       repetitionCount: json['repetitionCount'] as int? ?? 0,
       intervalDays: (json['intervalDays'] as num?)?.toDouble() ?? 0.0,
       easeFactor: (json['easeFactor'] as num?)?.toDouble() ?? 2.5,
+      fsrsStability: (json['fsrsStability'] as num?)?.toDouble(),
+      fsrsDifficulty: (json['fsrsDifficulty'] as num?)?.toDouble(),
       lapses: json['lapses'] as int? ?? 0,
       dueAtMs: json['dueAtMs'] as int?,
       lastPracticedAtMs: json['lastPracticedAtMs'] as int?,

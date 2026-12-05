@@ -28,6 +28,7 @@ class _QuizScreenState extends State<QuizScreen> {
   int _score = 0;
   bool _isFinished = false;
   String? _selectedCefr;
+  int _sessionRequestId = 0;
   final stopwatch = Stopwatch();
 
   @override
@@ -39,6 +40,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Future<void> _initAndStart() async {
     if (widget.settingsRepo != null) {
       final prefs = await widget.settingsRepo!.getPreferences();
+      if (!mounted) return;
       if (prefs.preferredCefr.length == 1 &&
           _cefrLevels.contains(prefs.preferredCefr.first)) {
         _selectedCefr = prefs.preferredCefr.first;
@@ -48,6 +50,8 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _startSession() async {
+    if (!mounted) return;
+    final requestId = ++_sessionRequestId;
     setState(() {
       _isLoading = true;
       _isFinished = false;
@@ -61,7 +65,7 @@ class _QuizScreenState extends State<QuizScreen> {
       cefrLevel: _selectedCefr,
       limit: 10,
     );
-    if (!mounted) return;
+    if (!mounted || requestId != _sessionRequestId) return;
     setState(() {
       _questions = list;
       _isLoading = false;
@@ -109,17 +113,25 @@ class _QuizScreenState extends State<QuizScreen> {
     setState(() => _selectedOptionId = optionId);
 
     final currentQ = _questions[_currentIndex];
-    final result = await widget.quizRepo.submitQuizAnswer(
-      questionId: currentQ.question.id,
-      selectedOptionId: optionId,
-      elapsedMs: elapsed,
-    );
-    if (!mounted) return;
+    try {
+      final result = await widget.quizRepo.submitQuizAnswer(
+        questionId: currentQ.question.id,
+        selectedOptionId: optionId,
+        elapsedMs: elapsed,
+      );
+      if (!mounted) return;
 
-    setState(() {
-      _lastResult = result;
-      if (result.isCorrect) _score++;
-    });
+      setState(() {
+        _lastResult = result;
+        if (result.isCorrect) _score++;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _selectedOptionId = null);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không thể gửi đáp án: $e')));
+    }
   }
 
   void _nextQuestion() {
@@ -420,7 +432,7 @@ class _QuizScreenState extends State<QuizScreen> {
                           fontWeight: FontWeight.bold,
                           color: _lastResult!.isCorrect
                               ? AppTheme.greenColor
-                              : Colors.brown,
+                              : AppTheme.amberColor,
                         ),
                       ),
                     ],

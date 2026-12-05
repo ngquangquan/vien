@@ -1,80 +1,38 @@
-import 'dart:math';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/notifications/notification_service.dart';
+import '../../../core/speaking/speaking_service.dart';
 import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../settings/data/settings_repository.dart';
+import '../../speaking/domain/speech_evaluator.dart';
 import '../data/review_repository.dart';
 import '../domain/cloze_helper.dart';
+import '../domain/learning_session_engine.dart';
 
-enum ReviewSessionMode { smartMix, dueReview, learnNew }
-
-enum ReviewExerciseFilter { mixed, flashcard, cloze, dictation }
-
-enum ReviewCardKind { flashcardEnToVi, flashcardViToEn, cloze, dictation }
-
-/// Assigns an exercise kind to each card in [items]. When [filter] is
-/// [ReviewExerciseFilter.mixed], eligible kinds are picked randomly per card
-/// while avoiding 3 identical kinds in a row when multiple options exist.
-List<ReviewCardKind> assignRandomExerciseKinds(
-  List<ReviewItemCandidate> items, {
-  ReviewExerciseFilter filter = ReviewExerciseFilter.mixed,
-  Random? random,
-}) {
-  final rng = random ?? Random();
-  final result = <ReviewCardKind>[];
-
-  for (var i = 0; i < items.length; i++) {
-    final item = items[i];
-    final hasMaskableExample =
-        item.exampleTexts.isNotEmpty &&
-        maskTargetWordInSentence(item.exampleTexts.first, item.title) != null;
-
-    ReviewCardKind chosen;
-    switch (filter) {
-      case ReviewExerciseFilter.flashcard:
-        chosen = i.isEven
-            ? ReviewCardKind.flashcardEnToVi
-            : ReviewCardKind.flashcardViToEn;
-      case ReviewExerciseFilter.cloze:
-        chosen = hasMaskableExample
-            ? ReviewCardKind.cloze
-            : ReviewCardKind.flashcardViToEn;
-      case ReviewExerciseFilter.dictation:
-        chosen = ReviewCardKind.dictation;
-      case ReviewExerciseFilter.mixed:
-        final eligible = <ReviewCardKind>[
-          ReviewCardKind.flashcardEnToVi,
-          ReviewCardKind.flashcardViToEn,
-          ReviewCardKind.dictation,
-          if (hasMaskableExample) ReviewCardKind.cloze,
-        ];
-        if (result.length >= 2 &&
-            result[result.length - 1] == result[result.length - 2] &&
-            eligible.length > 1) {
-          eligible.remove(result.last);
-        }
-        chosen = eligible[rng.nextInt(eligible.length)];
-    }
-    result.add(chosen);
-  }
-  return result;
-}
+export '../data/review_repository.dart' show ReviewSessionMode;
 
 class ReviewScreen extends StatefulWidget {
   final ReviewRepository reviewRepo;
   final SettingsRepository settingsRepo;
   final ReviewSessionMode initialMode;
+  final SpeakingService? speakingService;
+  final NotificationService? notifService;
+  final String? focusStudyItemId;
 
   const ReviewScreen({
     super.key,
     required this.reviewRepo,
     required this.settingsRepo,
     this.initialMode = ReviewSessionMode.smartMix,
+    this.speakingService,
+    this.notifService,
+    this.focusStudyItemId,
   });
 
   @override
@@ -82,141 +40,470 @@ class ReviewScreen extends StatefulWidget {
 }
 
 class _ReviewScreenState extends State<ReviewScreen> {
-  List<ReviewItemCandidate> _items = [];
-  List<ReviewCardKind> _cardKinds = [];
+  LearningSessionEngine? _engine;
+  StudyCard? _currentCard;
   bool _isLoading = true;
-  int _currentIndex = 0;
-  bool _isAnswerRevealed = false;
-  int _sessionReviewedCount = 0;
+  bool _isSubmitting = false;
+  bool _autoSpeak = true;
+  bool _hasPersistedChanges = false;
+  bool _didUseInitialFocus = false;
 
   late ReviewSessionMode _sessionMode;
-  ReviewExerciseFilter _exerciseFilter = ReviewExerciseFilter.mixed;
 
   final TextEditingController _answerController = TextEditingController();
-  bool? _typedCorrect;
+  final FocusNode _answerFocusNode = FocusNode();
+  final Stopwatch _cardStopwatch = Stopwatch();
+  final Map<String, String?> _mnemonicCache = {};
+
+  int? _selectedOptionIndex;
+  TypedAnswerVerdict? _typedVerdict;
+  String? _lastClozeExpectedForm;
+  StudyAnswerOutcome? _lastOutcome;
+  int _hintLetters = 0;
+  bool _usedHint = false;
+
+  // Optional speaking pronunciation practice
+  bool _canRecognizeSpeech = false;
+  bool _isListeningSpeech = false;
+  String _spokenTranscript = '';
+  SpeechEvaluation? _speechEval;
 
   @override
   void initState() {
     super.initState();
     _sessionMode = widget.initialMode;
-    _loadItems();
+    _initSpeaking();
+    _loadSession();
+  }
+
+  Future<void> _initSpeaking() async {
+    final service = widget.speakingService;
+    if (service == null) return;
+    final caps = await service.getCapabilities();
+    if (!mounted) return;
+    if (caps.canRecognize) {
+      service.onSpeechPartial = (partial) {
+        if (!mounted || !_isListeningSpeech) return;
+        setState(() => _spokenTranscript = partial);
+      };
+      service.onSpeechResult = (finalText) {
+        if (!mounted) return;
+        final target = _currentCard?.item.title ?? '';
+        setState(() {
+          _isListeningSpeech = false;
+          _spokenTranscript = finalText;
+          _speechEval = target.isEmpty
+              ? null
+              : evaluateSpeech(expectedSentence: target, spokenText: finalText);
+        });
+      };
+      service.onSpeechError = (_) {
+        if (!mounted) return;
+        setState(() => _isListeningSpeech = false);
+      };
+      setState(() => _canRecognizeSpeech = true);
+    }
   }
 
   @override
   void dispose() {
     _answerController.dispose();
+    _answerFocusNode.dispose();
+    _cardStopwatch.stop();
     TtsService().stop();
+    final service = widget.speakingService;
+    if (service != null) {
+      if (_isListeningSpeech) {
+        service.stopListening();
+      }
+      service.onSpeechPartial = null;
+      service.onSpeechResult = null;
+      service.onSpeechError = null;
+    }
+    if (_hasPersistedChanges) {
+      unawaited(_rescheduleNotificationsQuietly());
+    }
     super.dispose();
   }
 
-  ReviewCardKind get _currentKind => _currentIndex < _cardKinds.length
-      ? _cardKinds[_currentIndex]
-      : ReviewCardKind.flashcardEnToVi;
+  Future<void> _rescheduleNotificationsQuietly() async {
+    final notif = widget.notifService;
+    if (notif == null) return;
+    try {
+      final prefs = await widget.settingsRepo.getPreferences();
+      if (!prefs.reminderEnabled) return;
+      await notif.scheduleFromCron(
+        cronExpression: prefs.reminderCronExpression,
+        title: 'Đã đến giờ học từ vựng!',
+        body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
+        payload: '/review',
+        preferredCefr: prefs.preferredCefr,
+        includeIdioms: prefs.reminderIncludeIdioms,
+        spacedRepetition: prefs.reminderSpacedRepetition,
+      );
+    } catch (_) {}
+  }
 
-  Future<void> _loadItems() async {
-    await TtsService().stop();
+  Future<void> _loadSession() async {
+    TtsService().stop();
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _currentCard = null;
+      _lastOutcome = null;
+    });
 
     final prefs = await widget.settingsRepo.getPreferences();
-    final goal = prefs.dailyGoal > 0 ? prefs.dailyGoal : 10;
+    final focusId = _didUseInitialFocus ? null : widget.focusStudyItemId;
+    _didUseInitialFocus = true;
 
-    final List<ReviewItemCandidate> items;
-    switch (_sessionMode) {
-      case ReviewSessionMode.smartMix:
-        items = await widget.reviewRepo.getSmartMixedSession(
-          totalLimit: goal.clamp(10, 20),
-          newWordsQuota: (goal ~/ 2).clamp(3, 10),
-          preferredCefr: prefs.preferredCefr,
-          preferredTags: prefs.preferredTags,
-        );
-      case ReviewSessionMode.learnNew:
-        items = await widget.reviewRepo.getNewWordsToLearn(
-          limit: goal,
-          preferredCefr: prefs.preferredCefr,
-          preferredTags: prefs.preferredTags,
-        );
-      case ReviewSessionMode.dueReview:
-        items = await widget.reviewRepo.getStartedDueReviewItems(
-          limit: 20,
-          preferredCefr: prefs.preferredCefr,
-          preferredTags: prefs.preferredTags,
-        );
-    }
-
-    if (!mounted) return;
-    _answerController.clear();
-    final kinds = assignRandomExerciseKinds(items, filter: _exerciseFilter);
-    setState(() {
-      _items = items;
-      _cardKinds = kinds;
-      _isLoading = false;
-      _currentIndex = 0;
-      _isAnswerRevealed = false;
-      _typedCorrect = null;
-    });
-    _speakDictationIfNeeded();
-  }
-
-  void _speakDictationIfNeeded() {
-    if (_currentKind == ReviewCardKind.dictation &&
-        _currentIndex < _items.length &&
-        !_isAnswerRevealed) {
-      TtsService().speak(_items[_currentIndex].title);
-    }
-  }
-
-  void _checkTypedAnswer(ReviewItemCandidate current) {
-    final correct = isTypedAnswerCorrect(_answerController.text, current.title);
-    setState(() {
-      _typedCorrect = correct;
-      _isAnswerRevealed = true;
-    });
-  }
-
-  Future<void> _answerQuality(int quality) async {
-    if (_currentIndex >= _items.length) return;
-    await TtsService().stop();
-
-    final item = _items[_currentIndex];
-    await widget.reviewRepo.submitReviewResult(
-      studyItemId: item.studyItem.id,
-      quality: quality,
-      studyMode: item.progress.status == 'new' ? 'learn_new' : 'review',
-      isCorrect: quality >= 3 ? 1 : 0,
+    final plan = await widget.reviewRepo.planSession(
+      mode: _sessionMode,
+      dailyGoal: prefs.dailyGoal,
+      preferredCefr: prefs.preferredCefr,
+      preferredTags: prefs.preferredTags,
+      focusStudyItemId: focusId,
     );
-    if (!mounted) return;
 
-    _answerController.clear();
+    if (!mounted) return;
+    final engine = plan.toEngine();
+    final first = engine.nextCard();
+    _resetCardUi();
     setState(() {
-      _sessionReviewedCount++;
-      _currentIndex++;
-      _isAnswerRevealed = false;
-      _typedCorrect = null;
+      _engine = engine;
+      _currentCard = first;
+      _isLoading = false;
     });
-    _speakDictationIfNeeded();
+    _onCardPresented(first);
   }
 
-  Future<void> _markMastered() async {
-    if (_currentIndex >= _items.length) return;
-    await TtsService().stop();
-    final item = _items[_currentIndex];
-    await widget.reviewRepo.markAsMastered(item.studyItem.id);
-    if (!mounted) return;
-
+  void _resetCardUi() {
     _answerController.clear();
+    _selectedOptionIndex = null;
+    _typedVerdict = null;
+    _lastClozeExpectedForm = null;
+    _lastOutcome = null;
+    _hintLetters = 0;
+    _usedHint = false;
+    _spokenTranscript = '';
+    _speechEval = null;
+    if (_isListeningSpeech) {
+      _isListeningSpeech = false;
+      widget.speakingService?.stopListening();
+    }
+    _cardStopwatch
+      ..reset()
+      ..start();
+  }
+
+  void _onCardPresented(StudyCard? card) {
+    if (card == null) return;
+    if (card.kind == ReviewCardKind.dictation ||
+        (_autoSpeak && card.kind == ReviewCardKind.intro)) {
+      TtsService().speak(card.item.title);
+    }
+    if (card.kind.isTyped) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _answerFocusNode.requestFocus();
+      });
+    }
+  }
+
+  String? _mnemonicFor(ReviewItemCandidate item) {
+    final id = item.studyItem.id;
+    if (_mnemonicCache.containsKey(id)) return _mnemonicCache[id];
+    return item.mnemonic;
+  }
+
+  Future<void> _editMnemonic(ReviewItemCandidate item) async {
+    final controller = TextEditingController(text: _mnemonicFor(item) ?? '');
+    final saved = await showDialog<String?>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Mẹo nhớ cho "${item.title}"'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLines: 3,
+          minLines: 1,
+          decoration: const InputDecoration(
+            hintText: 'VD: liên tưởng hình ảnh, từ đồng âm, ngữ cảnh...',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Lưu mẹo nhớ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (saved == null || !mounted) return;
+    final cleaned = saved.trim().isEmpty ? null : saved.trim();
+    await widget.reviewRepo.saveMnemonic(item.studyItem.id, cleaned);
+    if (!mounted) return;
     setState(() {
-      _sessionReviewedCount++;
-      _currentIndex++;
-      _isAnswerRevealed = false;
-      _typedCorrect = null;
+      _mnemonicCache[item.studyItem.id] = cleaned;
     });
-    _speakDictationIfNeeded();
+  }
+
+  Future<void> _toggleSpeechPractice() async {
+    final service = widget.speakingService;
+    if (service == null || !_canRecognizeSpeech) return;
+    if (_isListeningSpeech) {
+      await service.stopListening();
+      if (!mounted) return;
+      setState(() => _isListeningSpeech = false);
+      return;
+    }
+
+    TtsService().stop();
+    final caps = await service.getCapabilities();
+    if (!caps.hasPermission) {
+      final granted = await service.requestMicPermission();
+      if (!granted) return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _isListeningSpeech = true;
+      _spokenTranscript = '';
+      _speechEval = null;
+    });
+    final started = await service.startListening(locale: 'en-US');
+    if (!started && mounted) {
+      setState(() => _isListeningSpeech = false);
+    }
+  }
+
+  void _advanceToNextCard() {
+    if (_isSubmitting) return;
+    TtsService().stop();
+    final next = _engine?.nextCard();
+    _resetCardUi();
+    setState(() {
+      _currentCard = next;
+    });
+    _onCardPresented(next);
+  }
+
+  Future<void> _handleIntroContinue() async {
+    final card = _currentCard;
+    final engine = _engine;
+    if (card == null || engine == null || _isSubmitting) return;
+    TtsService().stop();
+
+    setState(() => _isSubmitting = true);
+    try {
+      final outcome = engine.answer(card, correct: true);
+      await widget.reviewRepo.recordStudyAnswer(outcome.record);
+      _hasPersistedChanges = true;
+      if (!mounted) return;
+
+      final next = engine.nextCard();
+      _resetCardUi();
+      setState(() {
+        _isSubmitting = false;
+        _currentCard = next;
+      });
+      _onCardPresented(next);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không thể lưu kết quả: $e')));
+    }
+  }
+
+  void _startKnownCheck() {
+    final card = _currentCard;
+    final engine = _engine;
+    if (card == null || engine == null || _isSubmitting) return;
+    final check = engine.knownCheckFor(card);
+    if (check == null) return;
+    TtsService().stop();
+    _resetCardUi();
+    setState(() {
+      _currentCard = check;
+    });
+    _onCardPresented(check);
+  }
+
+  Future<void> _submitChoice(int index) async {
+    final card = _currentCard;
+    final engine = _engine;
+    if (card == null ||
+        engine == null ||
+        _isSubmitting ||
+        _lastOutcome != null) {
+      return;
+    }
+
+    _cardStopwatch.stop();
+    final correct = index == card.correctOptionIndex;
+    final outcome = engine.answer(
+      card,
+      correct: correct,
+      elapsedMs: _cardStopwatch.elapsedMilliseconds,
+    );
+
+    setState(() {
+      _selectedOptionIndex = index;
+      _lastOutcome = outcome;
+      _isSubmitting = true;
+    });
+    if (_autoSpeak) TtsService().speak(card.item.title);
+
+    try {
+      await widget.reviewRepo.recordStudyAnswer(outcome.record);
+      _hasPersistedChanges = true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Không thể lưu kết quả: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  ClozeMaskResult? _clozeDetailFor(ReviewItemCandidate item) {
+    if (item.exampleTexts.isEmpty) return null;
+    return maskTargetWordDetail(
+      item.exampleTexts.first,
+      item.title,
+      inflections: item.inflections,
+    );
+  }
+
+  Future<void> _submitTyped() async {
+    final card = _currentCard;
+    final engine = _engine;
+    if (card == null ||
+        engine == null ||
+        _isSubmitting ||
+        _lastOutcome != null) {
+      return;
+    }
+    if (_answerController.text.trim().isEmpty) return;
+
+    _cardStopwatch.stop();
+    final clozeDetail = card.kind == ReviewCardKind.cloze
+        ? _clozeDetailFor(card.item)
+        : null;
+    final acceptedForms = <String>[
+      if (clozeDetail != null) clozeDetail.matchedForm,
+    ];
+    final verdict = judgeTypedAnswer(
+      _answerController.text,
+      card.item.title,
+      acceptedForms: acceptedForms,
+    );
+    final correct = verdict != TypedAnswerVerdict.wrong;
+    final effectiveHint = _usedHint || verdict == TypedAnswerVerdict.nearMiss;
+
+    final outcome = engine.answer(
+      card,
+      correct: correct,
+      elapsedMs: _cardStopwatch.elapsedMilliseconds,
+      usedHint: effectiveHint,
+    );
+
+    setState(() {
+      _typedVerdict = verdict;
+      _lastClozeExpectedForm = clozeDetail?.matchedForm;
+      _lastOutcome = outcome;
+      _isSubmitting = true;
+    });
+    if (_autoSpeak) TtsService().speak(card.item.title);
+
+    try {
+      await widget.reviewRepo.recordStudyAnswer(outcome.record);
+      _hasPersistedChanges = true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Không thể lưu kết quả: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  Future<void> _giveUpTyped() async {
+    final card = _currentCard;
+    final engine = _engine;
+    if (card == null ||
+        engine == null ||
+        _isSubmitting ||
+        _lastOutcome != null) {
+      return;
+    }
+
+    _cardStopwatch.stop();
+    final clozeDetail = card.kind == ReviewCardKind.cloze
+        ? _clozeDetailFor(card.item)
+        : null;
+    final outcome = engine.answer(
+      card,
+      correct: false,
+      elapsedMs: _cardStopwatch.elapsedMilliseconds,
+    );
+
+    setState(() {
+      _typedVerdict = TypedAnswerVerdict.wrong;
+      _lastClozeExpectedForm = clozeDetail?.matchedForm;
+      _lastOutcome = outcome;
+      _isSubmitting = true;
+    });
+    if (_autoSpeak) TtsService().speak(card.item.title);
+
+    try {
+      await widget.reviewRepo.recordStudyAnswer(outcome.record);
+      _hasPersistedChanges = true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Không thể lưu kết quả: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _revealLetterHint(StudyCard card) {
+    final target =
+        (card.kind == ReviewCardKind.cloze
+            ? _clozeDetailFor(card.item)?.matchedForm
+            : null) ??
+        card.item.title;
+    final maxReveal = (target.replaceAll(RegExp(r'\s+'), '').length - 1).clamp(
+      1,
+      5,
+    );
+    if (_hintLetters >= maxReveal) return;
+    setState(() {
+      _hintLetters++;
+      _usedHint = true;
+    });
   }
 
   Future<void> _openTuneSheet() async {
     var tempMode = _sessionMode;
-    var tempFilter = _exerciseFilter;
 
     final applied = await showModalBottomSheet<bool>(
       context: context,
@@ -231,27 +518,34 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Tùy chỉnh phiên học',
+                    'Chế độ phiên học',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Nguồn từ vựng',
+                  const SizedBox(height: 6),
+                  Text(
+                    'Mỗi lần tập trung 5–6 từ mới qua các bậc khó dần, đan xen ôn đúng hạn (FSRS) và kiểm tra chéo.',
                     style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey,
+                      fontSize: 13,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('Tự động trộn (Khuyên dùng)'),
+                        label: const Text('Học thông minh (Khuyên dùng)'),
                         selected: tempMode == ReviewSessionMode.smartMix,
                         onSelected: (_) => setSheetState(
                           () => tempMode = ReviewSessionMode.smartMix,
+                        ),
+                      ),
+                      ChoiceChip(
+                        label: const Text('Ôn nhanh (~8 thẻ)'),
+                        selected: tempMode == ReviewSessionMode.quickReview,
+                        onSelected: (_) => setSheetState(
+                          () => tempMode = ReviewSessionMode.quickReview,
                         ),
                       ),
                       ChoiceChip(
@@ -268,47 +562,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           () => tempMode = ReviewSessionMode.learnNew,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'Dạng bài tập',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
                       ChoiceChip(
-                        label: const Text('Trộn ngẫu nhiên'),
-                        selected: tempFilter == ReviewExerciseFilter.mixed,
+                        label: const Text('Từ khó cần ôn'),
+                        selected: tempMode == ReviewSessionMode.leeches,
                         onSelected: (_) => setSheetState(
-                          () => tempFilter = ReviewExerciseFilter.mixed,
-                        ),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Thẻ lật'),
-                        selected: tempFilter == ReviewExerciseFilter.flashcard,
-                        onSelected: (_) => setSheetState(
-                          () => tempFilter = ReviewExerciseFilter.flashcard,
-                        ),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Điền từ'),
-                        selected: tempFilter == ReviewExerciseFilter.cloze,
-                        onSelected: (_) => setSheetState(
-                          () => tempFilter = ReviewExerciseFilter.cloze,
-                        ),
-                      ),
-                      ChoiceChip(
-                        label: const Text('Nghe & Gõ'),
-                        selected: tempFilter == ReviewExerciseFilter.dictation,
-                        onSelected: (_) => setSheetState(
-                          () => tempFilter = ReviewExerciseFilter.dictation,
+                          () => tempMode = ReviewSessionMode.leeches,
                         ),
                       ),
                     ],
@@ -326,424 +584,1104 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
     );
 
-    if (applied != true || !mounted) return;
-    final modeChanged = tempMode != _sessionMode;
-    final filterChanged = tempFilter != _exerciseFilter;
-    if (!modeChanged && !filterChanged) return;
+    if (applied != true || !mounted || tempMode == _sessionMode) return;
+    setState(() => _sessionMode = tempMode);
+    await _loadSession();
+  }
 
-    setState(() {
-      _sessionMode = tempMode;
-      _exerciseFilter = tempFilter;
-    });
+  String _titleForMode(ReviewSessionMode mode) => switch (mode) {
+    ReviewSessionMode.smartMix => 'Học thông minh',
+    ReviewSessionMode.quickReview => 'Ôn nhanh',
+    ReviewSessionMode.dueReview => 'Ôn tập đến hạn',
+    ReviewSessionMode.learnNew => 'Học từ mới',
+    ReviewSessionMode.leeches => 'Từ khó cần ôn',
+  };
 
-    if (modeChanged) {
-      _sessionReviewedCount = 0;
-      await _loadItems();
-    } else {
-      await TtsService().stop();
-      if (!mounted) return;
-      _answerController.clear();
-      setState(() {
-        _cardKinds = assignRandomExerciseKinds(_items, filter: _exerciseFilter);
-        _isAnswerRevealed = false;
-        _typedCorrect = null;
-      });
-      _speakDictationIfNeeded();
+  String _kindLabel(ReviewCardKind kind) => switch (kind) {
+    ReviewCardKind.intro => 'Làm quen',
+    ReviewCardKind.choiceEnToVi => 'Chọn nghĩa',
+    ReviewCardKind.choiceViToEn => 'Chọn từ',
+    ReviewCardKind.typeFromMeaning => 'Gõ từ',
+    ReviewCardKind.cloze => 'Điền vào câu',
+    ReviewCardKind.dictation => 'Nghe & Gõ',
+  };
+
+  ({String label, Color color}) _roleBadge(StudyCard card) {
+    if (card.isKnownCheck) {
+      return (label: 'Xác nhận đã biết', color: AppTheme.greenColor);
+    }
+    switch (card.role) {
+      case StudyRole.learning:
+        final stepLabel = card.learningStep == 0
+            ? 'Làm quen'
+            : 'Bậc ${card.learningStep}/${LearningSessionEngine.recallStep}';
+        if (card.isRelearn) {
+          return (label: 'Học lại • $stepLabel', color: AppTheme.amberColor);
+        }
+        return (label: 'Từ mới • $stepLabel', color: AppTheme.accentColor);
+      case StudyRole.review:
+        return (label: 'Ôn đến hạn', color: AppTheme.primaryColor);
+      case StudyRole.spotCheck:
+        return (label: 'Kiểm tra chéo', color: AppTheme.secondaryColor);
     }
   }
 
-  String _kindLabel(ReviewCardKind kind) {
-    return switch (kind) {
-      ReviewCardKind.flashcardEnToVi => 'Thẻ Anh → Việt',
-      ReviewCardKind.flashcardViToEn => 'Thẻ Việt → Anh',
-      ReviewCardKind.cloze => 'Điền từ',
-      ReviewCardKind.dictation => 'Nghe & Gõ',
-    };
+  String _outcomeMessage(StudyCard card, StudyAnswerOutcome outcome) {
+    switch (outcome.record.type) {
+      case StudyRecordType.graduateNew:
+        return 'Tuyệt vời! Bạn đã nắm vững từ này — FSRS đã xếp lịch ôn tối ưu.';
+      case StudyRecordType.graduateRelearn:
+        return 'Đã ghi nhớ lại thành công!';
+      case StudyRecordType.knownVerified:
+        return 'Đã xác nhận! Từ được chuyển sang Thuần thục.';
+      case StudyRecordType.knownFailed:
+        return 'Chưa chính xác — từ sẽ được đưa vào nhóm học tập trung.';
+      case StudyRecordType.learningStep:
+        if (outcome.correct) {
+          final next = outcome.record.nextLearningStep ?? card.learningStep;
+          return 'Chính xác! Tiến lên bậc $next/${LearningSessionEngine.recallStep}.';
+        }
+        return 'Chưa đúng — từ này sẽ quay lại sớm để bạn nhớ kỹ hơn.';
+      case StudyRecordType.review:
+        if (outcome.correct) {
+          return 'Chính xác! Khoảng cách ôn được FSRS tự động giãn rộng.';
+        }
+        return 'Chưa chính xác — từ được đưa vào nhóm học lại ngay trong phiên này.';
+      case StudyRecordType.spotCheck:
+        if (outcome.correct) {
+          return 'Chính xác! Bạn vẫn nhớ rất chắc từ đã thuộc này.';
+        }
+        return 'Hơi quên rồi — từ được đưa về nhóm học lại để củng cố.';
+      case StudyRecordType.introSeen:
+        return '';
+    }
   }
 
-  Widget _buildCardPrompt(BuildContext context, ReviewItemCandidate current) {
+  Widget _buildWorkingSetStrip(BuildContext context, StudyCard currentCard) {
+    final engine = _engine;
+    if (engine == null || engine.learningCount == 0) {
+      return const SizedBox.shrink();
+    }
     final cs = Theme.of(context).colorScheme;
-    final kind = _currentKind;
-    final hasExample = current.exampleTexts.isNotEmpty;
-    final firstExample = hasExample ? current.exampleTexts.first : null;
-    final firstViExample =
-        current.exampleTranslations.isNotEmpty &&
-            current.exampleTranslations.first.trim().isNotEmpty
-        ? current.exampleTranslations.first.trim()
-        : null;
-    final maskedSentence = firstExample != null
-        ? maskTargetWordInSentence(firstExample, current.title)
-        : null;
+    final snapshot = engine.workingSnapshot;
 
-    if (kind == ReviewCardKind.cloze) {
-      return Column(
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Row(
         children: [
-          if (maskedSentence != null) ...[
-            Text(
-              maskedSentence,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 10),
-          ],
+          Icon(Icons.layers_outlined, size: 16, color: cs.primary),
+          const SizedBox(width: 6),
           Text(
-            firstViExample ?? current.meaningVi ?? current.definitionEn,
-            textAlign: TextAlign.center,
+            'Nhóm học (${snapshot.length}):',
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
               color: cs.onSurfaceVariant,
-              fontStyle: FontStyle.italic,
             ),
           ),
-          if (maskedSentence != null && current.meaningVi != null) ...[
-            const SizedBox(height: 6),
+          const SizedBox(width: 8),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < snapshot.length; i++) ...[
+                    _buildSlotMeter(
+                      step: snapshot[i].step,
+                      isActive:
+                          currentCard.role == StudyRole.learning &&
+                          snapshot[i].id == currentCard.studyItemId,
+                    ),
+                    if (i < snapshot.length - 1) const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (engine.newWordsWaiting > 0) ...[
+            const SizedBox(width: 8),
             Text(
-              'Gợi ý nghĩa: ${current.meaningVi!}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppTheme.accentColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          if (!_isAnswerRevealed) ...[
-            TextField(
-              controller: _answerController,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _checkTypedAnswer(current),
-              decoration: const InputDecoration(
-                hintText: 'Nhập từ tiếng Anh còn thiếu...',
-                prefixIcon: Icon(Icons.keyboard_alt_outlined),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => _checkTypedAnswer(current),
-                icon: const Icon(Icons.check),
-                label: const Text('Kiểm tra đáp án'),
-              ),
+              '+${engine.newWordsWaiting} chờ',
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
             ),
           ],
         ],
-      );
-    }
+      ),
+    );
+  }
 
-    if (kind == ReviewCardKind.dictation) {
-      return Column(
+  Widget _buildSlotMeter({required int step, required bool isActive}) {
+    const totalSteps = LearningSessionEngine.recallStep;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: isActive
+            ? AppTheme.primaryColor.withValues(alpha: 0.14)
+            : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: isActive
+              ? AppTheme.primaryColor
+              : Colors.grey.withValues(alpha: 0.3),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Nghe và gõ lại từ tiếng Anh',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          ),
-          if (current.progress.status == 'new' && current.meaningVi != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Gợi ý nghĩa: ${current.meaningVi!}',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                color: AppTheme.accentColor,
-                fontWeight: FontWeight.w600,
+          for (var s = 1; s <= totalSteps; s++) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: step >= s
+                    ? AppTheme.greenColor
+                    : (isActive
+                          ? AppTheme.primaryColor.withValues(alpha: 0.25)
+                          : Colors.grey.withValues(alpha: 0.3)),
               ),
             ),
-          ],
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              ElevatedButton.icon(
-                onPressed: () => TtsService().speak(current.title),
-                icon: const Icon(Icons.volume_up),
-                label: const Text('Nghe phát âm'),
-              ),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    TtsService().speak(current.title, customRate: 0.3),
-                icon: const Icon(Icons.slow_motion_video),
-                label: const Text('Nghe chậm'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          if (!_isAnswerRevealed) ...[
-            TextField(
-              controller: _answerController,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => _checkTypedAnswer(current),
-              decoration: const InputDecoration(
-                hintText: 'Gõ từ bạn nghe được...',
-                prefixIcon: Icon(Icons.hearing),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: () => _checkTypedAnswer(current),
-                icon: const Icon(Icons.check),
-                label: const Text('Kiểm tra chính tả'),
-              ),
-            ),
+            if (s < totalSteps) const SizedBox(width: 3),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildMnemonicCallout(
+    BuildContext context,
+    ReviewItemCandidate item, {
+    required bool allowEdit,
+    bool emphasizeWhenEmpty = false,
+  }) {
+    final text = _mnemonicFor(item);
+    if (text == null || text.isEmpty) {
+      if (!allowEdit) return const SizedBox.shrink();
+      return Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => _editMnemonic(item),
+          icon: Icon(
+            Icons.lightbulb_outline,
+            size: 16,
+            color: emphasizeWhenEmpty ? AppTheme.amberColor : null,
+          ),
+          label: Text(
+            emphasizeWhenEmpty
+                ? 'Thêm mẹo nhớ cho từ khó này'
+                : 'Thêm mẹo nhớ (mnemonic)',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: emphasizeWhenEmpty ? FontWeight.bold : null,
+              color: emphasizeWhenEmpty ? AppTheme.amberColor : null,
+            ),
+          ),
+        ),
       );
     }
 
-    if (kind == ReviewCardKind.flashcardViToEn) {
-      return Column(
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.amberColor.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.amberColor.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            current.meaningVi?.trim().isNotEmpty == true
-                ? current.meaningVi!
-                : current.definitionEn,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.accentColor,
+          const Icon(
+            Icons.lightbulb_rounded,
+            size: 18,
+            color: AppTheme.amberColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Mẹo nhớ của bạn',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.amberColor,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(text, style: const TextStyle(fontSize: 14)),
+              ],
             ),
           ),
-          if (maskedSentence != null) ...[
-            const SizedBox(height: 14),
+          if (allowEdit)
+            IconButton(
+              onPressed: () => _editMnemonic(item),
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              tooltip: 'Sửa mẹo nhớ',
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpeakingPracticeBar() {
+    if (!_canRecognizeSpeech) return const SizedBox.shrink();
+    final eval = _speechEval;
+    final pct = eval == null ? null : (eval.accuracy * 100).round();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        children: [
+          OutlinedButton.icon(
+            onPressed: _toggleSpeechPractice,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _isListeningSpeech
+                  ? AppTheme.redColor
+                  : AppTheme.primaryColor,
+            ),
+            icon: Icon(_isListeningSpeech ? Icons.mic : Icons.mic_none),
+            label: Text(
+              _isListeningSpeech ? 'Đang nghe... (Chạm để dừng)' : 'Tập phát âm từ này',
+            ),
+          ),
+          if (_spokenTranscript.isNotEmpty) ...[
+            const SizedBox(height: 6),
             Text(
-              '"$maskedSentence"',
+              pct != null
+                  ? 'Bạn đọc: "$_spokenTranscript" ($pct%)'
+                  : 'Đang nhận diện: "$_spokenTranscript"',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontStyle: FontStyle.italic,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: pct == null
+                    ? Colors.grey
+                    : (pct >= 80 ? AppTheme.greenColor : AppTheme.amberColor),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardBody(BuildContext context, StudyCard card) {
+    final item = card.item;
+    final cs = Theme.of(context).colorScheme;
+    final isAnswered = _lastOutcome != null;
+    final firstExample = item.exampleTexts.isNotEmpty
+        ? item.exampleTexts.first
+        : null;
+    final firstViExample =
+        item.exampleTranslations.isNotEmpty &&
+            item.exampleTranslations.first.trim().isNotEmpty
+        ? item.exampleTranslations.first.trim()
+        : null;
+    final clozeDetail = _clozeDetailFor(item);
+    final maskedSentence = clozeDetail?.maskedSentence;
+    final primaryMeaning = item.meaningVi?.trim().isNotEmpty == true
+        ? item.meaningVi!.trim()
+        : item.definitionEn;
+
+    switch (card.kind) {
+      case ReviewCardKind.intro:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    item.title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SpeakButton(
+                  text: item.title,
+                  iconSize: 28,
+                  tooltip: 'Nghe phát âm',
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _buildMeaningBox(context, item),
+            _buildMnemonicCallout(context, item, allowEdit: true),
+            _buildSpeakingPracticeBar(),
+          ],
+        );
+
+      case ReviewCardKind.choiceEnToVi:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Chọn nghĩa đúng của từ sau:',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    item.title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SpeakButton(text: item.title, iconSize: 26),
+              ],
+            ),
+            if (item.progress.isLeech == 1 && firstExample != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                '"$firstExample"',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontSize: 14,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!isAnswered && item.progress.isLeech == 1)
+              _buildMnemonicCallout(context, item, allowEdit: false),
+            const SizedBox(height: 20),
+            _buildOptionsList(card),
+          ],
+        );
+
+      case ReviewCardKind.choiceViToEn:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Chọn từ tiếng Anh tương ứng:',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              primaryMeaning,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.accentColor,
+              ),
+            ),
+            if (item.meaningVi?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                item.definitionEn,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+              ),
+            ],
+            if (maskedSentence != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                '"$maskedSentence"',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontSize: 14,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!isAnswered && item.progress.isLeech == 1)
+              _buildMnemonicCallout(context, item, allowEdit: false),
+            const SizedBox(height: 20),
+            _buildOptionsList(card),
+          ],
+        );
+
+      case ReviewCardKind.typeFromMeaning:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              card.isKnownCheck
+                  ? 'Gõ lại từ tiếng Anh để xác nhận bạn đã thuộc:'
+                  : 'Nhớ lại và gõ từ tiếng Anh:',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              primaryMeaning,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.accentColor,
+              ),
+            ),
+            if (item.meaningVi?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                item.definitionEn,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: cs.onSurfaceVariant),
+              ),
+            ],
+            if (maskedSentence != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                '"$maskedSentence"',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontSize: 15,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+            ],
+            if (!isAnswered && item.progress.isLeech == 1)
+              _buildMnemonicCallout(context, item, allowEdit: false),
+            if (!isAnswered) _buildTypedInput(card),
+          ],
+        );
+
+      case ReviewCardKind.cloze:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Điền từ còn thiếu vào câu:',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: Colors.grey),
+            ),
+            const SizedBox(height: 10),
+            if (maskedSentence != null)
+              Text(
+                maskedSentence,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+            const SizedBox(height: 10),
+            Text(
+              firstViExample ?? primaryMeaning,
+              textAlign: TextAlign.center,
+              style: TextStyle(
                 fontSize: 15,
+                color: cs.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+            if (item.meaningVi?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Nghĩa: ${item.meaningVi!.trim()}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.accentColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (!isAnswered && item.progress.isLeech == 1)
+              _buildMnemonicCallout(context, item, allowEdit: false),
+            if (!isAnswered) _buildTypedInput(card),
+          ],
+        );
+
+      case ReviewCardKind.dictation:
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Nghe và gõ lại từ tiếng Anh',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            if (item.progress.isLeech == 1 &&
+                item.meaningVi?.trim().isNotEmpty == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                'Gợi ý nghĩa: ${item.meaningVi!.trim()}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: AppTheme.accentColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              alignment: WrapAlignment.center,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => TtsService().speak(item.title),
+                  icon: const Icon(Icons.volume_up),
+                  label: const Text('Nghe phát âm'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      TtsService().speak(item.title, customRate: 0.35),
+                  icon: const Icon(Icons.slow_motion_video),
+                  label: const Text('Nghe chậm'),
+                ),
+              ],
+            ),
+            if (!isAnswered) _buildTypedInput(card),
+          ],
+        );
+    }
+  }
+
+  Widget _buildOptionsList(StudyCard card) {
+    final cs = Theme.of(context).colorScheme;
+    final answered = _lastOutcome != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < card.options.length; i++) ...[
+          Builder(
+            builder: (context) {
+              final isSelected = _selectedOptionIndex == i;
+              final isCorrect = i == card.correctOptionIndex;
+
+              Color borderColor = cs.outlineVariant;
+              Color bgColor = cs.surface;
+              IconData? trailingIcon;
+              Color? iconColor;
+
+              if (answered) {
+                if (isCorrect) {
+                  borderColor = AppTheme.greenColor;
+                  bgColor = AppTheme.greenColor.withValues(alpha: 0.12);
+                  trailingIcon = Icons.check_circle;
+                  iconColor = AppTheme.greenColor;
+                } else if (isSelected) {
+                  borderColor = AppTheme.redColor;
+                  bgColor = AppTheme.redColor.withValues(alpha: 0.12);
+                  trailingIcon = Icons.cancel;
+                  iconColor = AppTheme.redColor;
+                }
+              }
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: InkWell(
+                  onTap: answered ? null : () => _submitChoice(i),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: bgColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: borderColor,
+                        width: answered && (isCorrect || isSelected)
+                            ? 1.8
+                            : 1.0,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            String.fromCharCode(65 + i),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            card.options[i],
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        if (trailingIcon != null)
+                          Icon(trailingIcon, color: iconColor, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildTypedInput(StudyCard card) {
+    final cs = Theme.of(context).colorScheme;
+    final hintTarget =
+        (card.kind == ReviewCardKind.cloze
+            ? _clozeDetailFor(card.item)?.matchedForm
+            : null) ??
+        card.item.title;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 18),
+        if (_hintLetters > 0) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(
+              color: AppTheme.amberColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              'Gợi ý: ${buildTypingHint(hintTarget, _hintLetters)}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.2,
+                color: AppTheme.amberColor,
+              ),
+            ),
+          ),
+        ],
+        TextField(
+          controller: _answerController,
+          focusNode: _answerFocusNode,
+          autocorrect: false,
+          enableSuggestions: false,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submitTyped(),
+          decoration: InputDecoration(
+            hintText: card.kind == ReviewCardKind.dictation
+                ? 'Gõ từ bạn nghe được...'
+                : 'Nhập từ tiếng Anh...',
+            prefixIcon: Icon(
+              card.kind == ReviewCardKind.dictation
+                  ? Icons.hearing
+                  : Icons.keyboard_alt_outlined,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: ElevatedButton.icon(
+                onPressed: _submitTyped,
+                icon: const Icon(Icons.check),
+                label: const Text('Kiểm tra'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton.icon(
+              onPressed: () => _revealLetterHint(card),
+              icon: const Icon(Icons.lightbulb_outline, size: 18),
+              label: const Text('Gợi ý chữ cái'),
+            ),
+            TextButton.icon(
+              onPressed: _giveUpTyped,
+              style: TextButton.styleFrom(foregroundColor: cs.onSurfaceVariant),
+              icon: const Icon(Icons.help_outline, size: 18),
+              label: const Text('Không nhớ'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMeaningBox(BuildContext context, ReviewItemCandidate item) {
+    final cs = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (item.meaningVi?.trim().isNotEmpty == true) ...[
+            Text(
+              'Nghĩa tiếng Việt:',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
                 color: cs.onSurfaceVariant,
               ),
             ),
-          ],
-          const SizedBox(height: 24),
-          if (!_isAnswerRevealed)
-            OutlinedButton.icon(
-              onPressed: () => setState(() => _isAnswerRevealed = true),
-              icon: const Icon(Icons.visibility_outlined),
-              label: const Text('Hiện từ tiếng Anh & phát âm'),
+            const SizedBox(height: 4),
+            Text(
+              item.meaningVi!.trim(),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.accentColor,
+              ),
             ),
+            const SizedBox(height: 12),
+          ],
+          Text(
+            'Định nghĩa (EN):',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: cs.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            item.definitionEn,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+              color: cs.onSurface,
+            ),
+          ),
+          if (item.exampleTexts.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (var i = 0; i < item.exampleTexts.length; i++) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '"${item.exampleTexts[i]}"',
+                          style: TextStyle(
+                            fontStyle: FontStyle.italic,
+                            color: cs.onSurface,
+                          ),
+                        ),
+                        if (i < item.exampleTranslations.length &&
+                            item.exampleTranslations[i].trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Text(
+                              item.exampleTranslations[i].trim(),
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  SpeakButton(text: item.exampleTexts[i], iconSize: 18),
+                ],
+              ),
+              if (i < item.exampleTexts.length - 1) const SizedBox(height: 8),
+            ],
+          ],
         ],
-      );
-    }
+      ),
+    );
+  }
 
-    // Default: flashcardEnToVi
+  Widget _buildRevealedFeedback(
+    BuildContext context,
+    StudyCard card,
+    StudyAnswerOutcome outcome,
+  ) {
+    final isNearMiss = _typedVerdict == TypedAnswerVerdict.nearMiss;
+    final bannerColor = outcome.correct
+        ? (isNearMiss ? AppTheme.amberColor : AppTheme.greenColor)
+        : AppTheme.redColor;
+    final bannerIcon = outcome.correct
+        ? (isNearMiss ? Icons.info_outline : Icons.check_circle)
+        : Icons.cancel;
+
+    final expectedDisplay =
+        (_lastClozeExpectedForm != null &&
+            _lastClozeExpectedForm!.toLowerCase() !=
+                card.item.title.toLowerCase())
+        ? '${_lastClozeExpectedForm!} (${card.item.title})'
+        : card.item.title;
+
+    final typedLine = switch (_typedVerdict) {
+      TypedAnswerVerdict.exact => 'Chính xác: $expectedDisplay',
+      TypedAnswerVerdict.nearMiss =>
+        'Gần đúng (lỗi chính tả nhỏ) — Đáp án chuẩn: $expectedDisplay',
+      TypedAnswerVerdict.wrong =>
+        _answerController.text.trim().isEmpty
+            ? 'Đáp án đúng: $expectedDisplay'
+            : 'Bạn gõ "${_answerController.text.trim()}" — Đáp án đúng: $expectedDisplay',
+      null => null,
+    };
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const Divider(height: 24),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: bannerColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: bannerColor),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(bannerIcon, color: bannerColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (typedLine != null) ...[
+                      Text(
+                        typedLine,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 4),
+                    ],
+                    Text(
+                      _outcomeMessage(card, outcome),
+                      style: TextStyle(
+                        fontWeight: typedLine == null
+                            ? FontWeight.w600
+                            : FontWeight.normal,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Flexible(
               child: Text(
-                current.title,
-                textAlign: TextAlign.center,
+                card.item.title,
                 style: const TextStyle(
-                  fontSize: 32,
+                  fontSize: 24,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
             const SizedBox(width: 8),
-            SpeakButton(
-              text: current.title,
-              iconSize: 28,
-              tooltip: 'Nghe phát âm',
-            ),
+            SpeakButton(text: card.item.title, iconSize: 24),
           ],
         ),
-        const SizedBox(height: 16),
-        if (firstExample != null) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  'Ví dụ: "$firstExample"',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontStyle: FontStyle.italic,
-                    fontSize: 15,
-                    color: cs.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              SpeakButton(
-                text: firstExample,
-                iconSize: 18,
-                tooltip: 'Nghe câu ví dụ',
-              ),
-            ],
-          ),
-        ],
-        const SizedBox(height: 24),
-        if (!_isAnswerRevealed)
-          OutlinedButton.icon(
-            onPressed: () => setState(() => _isAnswerRevealed = true),
-            icon: const Icon(Icons.visibility_outlined),
-            label: const Text('Xem định nghĩa & nghĩa tiếng Việt'),
-            style: OutlinedButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-          ),
+        const SizedBox(height: 12),
+        _buildMeaningBox(context, card.item),
+        _buildMnemonicCallout(
+          context,
+          card.item,
+          allowEdit: true,
+          emphasizeWhenEmpty:
+              card.item.progress.isLeech == 1 || !outcome.correct,
+        ),
+        _buildSpeakingPracticeBar(),
       ],
     );
   }
 
-  Widget _buildRevealedDetails(
-    BuildContext context,
-    ReviewItemCandidate current,
-  ) {
-    final cs = Theme.of(context).colorScheme;
-    final kind = _currentKind;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(height: 28),
-        if (_typedCorrect != null) ...[
-          Container(
-            padding: const EdgeInsets.all(12),
-            margin: const EdgeInsets.only(bottom: 12),
-            decoration: BoxDecoration(
-              color: (_typedCorrect! ? AppTheme.greenColor : AppTheme.redColor)
-                  .withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: _typedCorrect! ? AppTheme.greenColor : AppTheme.redColor,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  _typedCorrect! ? Icons.check_circle : Icons.cancel,
-                  color: _typedCorrect!
-                      ? AppTheme.greenColor
-                      : AppTheme.redColor,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _typedCorrect!
-                        ? 'Chính xác: ${current.title}'
-                        : 'Bạn gõ "${_answerController.text.trim()}" — Đáp án đúng: ${current.title}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
+  Widget _buildSessionSummary(BuildContext context, String titleText) {
+    final summary = _engine?.summary ?? StudySessionSummary();
+    final accuracy = summary.cardsAnswered == 0
+        ? 0
+        : ((summary.cardsCorrect / summary.cardsAnswered) * 100).round();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(titleText),
+        actions: [
+          IconButton(
+            onPressed: _openTuneSheet,
+            tooltip: 'Đổi chế độ học',
+            icon: const Icon(Icons.tune),
           ),
         ],
-        if (kind != ReviewCardKind.flashcardEnToVi) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Text(
-                  current.title,
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
+      ),
+      body: SafeArea(
+        child: ResponsiveContainer(
+          maxWidth: 600,
+          expand: true,
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: AppTheme.greenColor.withValues(alpha: 0.12),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_circle_outline,
+                      size: 72,
+                      color: AppTheme.greenColor,
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              SpeakButton(text: current.title, iconSize: 24),
-            ],
-          ),
-          const SizedBox(height: 12),
-        ],
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: cs.surfaceContainerHighest.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: cs.outlineVariant),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Định nghĩa (Learner Definition):',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: cs.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                current.definitionEn,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: cs.onSurface,
-                ),
-              ),
-              if (current.meaningVi != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  'Nghĩa tiếng Việt:',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: cs.onSurfaceVariant,
+                  const SizedBox(height: 20),
+                  Text(
+                    summary.isEmpty
+                        ? 'Không còn mục nào!'
+                        : 'Hoàn thành phiên học!',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  current.meaningVi!,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.accentColor,
+                  const SizedBox(height: 8),
+                  Text(
+                    summary.isEmpty
+                        ? 'Hiện không có từ nào cần học trong chế độ này.'
+                        : 'Độ chính xác phiên này: $accuracy% (${summary.cardsCorrect}/${summary.cardsAnswered} câu)',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, color: Colors.grey),
                   ),
-                ),
-              ],
-              if (current.exampleTexts.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '"${current.exampleTexts.first}"',
-                        style: TextStyle(
-                          fontStyle: FontStyle.italic,
-                          color: cs.onSurfaceVariant,
+                  if (!summary.isEmpty) ...[
+                    const SizedBox(height: 20),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            _buildSummaryRow(
+                              'Từ mới đã nắm vững',
+                              '${summary.newLearned}',
+                              AppTheme.accentColor,
+                            ),
+                            if (summary.relearned > 0)
+                              _buildSummaryRow(
+                                'Từ đã học lại thành công',
+                                '${summary.relearned}',
+                                AppTheme.amberColor,
+                              ),
+                            if (summary.reviewsCorrect + summary.reviewsWrong >
+                                0)
+                              _buildSummaryRow(
+                                'Ôn tập đến hạn',
+                                '${summary.reviewsCorrect}/${summary.reviewsCorrect + summary.reviewsWrong} đúng',
+                                AppTheme.primaryColor,
+                              ),
+                            if (summary.spotChecksPassed +
+                                    summary.spotChecksFailed >
+                                0)
+                              _buildSummaryRow(
+                                'Kiểm tra chéo từ đã thuộc',
+                                '${summary.spotChecksPassed}/${summary.spotChecksPassed + summary.spotChecksFailed} đạt',
+                                AppTheme.secondaryColor,
+                              ),
+                            if (summary.knownConfirmed > 0)
+                              _buildSummaryRow(
+                                'Xác nhận đã biết',
+                                '${summary.knownConfirmed}',
+                                AppTheme.greenColor,
+                              ),
+                          ],
                         ),
                       ),
                     ),
-                    SpeakButton(text: current.exampleTexts.first, iconSize: 18),
                   ],
-                ),
-                if (current.exampleTranslations.isNotEmpty &&
-                    current.exampleTranslations.first.trim().isNotEmpty)
-                  Text(
-                    current.exampleTranslations.first,
-                    style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+                  const SizedBox(height: 24),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 10,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _loadSession,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text('Học tiếp lượt mới'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Quay lại'),
+                      ),
+                    ],
                   ),
-              ],
-            ],
+                ],
+              ),
+            ),
           ),
         ),
-      ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 14)),
+          Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final titleText = switch (_sessionMode) {
-      ReviewSessionMode.smartMix => 'Học & Ôn tập',
-      ReviewSessionMode.learnNew => 'Học từ mới',
-      ReviewSessionMode.dueReview => 'Ôn tập (SM-2)',
-    };
+    final titleText = _titleForMode(_sessionMode);
 
     if (_isLoading) {
       return Scaffold(
@@ -752,101 +1690,38 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
-    if (_items.isEmpty || _currentIndex >= _items.length) {
-      return Scaffold(
-        appBar: AppBar(
-          title: Text(titleText),
-          actions: [
-            IconButton(
-              onPressed: _openTuneSheet,
-              tooltip: 'Tùy chỉnh chế độ học',
-              icon: const Icon(Icons.tune),
-            ),
-          ],
-        ),
-        body: SafeArea(
-          child: ResponsiveContainer(
-            maxWidth: 600,
-            expand: true,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppTheme.greenColor.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.check_circle_outline,
-                        size: 72,
-                        color: AppTheme.greenColor,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Tuyệt vời!',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _sessionReviewedCount > 0
-                          ? 'Bạn đã hoàn thành phiên học với $_sessionReviewedCount mục!'
-                          : 'Hiện không có mục nào cần học trong chế độ này.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 16, color: Colors.grey),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        _sessionReviewedCount = 0;
-                        _loadItems();
-                      },
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Học tiếp lượt mới'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
+    final card = _currentCard;
+    if (card == null) {
+      return _buildSessionSummary(context, titleText);
     }
 
-    final current = _items[_currentIndex];
-    final isNewWord = current.progress.status == 'new';
-    final kind = _currentKind;
-    final progressVal = (_currentIndex + 1) / _items.length;
+    final roleBadge = _roleBadge(card);
+    final isIntro = card.kind == ReviewCardKind.intro && !card.isKnownCheck;
+    final outcome = _lastOutcome;
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('$titleText (${_currentIndex + 1}/${_items.length})'),
+        title: Text(titleText),
         actions: [
           IconButton(
-            onPressed: _openTuneSheet,
-            tooltip: 'Tùy chỉnh chế độ học',
-            icon: const Icon(Icons.tune),
+            onPressed: () => setState(() => _autoSpeak = !_autoSpeak),
+            tooltip: _autoSpeak ? 'Tắt tự đọc phát âm' : 'Bật tự đọc phát âm',
+            icon: Icon(
+              _autoSpeak ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+            ),
           ),
-          TextButton.icon(
-            onPressed: _markMastered,
-            icon: const Icon(Icons.done_all, size: 18),
-            label: const Text('Đã biết'),
+          IconButton(
+            onPressed: _openTuneSheet,
+            tooltip: 'Đổi chế độ học',
+            icon: const Icon(Icons.tune),
           ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
-            value: progressVal,
-            backgroundColor: Theme.of(
-              context,
-            ).colorScheme.surfaceContainerHighest,
+            value: (_engine?.progress ?? 0).clamp(0.0, 1.0),
+            backgroundColor: cs.surfaceContainerHighest,
             valueColor: const AlwaysStoppedAnimation<Color>(
               AppTheme.primaryColor,
             ),
@@ -858,13 +1733,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
           maxWidth: 680,
           child: Column(
             children: [
+              _buildWorkingSetStrip(context, card),
               Expanded(
                 child: Card(
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                     side: BorderSide(
-                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                      color: roleBadge.color.withValues(alpha: 0.35),
                       width: 1.5,
                     ),
                   ),
@@ -872,7 +1748,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     padding: const EdgeInsets.all(20),
                     child: SingleChildScrollView(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Wrap(
                             spacing: 8,
@@ -880,114 +1756,50 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             alignment: WrapAlignment.center,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              _pill(roleBadge.label, roleBadge.color),
+                              _pill(
+                                _kindLabel(card.kind),
+                                cs.onSurfaceVariant,
+                                bg: cs.surfaceContainerHighest,
+                              ),
+                              if (card.item.progress.isLeech == 1)
+                                _pill(
+                                  'Từ khó',
+                                  AppTheme.redColor,
+                                  icon: Icons.warning_amber_rounded,
+                                ),
+                              if (card.item.fromNotification)
+                                _pill(
+                                  'Vừa thông báo',
+                                  AppTheme.amberColor,
+                                  icon: Icons.notifications_active_outlined,
+                                ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 9,
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color:
-                                      (isNewWord
-                                              ? AppTheme.accentColor
-                                              : AppTheme.primaryColor)
-                                          .withValues(alpha: 0.14),
+                                  color: cs.inverseSurface,
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  isNewWord ? 'Từ mới' : 'Ôn tập',
+                                  card.item.posOrType.toUpperCase(),
                                   style: TextStyle(
-                                    color: isNewWord
-                                        ? AppTheme.accentColor
-                                        : AppTheme.primaryColor,
+                                    color: cs.onInverseSurface,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 11,
                                   ),
                                 ),
                               ),
-                              if (current.fromNotification)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 9,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.amberColor.withValues(
-                                      alpha: 0.16,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: const Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.notifications_active_outlined,
-                                        size: 12,
-                                        color: AppTheme.amberColor,
-                                      ),
-                                      SizedBox(width: 4),
-                                      Text(
-                                        'Vừa thông báo',
-                                        style: TextStyle(
-                                          color: AppTheme.amberColor,
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 11,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainerHighest,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  _kindLabel(kind),
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 9,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.inverseSurface,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  current.posOrType.toUpperCase(),
-                                  style: TextStyle(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onInverseSurface,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
-                              if (current.cefrLevel != null)
-                                CefrBadge(level: current.cefrLevel),
+                              if (card.item.cefrLevel != null)
+                                CefrBadge(level: card.item.cefrLevel),
                             ],
                           ),
                           const SizedBox(height: 20),
-                          _buildCardPrompt(context, current),
-                          if (_isAnswerRevealed)
-                            _buildRevealedDetails(context, current),
+                          _buildCardBody(context, card),
+                          if (outcome != null)
+                            _buildRevealedFeedback(context, card, outcome),
                         ],
                       ),
                     ),
@@ -995,54 +1807,29 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-
-              if (_isAnswerRevealed) ...[
-                const Text(
-                  'Mức độ ghi nhớ (SM-2):',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Colors.grey,
+              if (isIntro) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _handleIntroContinue,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('Đã xem, bắt đầu ghi nhớ'),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    _buildRatingButton(
-                      quality: 1,
-                      label: 'Quên',
-                      sub: '1 ngày',
-                      color: AppTheme.redColor,
-                      suggested: _typedCorrect == false,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildRatingButton(
-                      quality: 3,
-                      label: 'Khó',
-                      sub: 'vừa sức',
-                      color: AppTheme.amberColor,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildRatingButton(
-                      quality: 4,
-                      label: 'Tốt',
-                      sub: 'nhớ rõ',
-                      color: AppTheme.primaryColor,
-                      suggested: _typedCorrect == true,
-                    ),
-                    const SizedBox(width: 8),
-                    _buildRatingButton(
-                      quality: 5,
-                      label: 'Dễ',
-                      sub: 'nhuần nhuyễn',
-                      color: AppTheme.greenColor,
-                    ),
-                  ],
-                ),
-              ] else ...[
+                const SizedBox(height: 4),
                 TextButton.icon(
-                  onPressed: _markMastered,
-                  icon: const Icon(Icons.skip_next_outlined),
-                  label: const Text('Đã biết từ này (Bỏ qua)'),
+                  onPressed: _isSubmitting ? null : _startKnownCheck,
+                  icon: const Icon(Icons.verified_outlined, size: 18),
+                  label: const Text('Tôi đã biết từ này (kiểm tra nhanh)'),
+                ),
+              ] else if (outcome != null) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSubmitting ? null : _advanceToNextCard,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('Tiếp tục'),
+                  ),
                 ),
               ],
               const SizedBox(height: 8),
@@ -1053,33 +1840,29 @@ class _ReviewScreenState extends State<ReviewScreen> {
     );
   }
 
-  Widget _buildRatingButton({
-    required int quality,
-    required String label,
-    required String sub,
-    required Color color,
-    bool suggested = false,
-  }) {
-    return Expanded(
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color,
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          side: suggested
-              ? const BorderSide(color: Colors.white, width: 2.5)
-              : null,
-        ),
-        onPressed: () => _answerQuality(quality),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text(
-              sub,
-              style: const TextStyle(fontSize: 10, color: Colors.white70),
-            ),
+  Widget _pill(String label, Color color, {Color? bg, IconData? icon}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg ?? color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
           ],
-        ),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 11,
+            ),
+          ),
+        ],
       ),
     );
   }

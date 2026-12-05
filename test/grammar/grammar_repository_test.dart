@@ -25,15 +25,15 @@ void main() {
   });
 
   group('Grammar lessons asset & repository', () {
-    test('assets/seed/grammar/lessons.json contains 30 valid lessons and 240 exercises across A1-C1', () async {
+    test('assets/seed/grammar/lessons.json contains 40 valid lessons and 320 exercises across A1-C1', () async {
       final lessons = await repo.getLessons();
-      expect(lessons.length, 30);
+      expect(lessons.length, 40);
 
       final totalExercises = lessons.fold<int>(
         0,
         (sum, l) => sum + l.exercises.length,
       );
-      expect(totalExercises, 240);
+      expect(totalExercises, 320);
 
       final levels = lessons.map((l) => l.cefrLevel).toSet();
       expect(levels, {'A1', 'A2', 'B1', 'B2', 'C1'});
@@ -59,7 +59,7 @@ void main() {
         'gram-c1-cleft-sentences',
       ];
       final actualIds = lessons.map((l) => l.id).toSet();
-      expect(actualIds, hasLength(30));
+      expect(actualIds, hasLength(40));
       expect(actualIds.containsAll(legacyIds), isTrue);
 
       for (final lesson in lessons) {
@@ -101,11 +101,11 @@ void main() {
     });
 
     test('filters lessons by CEFR level', () async {
-      expect(await repo.getLessons(cefrLevel: 'A1'), hasLength(6));
-      expect(await repo.getLessons(cefrLevel: 'A2'), hasLength(6));
-      expect(await repo.getLessons(cefrLevel: 'B1'), hasLength(7));
-      expect(await repo.getLessons(cefrLevel: 'B2'), hasLength(7));
-      expect(await repo.getLessons(cefrLevel: 'C1'), hasLength(4));
+      expect(await repo.getLessons(cefrLevel: 'A1'), hasLength(8));
+      expect(await repo.getLessons(cefrLevel: 'A2'), hasLength(8));
+      expect(await repo.getLessons(cefrLevel: 'B1'), hasLength(9));
+      expect(await repo.getLessons(cefrLevel: 'B2'), hasLength(9));
+      expect(await repo.getLessons(cefrLevel: 'C1'), hasLength(6));
     });
 
     test('pickSessionExercises picks 5 exercises including all 3 types', () async {
@@ -127,7 +127,7 @@ void main() {
       );
     });
 
-    test('submitPracticeResult persists SM-2 progress and computes due lessons', () async {
+    test('submitPracticeResult persists FSRS progress and computes due lessons', () async {
       final t0 = DateTime(2026, 12, 1, 8, 0);
       final prog = await repo.submitPracticeResult(
         lessonId: 'gram-a1-present-simple',
@@ -137,13 +137,15 @@ void main() {
       );
 
       expect(prog.status, 'review');
-      expect(prog.intervalDays, 1.0);
+      expect(prog.intervalDays, greaterThanOrEqualTo(1.0));
+      expect(prog.fsrsStability, greaterThan(0.0));
+      expect(prog.fsrsDifficulty, inInclusiveRange(1.0, 10.0));
       expect(prog.bestAccuracy, 1.0);
 
       expect(await repo.getDueLessons(now: t0), isEmpty);
 
       final dueLater = await repo.getDueLessons(
-        now: t0.add(const Duration(days: 2)),
+        now: t0.add(Duration(days: prog.intervalDays.ceil() + 1)),
       );
       expect(dueLater.map((l) => l.id), ['gram-a1-present-simple']);
     });

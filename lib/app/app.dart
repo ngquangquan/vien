@@ -7,6 +7,7 @@ import '../core/database/seed_service.dart';
 import '../core/backup/backup_service.dart';
 import '../core/notifications/notification_service.dart';
 import '../core/speaking/speaking_service.dart';
+import '../core/tts/tts_service.dart';
 import '../features/vocabulary/data/vocabulary_repository.dart';
 import '../features/phrases/data/phrases_repository.dart';
 import '../features/tags/data/tags_repository.dart';
@@ -16,6 +17,7 @@ import '../features/settings/data/settings_repository.dart';
 import '../features/speaking/data/speaking_repository.dart';
 import '../features/grammar/data/grammar_repository.dart';
 import '../features/phrases/presentation/phrase_detail_screen.dart';
+import '../features/review/presentation/review_screen.dart';
 import '../features/vocabulary/presentation/headword_detail_screen.dart';
 import 'main_scaffold.dart';
 import 'theme.dart';
@@ -48,6 +50,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   late final GrammarRepository grammarRepo;
   late final SpeakingService speakingService;
   bool _isReady = false;
+  bool _seedFailed = false;
   double _seedProgress = 0;
   String _seedMessage = 'Đang chuẩn bị dữ liệu...';
 
@@ -83,12 +86,29 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   }
 
   Future<void> _initApp() async {
+    if (mounted && _seedFailed) {
+      setState(() {
+        _seedFailed = false;
+        _seedProgress = 0;
+        _seedMessage = 'Đang chuẩn bị dữ liệu...';
+      });
+    }
     final seeded = await _seedAssets();
     if (!seeded) return;
 
     try {
+      final prefs = await settingsRepo.getPreferences();
+      await TtsService().setSpeechRate(prefs.ttsSpeechRate);
+    } catch (e) {
+      debugPrint('TTS rate load error: $e');
+    }
+
+    try {
       // Initialize notification service
-      await widget.notifService.initialize(onSelectNotification: _openPayload);
+      await widget.notifService.initialize(
+        onSelectNotification: _openPayload,
+        onActionHandled: () => unawaited(_rescheduleReminders()),
+      );
     } catch (e, st) {
       debugPrint('Notification initialization error: $e\n$st');
     }
@@ -153,6 +173,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
       debugPrint('Seed initialization error: $e\n$st');
       if (mounted) {
         setState(() {
+          _seedFailed = true;
           _seedMessage = 'Không thể nạp dữ liệu. $e';
         });
       }
@@ -165,30 +186,58 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     final navigator = navigatorKey.currentState;
     if (navigator == null) return;
 
-    if (payload.startsWith('vocabulary:')) {
-      final headwordId = payload.substring('vocabulary:'.length);
-      if (headwordId.isEmpty) return;
+    if (payload == '/review') {
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) => HeadwordDetailScreen(
-            headwordId: headwordId,
-            vocabRepo: vocabRepo,
+          builder: (_) => ReviewScreen(
+            reviewRepo: reviewRepo,
+            settingsRepo: settingsRepo,
+            speakingService: speakingService,
+            notifService: widget.notifService,
           ),
         ),
       );
       return;
     }
 
-    if (payload.startsWith('phrase:')) {
-      final phraseId = payload.substring('phrase:'.length);
-      if (phraseId.isEmpty) return;
+    final parsed = NotificationPayload.parse(payload);
+    if (parsed == null) return;
+
+    if (parsed.isRecall && parsed.studyItemId != null) {
       navigator.push(
         MaterialPageRoute<void>(
-          builder: (_) =>
-              PhraseDetailScreen(phraseId: phraseId, phrasesRepo: phrasesRepo),
+          builder: (_) => ReviewScreen(
+            reviewRepo: reviewRepo,
+            settingsRepo: settingsRepo,
+            speakingService: speakingService,
+            notifService: widget.notifService,
+            focusStudyItemId: parsed.studyItemId,
+          ),
         ),
       );
+      return;
     }
+
+    if (parsed.isPhrase) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => PhraseDetailScreen(
+            phraseId: parsed.targetId,
+            phrasesRepo: phrasesRepo,
+          ),
+        ),
+      );
+      return;
+    }
+
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => HeadwordDetailScreen(
+          headwordId: parsed.targetId,
+          vocabRepo: vocabRepo,
+        ),
+      ),
+    );
   }
 
   Future<void> _openLaunchNotification() async {
@@ -212,22 +261,41 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Đang khởi tạo từ điển offline: $percent%',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: LinearProgressIndicator(value: _seedProgress),
-                  ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Text(_seedMessage, textAlign: TextAlign.center),
-                  ),
+                  if (_seedFailed) ...[
+                    const Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: AppTheme.redColor,
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(_seedMessage, textAlign: TextAlign.center),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                      onPressed: _initApp,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Thử lại'),
+                    ),
+                  ] else ...[
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Đang khởi tạo từ điển offline: $percent%',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: LinearProgressIndicator(value: _seedProgress),
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Text(_seedMessage, textAlign: TextAlign.center),
+                    ),
+                  ],
                 ],
               ),
             ),

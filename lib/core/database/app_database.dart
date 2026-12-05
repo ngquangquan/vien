@@ -48,7 +48,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? e]) : super(e ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +68,18 @@ class AppDatabase extends _$AppDatabase {
               DELETE FROM study_items WHERE id = OLD.id;
             END;
           ''');
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.addColumn(learningProgress, learningProgress.learningStep);
+        await m.addColumn(learningProgress, learningProgress.lastSpotCheckAtMs);
+        await m.addColumn(learningProgress, learningProgress.isLeech);
+      }
+      if (from < 3) {
+        await m.addColumn(learningProgress, learningProgress.mnemonic);
+        await m.addColumn(learningProgress, learningProgress.fsrsStability);
+        await m.addColumn(learningProgress, learningProgress.fsrsDifficulty);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON;');

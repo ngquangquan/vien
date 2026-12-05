@@ -420,7 +420,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Lịch ôn SM-2 tiếp theo: sau $days ngày',
+                      'Lịch ôn FSRS tiếp theo: sau $days ngày',
                       style: const TextStyle(fontSize: 15, color: Colors.grey),
                     ),
                     const SizedBox(height: 24),

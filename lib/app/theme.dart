@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 
 class AppTheme {
   static const primaryColor = Color(0xFF2563EB); // Royal Blue
-  static const primaryDark = Color(0xFF1D4ED8);
   static const accentColor = Color(0xFF0D9488); // Teal
   static const secondaryColor = Color(0xFF6366F1); // Indigo
   static const amberColor = Color(0xFFF59E0B);

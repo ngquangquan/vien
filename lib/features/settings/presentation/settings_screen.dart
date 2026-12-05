@@ -54,6 +54,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _updateDailyGoal(int goal) async {
     final updated = _prefs.copyWith(dailyGoal: goal);
     await widget.settingsRepo.savePreferences(updated);
+    if (!mounted) return;
     setState(() => _prefs = updated);
   }
 
@@ -210,6 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onChanged: (val) async {
                             final updated = _prefs.copyWith(reminderEnabled: val);
                             await widget.settingsRepo.savePreferences(updated);
+                            if (!mounted) return;
                             setState(() => _prefs = updated);
                             if (val) {
                               await widget.notifService.requestPermission();
@@ -308,19 +310,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               const Text('Tốc độ đọc:', style: TextStyle(fontWeight: FontWeight.w500)),
                               const SizedBox(width: 8),
-                              Text('${(TtsService().speechRate * 100).toInt()}%', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+                              Text('${(_prefs.ttsSpeechRate * 100).round()}%', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
                             ],
                           ),
                           Slider(
-                            value: TtsService().speechRate,
+                            value: _prefs.ttsSpeechRate.clamp(0.2, 1.0),
                             min: 0.2,
                             max: 1.0,
                             divisions: 8,
-                            label: '${(TtsService().speechRate * 100).toInt()}%',
+                            label: '${(_prefs.ttsSpeechRate * 100).round()}%',
                             onChanged: (val) {
                               setState(() {
-                                TtsService().setSpeechRate(val);
+                                _prefs = _prefs.copyWith(ttsSpeechRate: val);
                               });
+                              TtsService().setSpeechRate(val);
+                            },
+                            onChangeEnd: (val) async {
+                              final updated = _prefs.copyWith(
+                                ttsSpeechRate: val,
+                              );
+                              await widget.settingsRepo.savePreferences(
+                                updated,
+                              );
                             },
                           ),
                           const SizedBox(height: 4),

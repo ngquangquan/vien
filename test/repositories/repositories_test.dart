@@ -269,10 +269,12 @@ void main() {
           db.learningProgress,
         )..where((p) => p.studyItemId.equals(studyItemId))).getSingle();
         expect(p1.repetitionCount, 1);
-        expect(p1.intervalDays, 1.0);
+        expect(p1.intervalDays, greaterThanOrEqualTo(1.0));
+        expect(p1.fsrsStability, greaterThan(0.0));
+        expect(p1.fsrsDifficulty, inInclusiveRange(1.0, 10.0));
         expect(p1.status, 'review');
 
-        // Second successful review (quality 4)
+        // Second successful review (quality 4) expands interval further
         await reviewRepo.submitReviewResult(
           studyItemId: studyItemId,
           quality: 4,
@@ -283,9 +285,10 @@ void main() {
           db.learningProgress,
         )..where((p) => p.studyItemId.equals(studyItemId))).getSingle();
         expect(p2.repetitionCount, 2);
-        expect(p2.intervalDays, 6.0);
+        expect(p2.intervalDays, greaterThan(p1.intervalDays));
 
-        // Failure resets repetition count to 0 and interval to 1 day
+        // Failure on a well-known item shortens interval to 1 day and keeps
+        // repetition at 1 (partial reset instead of starting from 0)
         await reviewRepo.submitReviewResult(
           studyItemId: studyItemId,
           quality: 1,
@@ -295,7 +298,7 @@ void main() {
         final p3 = await (db.select(
           db.learningProgress,
         )..where((p) => p.studyItemId.equals(studyItemId))).getSingle();
-        expect(p3.repetitionCount, 0);
+        expect(p3.repetitionCount, 1);
         expect(p3.intervalDays, 1.0);
         expect(p3.lapses, 1);
         expect(p3.status, 'learning');

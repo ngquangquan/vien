@@ -1,0 +1,1185 @@
+{
+  "version": 1,
+  "passages": [
+    {
+      "id": "read-a1-morning-routine",
+      "cefrLevel": "A1",
+      "topic": "Đời sống",
+      "title": "A Calm Morning Routine",
+      "estimatedMinutes": 2,
+      "keyWords": ["routine", "breakfast", "fresh", "quiet", "prepare"],
+      "paragraphs": [
+        {
+          "en": "Lan wakes up at six thirty every weekday. She opens the window to let in the fresh morning air and drinks a large glass of warm water.",
+          "vi": "Lan thức dậy lúc 6 giờ 30 mỗi ngày trong tuần. Cô mở cửa sổ để đón không khí sáng trong lành và uống một cốc lớn nước ấm."
+        },
+        {
+          "en": "Before checking her phone, she spends ten minutes reviewing five English words. The house is still quiet, so it is easy for her to focus.",
+          "vi": "Trước khi kiểm tra điện thoại, cô dành mười phút ôn năm từ tiếng Anh. Căn nhà vẫn còn yên tĩnh nên cô rất dễ tập trung."
+        },
+        {
+          "en": "At seven o'clock, she prepares a simple breakfast with eggs, bread, and fruit. Then she rides her bicycle to work feeling calm and ready for the day.",
+          "vi": "Lúc 7 giờ, cô chuẩn bị bữa sáng đơn giản với trứng, bánh mì và trái cây. Sau đó cô đạp xe đi làm với tâm trạng thư thái và sẵn sàng cho ngày mới."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-1-1",
+          "question": "What does Lan do before checking her phone?",
+          "options": [
+            "She rides her bicycle to work.",
+            "She reviews five English words.",
+            "She cooks lunch for her family.",
+            "She watches the morning news."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 nêu rõ: 'Before checking her phone, she spends ten minutes reviewing five English words.'"
+        },
+        {
+          "id": "rq-a1-1-2",
+          "question": "Why is it easy for Lan to focus in the morning?",
+          "options": [
+            "Because she drinks strong coffee.",
+            "Because the house is still quiet.",
+            "Because she studies with her friends.",
+            "Because she works from home."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 nói: 'The house is still quiet, so it is easy for her to focus.'"
+        },
+        {
+          "id": "rq-a1-1-3",
+          "question": "How does Lan go to work?",
+          "options": ["By bus", "By motorbike", "By bicycle", "On foot"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 viết: 'Then she rides her bicycle to work...'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-weekend-market",
+      "cefrLevel": "A1",
+      "topic": "Mua sắm",
+      "title": "At the Local Weekend Market",
+      "estimatedMinutes": 2,
+      "keyWords": ["market", "vegetables", "friendly", "basket", "bargain"],
+      "paragraphs": [
+        {
+          "en": "Every Sunday morning, Minh walks with his mother to the neighborhood market. The small street is full of bright colors and friendly voices.",
+          "vi": "Mỗi sáng Chủ nhật, Minh đi bộ cùng mẹ tới chợ khu phố. Con phố nhỏ tràn ngập sắc màu tươi sáng và những giọng nói thân thiện."
+        },
+        {
+          "en": "They buy green vegetables, ripe mangoes, and fresh flowers for the kitchen table. Minh carries a reusable cloth bag so they do not need plastic bags.",
+          "vi": "Họ mua rau xanh, xoài chín và hoa tươi cho bàn ăn. Minh mang theo túi vải tái sử dụng để không cần dùng túi nilon."
+        },
+        {
+          "en": "Before going home, they stop at a small stall for hot noodle soup. Minh loves Sunday mornings because the food is delicious and the prices are fair.",
+          "vi": "Trước khi về nhà, họ ghé một quán nhỏ ăn phở nóng. Minh yêu thích sáng Chủ nhật vì đồ ăn ngon và giá cả phải chăng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-2-1",
+          "question": "When do Minh and his mother go to the market?",
+          "options": ["Saturday evening", "Sunday morning", "Monday afternoon", "Friday morning"],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 mở đầu bằng 'Every Sunday morning'."
+        },
+        {
+          "id": "rq-a1-2-2",
+          "question": "Why does Minh carry a cloth bag?",
+          "options": [
+            "To avoid using plastic bags",
+            "Because it is heavier",
+            "To sell it at the market",
+            "To keep the soup hot"
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2 nói: 'so they do not need plastic bags.'"
+        },
+        {
+          "id": "rq-a1-2-3",
+          "question": "What do they eat before going home?",
+          "options": ["Fried rice", "Bread and eggs", "Hot noodle soup", "Fresh mangoes"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3: 'they stop at a small stall for hot noodle soup.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-city-library",
+      "cefrLevel": "A1",
+      "topic": "Giáo dục",
+      "title": "My Favorite Place to Study",
+      "estimatedMinutes": 2,
+      "keyWords": ["library", "borrow", "quiet", "desk", "helpful"],
+      "paragraphs": [
+        {
+          "en": "Near my apartment there is a small public library. It opens from eight in the morning until seven in the evening, six days a week.",
+          "vi": "Gần căn hộ của tôi có một thư viện công cộng nhỏ. Nơi đây mở cửa từ 8 giờ sáng đến 7 giờ tối, sáu ngày mỗi tuần."
+        },
+        {
+          "en": "Inside, there are wooden desks near big windows and thousands of books on tall shelves. Anyone with a library card can borrow up to five books for free.",
+          "vi": "Bên trong có những chiếc bàn gỗ gần cửa sổ lớn và hàng nghìn cuốn sách trên các kệ cao. Bất kỳ ai có thẻ thư viện đều có thể mượn tối đa năm cuốn sách miễn phí."
+        },
+        {
+          "en": "The staff are always kind and helpful. Whenever I want an easy English story to read, they show me the exact shelf.",
+          "vi": "Nhân viên ở đây luôn tử tế và nhiệt tình. Bất cứ khi nào tôi muốn tìm truyện tiếng Anh dễ đọc, họ đều chỉ đúng kệ cho tôi."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-3-1",
+          "question": "How many books can a visitor borrow with a library card?",
+          "options": ["Two", "Three", "Up to five", "Ten"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 2: 'can borrow up to five books for free.'"
+        },
+        {
+          "id": "rq-a1-3-2",
+          "question": "What time does the library close?",
+          "options": ["Five in the evening", "Six in the evening", "Seven in the evening", "Eight in the evening"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 1: 'until seven in the evening'."
+        },
+        {
+          "id": "rq-a1-3-3",
+          "question": "How do the library staff help the writer?",
+          "options": [
+            "They translate books into Vietnamese.",
+            "They show where easy English stories are.",
+            "They drive the writer home.",
+            "They lend laptops for free."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'Whenever I want an easy English story to read, they show me the exact shelf.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-rainy-afternoon",
+      "cefrLevel": "A1",
+      "topic": "Thời tiết",
+      "title": "A Sudden Rainy Afternoon",
+      "estimatedMinutes": 2,
+      "keyWords": ["sudden", "umbrella", "cloud", "shelter", "rainbow"],
+      "paragraphs": [
+        {
+          "en": "This morning the sky was bright blue, so Nam left his umbrella at home. However, around three in the afternoon, dark gray clouds quickly covered the city.",
+          "vi": "Sáng nay bầu trời xanh trong nên Nam để ô ở nhà. Tuy nhiên, khoảng 3 giờ chiều, mây xám đen nhanh chóng phủ kín thành phố."
+        },
+        {
+          "en": "Ten minutes later, heavy rain began to fall while Nam was walking to the bus stop. He ran into a nearby coffee shop to wait until the rain stopped.",
+          "vi": "Mười phút sau, mưa lớn bắt đầu rơi khi Nam đang đi bộ ra trạm xe buýt. Cậu chạy vào một quán cà phê gần đó để đợi tạnh mưa."
+        },
+        {
+          "en": "He ordered a cup of hot ginger tea and listened to the rain on the glass. Half an hour later, the sun came back out and a bright rainbow appeared in the sky.",
+          "vi": "Cậu gọi một tách trà gừng nóng và nghe tiếng mưa rơi trên kính. Nửa giờ sau, mặt trời ló dạng trở lại và một cầu vồng rực rỡ hiện lên trên bầu trời."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-4-1",
+          "question": "Why did Nam leave his umbrella at home?",
+          "options": [
+            "He lost it yesterday.",
+            "The sky was bright blue in the morning.",
+            "He planned to take a taxi.",
+            "His bag was too small."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'This morning the sky was bright blue, so Nam left his umbrella at home.'"
+        },
+        {
+          "id": "rq-a1-4-2",
+          "question": "Where did Nam wait during the heavy rain?",
+          "options": ["At the bus stop", "Inside a library", "In a nearby coffee shop", "At his office"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 2: 'He ran into a nearby coffee shop to wait until the rain stopped.'"
+        },
+        {
+          "id": "rq-a1-4-3",
+          "question": "What happened half an hour later?",
+          "options": [
+            "The rain got heavier.",
+            "The sun returned and a rainbow appeared.",
+            "The coffee shop closed.",
+            "Nam caught a cold."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'the sun came back out and a bright rainbow appeared in the sky.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a2-train-trip",
+      "cefrLevel": "A2",
+      "topic": "Du lịch",
+      "title": "Taking the Coastal Train",
+      "estimatedMinutes": 3,
+      "keyWords": ["coastal", "scenery", "comfortable", "passenger", "window"],
+      "paragraphs": [
+        {
+          "en": "Last month, my cousin and I took the train from Da Nang to Hue instead of flying or taking a bus. We booked window seats early because everyone says the coastal scenery is unforgettable.",
+          "vi": "Tháng trước, tôi và anh họ đi tàu từ Đà Nẵng ra Huế thay vì bay hay đi xe khách. Chúng tôi đặt sớm ghế cạnh cửa sổ vì ai cũng bảo cảnh ven biển khó quên lắm."
+        },
+        {
+          "en": "As the train climbed slowly along the mountain pass, we saw deep blue water on one side and green forests on the other. Several passengers stood up carefully to take photos of the quiet beaches below.",
+          "vi": "Khi tàu chầm chậm leo dọc theo đèo núi, chúng tôi thấy biển xanh thẳm một bên và rừng xanh bên kia. Nhiều hành khách cẩn thận đứng dậy chụp ảnh những bãi biển yên bình phía dưới."
+        },
+        {
+          "en": "The trip took about three hours, which was slightly slower than driving through the tunnel. Still, we both agreed that the peaceful view and comfortable seats made the journey the best part of our holiday.",
+          "vi": "Chuyến đi mất khoảng ba tiếng, hơi chậm hơn so với lái xe qua hầm. Dù vậy, cả hai chúng tôi đều đồng ý rằng khung cảnh bình yên và ghế ngồi thoải mái đã khiến chuyến tàu trở thành phần tuyệt nhất của kỳ nghỉ."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-1-1",
+          "question": "Why did they book window seats early?",
+          "options": [
+            "Window seats were cheaper.",
+            "They wanted to enjoy the coastal scenery.",
+            "The train was nearly empty.",
+            "They needed extra space for luggage."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'because everyone says the coastal scenery is unforgettable.'"
+        },
+        {
+          "id": "rq-a2-1-2",
+          "question": "How did the train journey compare to driving through the tunnel?",
+          "options": [
+            "It was much faster.",
+            "It was slightly slower.",
+            "It cost twice as much.",
+            "It was less comfortable."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'which was slightly slower than driving through the tunnel.'"
+        },
+        {
+          "id": "rq-a2-1-3",
+          "question": "What did the writer think of the train ride overall?",
+          "options": [
+            "It was too long and boring.",
+            "It was the best part of the holiday.",
+            "It was too crowded to take photos.",
+            "They preferred taking a bus."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'made the journey the best part of our holiday.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a2-cooking-home",
+      "cefrLevel": "A2",
+      "topic": "Ẩm thực & Sức khỏe",
+      "title": "Learning to Cook Simple Meals",
+      "estimatedMinutes": 3,
+      "keyWords": ["ingredient", "recipe", "healthy", "budget", "skill"],
+      "paragraphs": [
+        {
+          "en": "When Tuan first moved to the city for work, he ordered takeout almost every evening. After two months, he noticed two problems: he spent too much money and he always felt tired after heavy meals.",
+          "vi": "Khi Tuấn mới lên thành phố đi làm, anh gọi đồ ăn ngoài hầu như mỗi tối. Sau hai tháng, anh nhận ra hai vấn đề: anh tiêu quá nhiều tiền và luôn cảm thấy mệt mỏi sau những bữa ăn nhiều dầu mỡ."
+        },
+        {
+          "en": "He decided to learn five simple recipes that take less than twenty minutes to cook. Every Sunday, he buys fresh ingredients such as chicken, tofu, carrots, and leafy greens for the whole week.",
+          "vi": "Anh quyết định học năm công thức đơn giản mất chưa đầy 20 phút để nấu. Mỗi Chủ nhật, anh mua nguyên liệu tươi như thịt gà, đậu phụ, cà rốt và rau xanh cho cả tuần."
+        },
+        {
+          "en": "Now Tuan saves nearly half of his food budget and sleeps much better at night. He says cooking is not just a way to save money; it is also a relaxing skill after a busy day at the office.",
+          "vi": "Giờ Tuấn tiết kiệm được gần một nửa ngân sách ăn uống và ngủ ngon hơn hẳn vào ban đêm. Anh nói nấu ăn không chỉ để tiết kiệm tiền mà còn là một kỹ năng giúp thư giãn sau ngày bận rộn ở văn phòng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-2-1",
+          "question": "What problems did Tuan notice after ordering takeout for two months?",
+          "options": [
+            "He gained weight and lost his job.",
+            "He spent too much money and felt tired.",
+            "Delivery always arrived late.",
+            "He had no kitchen space."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'he spent too much money and he always felt tired after heavy meals.'"
+        },
+        {
+          "id": "rq-a2-2-2",
+          "question": "How long do Tuan's five recipes take to cook?",
+          "options": ["About an hour", "Exactly thirty minutes", "Less than twenty minutes", "Five minutes"],
+          "correctIndex": 2,
+          "explanation": "Đoạn 2: 'five simple recipes that take less than twenty minutes to cook.'"
+        },
+        {
+          "id": "rq-a2-2-3",
+          "question": "Besides saving money, what benefit does cooking bring Tuan?",
+          "options": [
+            "He wants to open a restaurant.",
+            "He sleeps better and finds it relaxing.",
+            "He eats with coworkers every day.",
+            "He buys fewer vegetables."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu anh ngủ ngon hơn ('sleeps much better') và coi nấu ăn là kỹ năng thư giãn ('a relaxing skill')."
+        }
+      ]
+    },
+    {
+      "id": "read-a2-walking-habit",
+      "cefrLevel": "A2",
+      "topic": "Sức khỏe",
+      "title": "Ten Thousand Steps or Just Twenty Minutes?",
+      "estimatedMinutes": 3,
+      "keyWords": ["energy", "habit", "regular", "mood", "schedule"],
+      "paragraphs": [
+        {
+          "en": "Many fitness apps encourage people to walk ten thousand steps every day. While that is a great goal, busy workers sometimes give up completely when they feel the target is too high.",
+          "vi": "Nhiều ứng dụng thể dục khuyến khích mọi người đi bộ 10.000 bước mỗi ngày. Dù đó là mục tiêu tốt, người đi làm bận rộn đôi khi bỏ cuộc hoàn toàn khi thấy đích đến quá cao."
+        },
+        {
+          "en": "Health experts point out that even a brisk twenty-minute walk after lunch can improve your mood and boost afternoon energy. You do not need special shoes or an expensive gym membership to start.",
+          "vi": "Các chuyên gia sức khỏe chỉ ra rằng ngay cả việc đi bộ nhanh 20 phút sau bữa trưa cũng có thể cải thiện tâm trạng và tăng năng lượng buổi chiều. Bạn không cần giày đặc biệt hay thẻ phòng gym đắt tiền để bắt đầu."
+        },
+        {
+          "en": "The secret is making walking fit naturally into your schedule. Getting off the bus one stop early or taking the stairs instead of the lift adds up quickly over a whole month.",
+          "vi": "Bí quyết là biến việc đi bộ hòa nhập tự nhiên vào lịch trình của bạn. Xuống xe buýt sớm một trạm hoặc đi cầu thang bộ thay vì thang máy sẽ cộng dồn rất nhanh sau cả tháng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-3-1",
+          "question": "Why do busy workers sometimes stop walking altogether?",
+          "options": [
+            "Walking hurts their knees.",
+            "They feel ten thousand steps is too high a target.",
+            "Gym memberships are always sold out.",
+            "Fitness apps do not work offline."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'busy workers sometimes give up completely when they feel the target is too high.'"
+        },
+        {
+          "id": "rq-a2-3-2",
+          "question": "What does a brisk twenty-minute walk after lunch help with?",
+          "options": [
+            "Improving mood and afternoon energy",
+            "Replacing sleep at night",
+            "Learning new recipes",
+            "Saving bus fare only"
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2: 'improve your mood and boost afternoon energy.'"
+        },
+        {
+          "id": "rq-a2-3-3",
+          "question": "Which practical tip is mentioned in paragraph 3?",
+          "options": [
+            "Run five kilometers before breakfast",
+            "Buy expensive running shoes",
+            "Get off the bus one stop early",
+            "Walk only on weekends"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 gợi ý: 'Getting off the bus one stop early or taking the stairs instead of the lift'."
+        }
+      ]
+    },
+    {
+      "id": "read-a2-online-review",
+      "cefrLevel": "A2",
+      "topic": "Công nghệ",
+      "title": "How to Spot Useful Product Reviews",
+      "estimatedMinutes": 3,
+      "keyWords": ["review", "detailed", "average", "honest", "compare"],
+      "paragraphs": [
+        {
+          "en": "Before buying headphones or a backpack online, almost everyone checks the customer reviews. However, a five-star average does not always tell the full story.",
+          "vi": "Trước khi mua tai nghe hay ba lô trực tuyến, hầu như ai cũng xem đánh giá của khách hàng. Tuy nhiên, điểm trung bình 5 sao không phải lúc nào cũng nói lên toàn bộ câu chuyện."
+        },
+        {
+          "en": "Very short comments like 'Great product!' are rarely helpful. Instead, look for detailed reviews that explain how the item performs after several weeks of real use, including both strengths and small flaws.",
+          "vi": "Những bình luận quá ngắn như 'Sản phẩm tuyệt vời!' hiếm khi hữu ích. Thay vào đó, hãy tìm các đánh giá chi tiết giải thích món đồ hoạt động ra sao sau vài tuần dùng thực tế, gồm cả ưu điểm lẫn khuyết điểm nhỏ."
+        },
+        {
+          "en": "It is also smart to read a few three-star and four-star ratings. Those buyers are usually honest and balanced, helping you decide whether a product truly matches your needs.",
+          "vi": "Đọc vài đánh giá 3 sao và 4 sao cũng rất khôn ngoan. Những người mua đó thường trung thực và cân bằng, giúp bạn quyết định sản phẩm có thật sự phù hợp nhu cầu hay không."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-4-1",
+          "question": "What kind of reviews are most useful according to the text?",
+          "options": [
+            "Very short five-star comments",
+            "Detailed reviews mentioning both strengths and flaws",
+            "Only one-star angry reviews",
+            "Reviews written before the item arrives"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 khuyên tìm 'detailed reviews... including both strengths and small flaws.'"
+        },
+        {
+          "id": "rq-a2-4-2",
+          "question": "Why does the author suggest reading three-star and four-star ratings?",
+          "options": [
+            "They are always written by experts.",
+            "They are usually honest and balanced.",
+            "They contain discount coupons.",
+            "They are shorter to read."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'Those buyers are usually honest and balanced'."
+        },
+        {
+          "id": "rq-a2-4-3",
+          "question": "What does 'flaws' in paragraph 2 most closely mean?",
+          "options": ["Low prices", "Small weaknesses or defects", "Fast delivery", "Bright colors"],
+          "correctIndex": 1,
+          "explanation": "'flaws' đi đối lập với 'strengths' (ưu điểm), nghĩa là các khuyết điểm/điểm yếu nhỏ."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-spaced-repetition",
+      "cefrLevel": "B1",
+      "topic": "Giáo dục & Trí nhớ",
+      "title": "Why Studying Less Often Helps You Remember More",
+      "estimatedMinutes": 4,
+      "keyWords": ["memory", "forgetting", "recall", "interval", "effort"],
+      "paragraphs": [
+        {
+          "en": "Most students have tried cramming dozens of new words the night before an exam. It feels productive in the moment, yet a week later nearly eighty percent of those words have vanished from memory.",
+          "vi": "Hầu hết học sinh đều từng thử nhồi nhét hàng chục từ mới vào đêm trước kỳ thi. Lúc đó có cảm giác rất năng suất, nhưng một tuần sau gần 80% số từ đó đã biến mất khỏi trí nhớ."
+        },
+        {
+          "en": "Psychologists call this sharp drop the forgetting curve. The brain naturally clears out information that appears only once because it assumes the detail is not essential for daily life.",
+          "vi": "Các nhà tâm lý học gọi sự sụt giảm nhanh này là đường cong lãng quên. Não bộ tự nhiên xóa bỏ những thông tin chỉ xuất hiện một lần vì cho rằng chi tiết đó không thiết yếu cho cuộc sống hàng ngày."
+        },
+        {
+          "en": "Spaced repetition works with the brain instead of fighting it. By testing yourself right before you are about to forget—after one day, then three days, then a week—each successful recall sends a strong signal that the word matters.",
+          "vi": "Lặp lại ngắt quãng thuận theo cơ chế của não thay vì chống lại nó. Bằng cách tự kiểm tra ngay trước lúc sắp quên—sau 1 ngày, rồi 3 ngày, rồi 1 tuần—mỗi lần nhớ ra thành công sẽ gửi tín hiệu mạnh mẽ rằng từ đó rất quan trọng."
+        },
+        {
+          "en": "Crucially, active recall is far more effective than passive rereading. Struggling briefly to pull a word out of memory feels harder, but that exact mental effort is what strengthens long-term retention.",
+          "vi": "Quan trọng hơn cả, gợi nhớ chủ động hiệu quả hơn nhiều so với đọc lại thụ động. Cố gắng một chút để lục tìm từ trong trí nhớ có cảm giác vất vả hơn, nhưng chính nỗ lực tinh thần đó mới củng cố trí nhớ dài hạn."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-1-1",
+          "question": "Why does the brain quickly erase words studied only once?",
+          "options": [
+            "Because exams cause stress.",
+            "Because it assumes the information is not essential.",
+            "Because night study never works.",
+            "Because English spelling is irregular."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'because it assumes the detail is not essential for daily life.'"
+        },
+        {
+          "id": "rq-b1-1-2",
+          "question": "When is the best moment to review a word under spaced repetition?",
+          "options": [
+            "Every ten minutes all day",
+            "Right before you are about to forget it",
+            "Only once a month",
+            "After you have completely forgotten it for a year"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'By testing yourself right before you are about to forget'."
+        },
+        {
+          "id": "rq-b1-1-3",
+          "question": "According to paragraph 4, why does active recall beat passive rereading?",
+          "options": [
+            "It takes less mental effort.",
+            "The brief struggle to retrieve a word strengthens long-term memory.",
+            "It requires highlighting textbooks.",
+            "It lets you skip vocabulary practice."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 4 nhấn mạnh chính nỗ lực truy xuất ('that exact mental effort') củng cố trí nhớ dài hạn."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-remote-work",
+      "cefrLevel": "B1",
+      "topic": "Công việc",
+      "title": "Finding Boundaries While Working From Home",
+      "estimatedMinutes": 4,
+      "keyWords": ["boundary", "commute", "flexibility", "colleague", "focus"],
+      "paragraphs": [
+        {
+          "en": "Working from home saves hours of tiring commute time and offers welcome flexibility. However, many remote employees soon discover an unexpected downside: work slowly spills into their personal evenings.",
+          "vi": "Làm việc tại nhà tiết kiệm hàng giờ di chuyển mệt mỏi và mang lại sự linh hoạt đáng quý. Tuy nhiên, nhiều nhân viên làm từ xa sớm nhận ra một mặt trái bất ngờ: công việc dần tràn sang buổi tối cá nhân."
+        },
+        {
+          "en": "Without a physical trip from the office to home, the brain misses its usual cue that the workday has ended. Answering 'just one quick message' at nine at night keeps stress levels high.",
+          "vi": "Không có quãng đường di chuyển từ văn phòng về nhà, não bộ thiếu tín hiệu quen thuộc báo ngày làm việc đã kết thúc. Trả lời 'chỉ một tin nhắn nhanh' lúc 9 giờ tối khiến mức độ căng thẳng luôn ở mức cao."
+        },
+        {
+          "en": "Experienced remote workers solve this by creating clear shutdown rituals. They close their laptops at a fixed hour, tidy their desks, and go for a short walk to mark the shift from work to rest.",
+          "vi": "Những người làm từ xa có kinh nghiệm giải quyết việc này bằng cách tạo nghi thức kết thúc ngày làm rõ ràng. Họ gập máy tính đúng giờ cố định, dọn bàn và đi bộ ngắn để đánh dấu chuyển từ làm việc sang nghỉ ngơi."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-2-1",
+          "question": "What unexpected downside of remote work is highlighted?",
+          "options": [
+            "Higher commuting expenses",
+            "Work gradually spilling into personal evening time",
+            "Too many office meetings",
+            "Poor internet speed in cities"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'work slowly spills into their personal evenings.'"
+        },
+        {
+          "id": "rq-b1-2-2",
+          "question": "Why can skipping a commute affect mental rest?",
+          "options": [
+            "The brain loses a familiar signal that work is over.",
+            "Employees forget their passwords.",
+            "Colleagues refuse to send messages.",
+            "Desks become too small."
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2: 'the brain misses its usual cue that the workday has ended.'"
+        },
+        {
+          "id": "rq-b1-2-3",
+          "question": "What is a 'shutdown ritual' in paragraph 3?",
+          "options": [
+            "A software update installed at midnight",
+            "A consistent closing routine that marks the end of the workday",
+            "A weekly team lunch",
+            "A rule banning laptops at home"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 liệt kê các hành động lặp lại cố định (gập máy đúng giờ, dọn bàn, đi bộ ngắn) để báo hiệu kết thúc giờ làm."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-urban-parks",
+      "cefrLevel": "B1",
+      "topic": "Môi trường & Đô thị",
+      "title": "Why Small Pocket Parks Matter in Big Cities",
+      "estimatedMinutes": 4,
+      "keyWords": ["urban", "shade", "community", "temperature", "resident"],
+      "paragraphs": [
+        {
+          "en": "When people think of city parks, they usually picture massive green spaces with lakes and running tracks. Yet in densely populated cities, finding huge empty plots of land is almost impossible.",
+          "vi": "Khi nghĩ đến công viên thành phố, người ta thường hình dung những không gian xanh rộng lớn có hồ và đường chạy. Nhưng ở các đô thị đông đúc, tìm được khu đất trống khổng lồ gần như bất khả thi."
+        },
+        {
+          "en": "That is why urban planners are turning narrow empty corners between buildings into 'pocket parks.' Even a tiny garden with twenty trees and a few benches can lower local street temperatures by several degrees in summer.",
+          "vi": "Đó là lý do các nhà quy hoạch đô thị đang biến những góc đất hẹp giữa các tòa nhà thành 'công viên bỏ túi'. Ngay cả một khu vườn nhỏ với 20 cây xanh và vài ghế đá cũng có thể hạ nhiệt độ đường phố xung quanh đi vài độ vào mùa hè."
+        },
+        {
+          "en": "Just as importantly, these miniature parks give older residents a safe spot to chat and office workers a shaded place to eat lunch. Small green spaces quietly strengthen the sense of community across an entire neighborhood.",
+          "vi": "Quan trọng không kém, những công viên mini này mang lại cho người lớn tuổi nơi an toàn để trò chuyện và cho nhân viên văn phòng chỗ râm mát ăn trưa. Những mảng xanh nhỏ âm thầm gắn kết tinh thần cộng đồng khắp cả khu phố."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-3-1",
+          "question": "Why are pocket parks becoming popular in dense cities?",
+          "options": [
+            "Large empty plots of land are very hard to find.",
+            "Residents dislike lakes and running tracks.",
+            "Trees grow faster in small parks.",
+            "They replace all public transport."
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 1 & 2 cho thấy ở đô thị đông đúc rất khó tìm đất rộng, nên người ta tận dụng các góc đất hẹp."
+        },
+        {
+          "id": "rq-b1-3-2",
+          "question": "What environmental benefit of pocket parks is mentioned?",
+          "options": [
+            "They eliminate traffic jams.",
+            "They lower nearby street temperatures in summer.",
+            "They produce drinking water.",
+            "They prevent winter storms."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'lower local street temperatures by several degrees in summer.'"
+        },
+        {
+          "id": "rq-b1-3-3",
+          "question": "What social effect do pocket parks have on a neighborhood?",
+          "options": [
+            "They raise housing rent immediately.",
+            "They strengthen the sense of community.",
+            "They keep office workers indoors.",
+            "They reduce the number of shops."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'quietly strengthen the sense of community across an entire neighborhood.'"
+        }
+      ]
+    },
+    {
+      "id": "read-b1-sleep-creativity",
+      "cefrLevel": "B1",
+      "topic": "Khoa học & Sức khỏe",
+      "title": "Sleeping on a Difficult Problem",
+      "estimatedMinutes": 4,
+      "keyWords": ["solution", "rest", "pattern", "insight", "decision"],
+      "paragraphs": [
+        {
+          "en": "Have you ever stared at a tough puzzle for an hour, given up, and suddenly spotted the answer the next morning? That familiar experience is not pure luck; it reflects how the sleeping brain works.",
+          "vi": "Bạn đã bao giờ nhìn chằm chằm vào một bài toán khó suốt một giờ, bỏ cuộc, rồi sáng hôm sau bất ngờ nhìn ra đáp án chưa? Trải nghiệm quen thuộc đó không phải may mắn ngẫu nhiên mà phản ánh cách bộ não hoạt động khi ngủ."
+        },
+        {
+          "en": "During deep and dreaming sleep, the brain replays recent experiences and links new facts with older memories. Without the distractions of incoming messages and noise, it is much better at spotting hidden patterns.",
+          "vi": "Trong giấc ngủ sâu và giấc ngủ mơ, não phát lại các trải nghiệm gần đây và liên kết dữ kiện mới với ký ức cũ. Khi không bị phân tâm bởi tin nhắn hay tiếng ồn, não giỏi phát hiện các quy luật ẩn giấu hơn nhiều."
+        },
+        {
+          "en": "This is why the idiom 'sleep on it' makes solid scientific sense. Before making a major career or financial decision, giving yourself one full night of quality rest often leads to clearer judgment.",
+          "vi": "Đó là lý do thành ngữ 'sleep on it' (ngủ một giấc rồi tính) rất có cơ sở khoa học. Trước khi đưa ra quyết định lớn về nghề nghiệp hay tài chính, cho bản thân một đêm nghỉ ngơi chất lượng thường mang lại phán đoán sáng suốt hơn."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-4-1",
+          "question": "What does the brain do with recent experiences during sleep?",
+          "options": [
+            "It erases all memories from the day.",
+            "It replays them and links them with older memories.",
+            "It stops all electrical activity completely.",
+            "It only remembers spoken conversations."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'replays recent experiences and links new facts with older memories.'"
+        },
+        {
+          "id": "rq-b1-4-2",
+          "question": "What does the idiom 'sleep on it' mean based on paragraph 3?",
+          "options": [
+            "Ignore a problem forever",
+            "Wait until after a night's rest before deciding",
+            "Work late into the night without resting",
+            "Ask a friend to make the decision"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 giải thích: dành một đêm nghỉ ngơi trước khi đưa ra quyết định lớn."
+        },
+        {
+          "id": "rq-b1-4-3",
+          "question": "Why is the sleeping brain better at spotting patterns?",
+          "options": [
+            "Because it is free from incoming distractions and noise.",
+            "Because dreams are always logical.",
+            "Because caffeine wears off.",
+            "Because body temperature increases."
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2: 'Without the distractions of incoming messages and noise'."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-deep-reading",
+      "cefrLevel": "B2",
+      "topic": "Công nghệ & Giáo dục",
+      "title": "Skimming Screens vs. Deep Reading",
+      "estimatedMinutes": 5,
+      "keyWords": ["attention", "comprehension", "nuance", "empathy", "deliberate"],
+      "paragraphs": [
+        {
+          "en": "Every day, the average smartphone user scrolls through thousands of words across headlines, chats, and short posts. Yet literacy researchers warn that reading more words does not automatically make us better readers.",
+          "vi": "Mỗi ngày, người dùng điện thoại trung bình lướt qua hàng nghìn từ trên tiêu đề, tin nhắn và bài đăng ngắn. Nhưng các nhà nghiên cứu ngôn ngữ cảnh báo rằng đọc nhiều từ hơn không tự động biến chúng ta thành người đọc giỏi hơn."
+        },
+        {
+          "en": "Because digital feeds reward speed, our brains gradually adapt by skimming in an F-shaped pattern—hunting for keywords while skipping complex arguments. While skimming is handy for locating a fact quickly, it undermines deep comprehension when applied to dense essays or literature.",
+          "vi": "Vì các bảng tin số thưởng cho tốc độ, não bộ dần thích nghi bằng cách đọc lướt theo hình chữ F—săn từ khóa và bỏ qua các lập luận phức tạp. Dù đọc lướt tiện để tìm nhanh một dữ kiện, nó lại làm suy yếu khả năng hiểu sâu khi áp dụng cho bài luận hay văn học."
+        },
+        {
+          "en": "Deep reading requires slowing down enough to question assumptions, notice subtle nuances in tone, and connect ideas across paragraphs. Studies show that learners who read sustained passages without switching tabs retain far more vocabulary in context than those who rely solely on isolated lists.",
+          "vi": "Đọc sâu đòi hỏi chậm lại đủ để đặt câu hỏi về các giả định, nhận ra sắc thái tinh tế trong giọng điệu và kết nối ý tưởng xuyên suốt các đoạn văn. Các nghiên cứu cho thấy người học đọc trọn vẹn các đoạn văn liền mạch mà không nhảy tab nhớ được nhiều từ vựng trong ngữ cảnh hơn hẳn người chỉ học danh sách rời."
+        },
+        {
+          "en": "Fortunately, the habit is reversible. Setting aside fifteen uninterrupted minutes a day for deliberate reading—preferably with notifications silenced—rebuilds the patience required to absorb complex English effortlessly.",
+          "vi": "May mắn là thói quen này có thể đảo ngược. Dành ra 15 phút không bị gián đoạn mỗi ngày để đọc có chủ đích—tốt nhất là tắt thông báo làm phiền—sẽ khôi phục sự kiên nhẫn cần thiết để tiếp thu tiếng Anh phức tạp một cách nhẹ nhàng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-1-1",
+          "question": "What is the main warning raised by literacy researchers in paragraph 1?",
+          "options": [
+            "Smartphones prevent people from learning new words.",
+            "Reading a high volume of short texts does not guarantee deeper reading skill.",
+            "Headlines contain too many grammar mistakes.",
+            "People should stop using digital dictionaries."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'reading more words does not automatically make us better readers.'"
+        },
+        {
+          "id": "rq-b2-1-2",
+          "question": "When is skimming actually useful according to the author?",
+          "options": [
+            "When analyzing dense literary tone",
+            "When quickly locating a specific fact",
+            "When memorizing irregular verbs",
+            "When writing an academic paper"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'While skimming is handy for locating a fact quickly...'"
+        },
+        {
+          "id": "rq-b2-1-3",
+          "question": "What does paragraph 3 say about learners who read sustained passages?",
+          "options": [
+            "They read twice as fast as skimmers.",
+            "They retain significantly more vocabulary in context.",
+            "They never need flashcards again.",
+            "They prefer switching tabs frequently."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'retain far more vocabulary in context than those who rely solely on isolated lists.'"
+        },
+        {
+          "id": "rq-b2-1-4",
+          "question": "What practical remedy does the final paragraph recommend?",
+          "options": [
+            "Reading only printed newspapers",
+            "Fifteen uninterrupted minutes of deliberate daily reading",
+            "Deleting all messaging apps permanently",
+            "Memorizing twenty isolated word lists a week"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 4 khuyên dành 15 phút liên tục mỗi ngày để đọc có chủ đích và tắt thông báo."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-circular-economy",
+      "cefrLevel": "B2",
+      "topic": "Kinh tế & Môi trường",
+      "title": "From Throwaway Goods to the Circular Economy",
+      "estimatedMinutes": 5,
+      "keyWords": ["sustainable", "repair", "discard", "manufacture", "incentive"],
+      "paragraphs": [
+        {
+          "en": "For decades, modern manufacturing followed a linear model: extract raw materials, assemble a product, use it briefly, and discard it once a single component fails. That approach kept upfront prices low but generated mountains of electronic waste.",
+          "vi": "Trong nhiều thập kỷ, sản xuất hiện đại đi theo mô hình tuyến tính: khai thác nguyên liệu thô, lắp ráp sản phẩm, dùng ngắn hạn rồi vứt bỏ ngay khi một linh kiện hỏng. Cách làm đó giữ giá mua ban đầu thấp nhưng tạo ra những núi rác thải điện tử."
+        },
+        {
+          "en": "The circular economy flips this logic by designing goods to be repaired, upgraded, and eventually disassembled back into reusable materials. Modular smartphones with easily replaceable batteries and screens illustrate how durability can coexist with sleek design.",
+          "vi": "Kinh tế tuần hoàn đảo ngược logic này bằng cách thiết kế hàng hóa để dễ sửa chữa, nâng cấp và cuối cùng tháo rời thành vật liệu tái sử dụng. Điện thoại mô-đun với pin và màn hình dễ thay thế cho thấy độ bền hoàn toàn có thể song hành với thiết kế tinh gọn."
+        },
+        {
+          "en": "Transitioning at scale still faces hurdles. Companies accustomed to profiting from frequent replacement need new business incentives, such as leasing equipment or offering paid refurbishment programs, while consumers must weigh long-term value over the cheapest sticker price.",
+          "vi": "Chuyển đổi ở quy mô lớn vẫn gặp trở ngại. Các doanh nghiệp quen kiếm lợi từ việc khách thay máy thường xuyên cần động lực kinh doanh mới như cho thuê thiết bị hoặc cung cấp dịch vụ tân trang có phí, trong khi người tiêu dùng cần cân nhắc giá trị dài hạn thay vì chỉ nhìn mức giá rẻ nhất."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-2-1",
+          "question": "What is the main drawback of the traditional linear manufacturing model?",
+          "options": [
+            "Upfront prices are always unaffordable.",
+            "It produces massive amounts of waste when products cannot be repaired.",
+            "Raw materials cannot be mined anymore.",
+            "Products are too complicated to assemble."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu mô hình tuyến tính vứt bỏ sản phẩm khi hỏng một linh kiện, tạo ra núi rác thải điện tử."
+        },
+        {
+          "id": "rq-b2-2-2",
+          "question": "Why are modular smartphones mentioned in paragraph 2?",
+          "options": [
+            "As proof that durable, repairable products can still have sleek designs",
+            "Because they are banned in most countries",
+            "Because they never need batteries",
+            "As an example of the linear model"
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2: 'illustrate how durability can coexist with sleek design.'"
+        },
+        {
+          "id": "rq-b2-2-3",
+          "question": "What shift is needed from consumers according to paragraph 3?",
+          "options": [
+            "Buying new devices every year",
+            "Evaluating long-term value rather than just the lowest initial price",
+            "Learning to manufacture chips at home",
+            "Avoiding refurbished products"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'weigh long-term value over the cheapest sticker price.'"
+        }
+      ]
+    },
+    {
+      "id": "read-b2-offline-first",
+      "cefrLevel": "B2",
+      "topic": "Công nghệ",
+      "title": "The Quiet Appeal of Offline-First Software",
+      "estimatedMinutes": 5,
+      "keyWords": ["reliable", "latency", "privacy", "storage", "resilient"],
+      "paragraphs": [
+        {
+          "en": "Most modern mobile apps assume a constant, high-speed internet connection. Yet anyone who has opened a study app inside a subway tunnel, on a rural bus, or during a long flight knows how frustrating an endless loading spinner can be.",
+          "vi": "Hầu hết ứng dụng di động hiện đại mặc định người dùng luôn có kết nối internet tốc độ cao. Nhưng bất kỳ ai từng mở app học tập trong hầm tàu điện, trên xe khách vùng quê hay trên chuyến bay dài đều biết vòng xoay tải mãi gây ức chế đến mức nào."
+        },
+        {
+          "en": "Offline-first software takes the opposite stance: all core data—dictionaries, notes, and learning progress—lives locally on your device. Searches respond in milliseconds with zero network latency, and your study streak never breaks simply because your signal dropped.",
+          "vi": "Phần mềm ưu tiên ngoại tuyến chọn hướng ngược lại: toàn bộ dữ liệu cốt lõi—từ điển, ghi chú và tiến độ học—đều nằm cục bộ trên thiết bị. Tìm kiếm phản hồi trong vài mili-giây không có độ trễ mạng, và chuỗi ngày học của bạn không bao giờ đứt chỉ vì mất sóng."
+        },
+        {
+          "en": "There is also a subtle privacy advantage. When personal learning logs stay on local storage and backups are exported only when you choose, you remain the true owner of your data rather than renting access from a remote server.",
+          "vi": "Ngoài ra còn có lợi thế tinh tế về quyền riêng tư. Khi nhật ký học cá nhân nằm trên bộ nhớ máy và bản sao lưu chỉ xuất ra khi bạn muốn, bạn thực sự làm chủ dữ liệu của mình thay vì thuê quyền truy cập từ một máy chủ xa xôi."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-3-1",
+          "question": "What core principle defines offline-first software?",
+          "options": [
+            "It disables Wi-Fi automatically.",
+            "Essential data is stored locally on the user's device.",
+            "It requires a monthly cloud subscription.",
+            "It only runs on desktop computers."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'all core data... lives locally on your device.'"
+        },
+        {
+          "id": "rq-b2-3-2",
+          "question": "Which performance benefit is highlighted in paragraph 2?",
+          "options": [
+            "Millisecond responses with zero network latency",
+            "Larger screen resolution",
+            "Free mobile data plans",
+            "Automatic video streaming"
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 2: 'Searches respond in milliseconds with zero network latency'."
+        },
+        {
+          "id": "rq-b2-3-3",
+          "question": "What does paragraph 3 mean by 'true owner of your data'?",
+          "options": [
+            "You can sell other users' accounts.",
+            "Your records stay on your device and you control backups directly.",
+            "Remote servers store copies without telling you.",
+            "Data is deleted every week."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 giải thích dữ liệu lưu cục bộ và bạn chủ động sao lưu thay vì phụ thuộc máy chủ từ xa."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-feedback-culture",
+      "cefrLevel": "B2",
+      "topic": "Công việc & Giao tiếp",
+      "title": "Giving Constructive Feedback Without Triggering Defense",
+      "estimatedMinutes": 5,
+      "keyWords": ["constructive", "defensive", "specific", "perspective", "collaboration"],
+      "paragraphs": [
+        {
+          "en": "Even experienced managers often dread giving critical feedback. Say too little and recurring mistakes stall the team; speak too bluntly and the listener becomes defensive, tuning out the very advice meant to help.",
+          "vi": "Ngay cả những quản lý dày dạn kinh nghiệm cũng thường ngại góp ý phê bình. Nói quá ít thì lỗi lặp lại làm chững cả nhóm; nói quá thẳng thừng thì người nghe trở nên phòng thủ, bỏ ngoài tai chính lời khuyên nhằm giúp họ."
+        },
+        {
+          "en": "Communication coaches recommend focusing strictly on observable behavior rather than personal character. Saying 'The slides had too much text for the audience to read in five minutes' invites collaboration, whereas 'You always rush your presentations' feels like a personal attack.",
+          "vi": "Các huấn luyện viên giao tiếp khuyên chỉ tập trung vào hành vi quan sát được thay vì đánh giá tính cách cá nhân. Nói 'Các slide có quá nhiều chữ khiến khán giả khó đọc trong năm phút' mở ra sự hợp tác, trong khi 'Bạn lúc nào cũng làm ẩu bài thuyết trình' lại tạo cảm giác công kích cá nhân."
+        },
+        {
+          "en": "Timing and follow-up matter equally. Delivering feedback privately soon after an event—and ending by asking for the other person's perspective—turns an uncomfortable critique into a shared effort to improve.",
+          "vi": "Thời điểm và bước tiếp theo quan trọng không kém. Góp ý riêng tư ngay sau sự việc—và kết thúc bằng cách hỏi góc nhìn của đối phương—sẽ biến lời phê bình khó xử thành nỗ lực chung để tiến bộ."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-4-1",
+          "question": "Why does overly blunt feedback often fail?",
+          "options": [
+            "It takes too long to prepare.",
+            "It makes the listener defensive and unreceptive.",
+            "It hides recurring mistakes.",
+            "It requires written reports."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'the listener becomes defensive, tuning out the very advice meant to help.'"
+        },
+        {
+          "id": "rq-b2-4-2",
+          "question": "Which approach do communication coaches recommend?",
+          "options": [
+            "Criticizing personal traits openly in meetings",
+            "Focusing on specific, observable behavior",
+            "Waiting six months before mentioning issues",
+            "Avoiding critical feedback altogether"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'focusing strictly on observable behavior rather than personal character.'"
+        },
+        {
+          "id": "rq-b2-4-3",
+          "question": "How should a constructive feedback conversation end according to paragraph 3?",
+          "options": [
+            "By listing past failures",
+            "By asking for the other person's perspective",
+            "By comparing teammates publicly",
+            "By sending an anonymous note"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3: 'ending by asking for the other person's perspective'."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-paradox-choice",
+      "cefrLevel": "C1",
+      "topic": "Tâm lý & Xã hội",
+      "title": "The Paradox of Abundance in Modern Learning",
+      "estimatedMinutes": 6,
+      "keyWords": ["abundance", "paralysis", "curated", "discipline", "compelling"],
+      "paragraphs": [
+        {
+          "en": "A generation ago, acquiring authentic English materials outside an English-speaking country required scouring specialty bookshops or borrowing worn cassette tapes. Today, learners confront the opposite predicament: an overwhelming abundance of podcasts, apps, videos, and word lists competing for every spare minute.",
+          "vi": "Một thế hệ trước, tìm tài liệu tiếng Anh chuẩn bên ngoài các nước nói tiếng Anh đòi hỏi lục tìm ở hiệu sách chuyên biệt hoặc mượn băng cát-xét cũ mòn. Ngày nay, người học đối mặt tình thế ngược lại: sự dư thừa áp đảo của podcast, ứng dụng, video và danh sách từ tranh giành từng phút rảnh rỗi."
+        },
+        {
+          "en": "Behavioral economists refer to this friction as the paradox of choice. When confronted with too many appealing methods, learners frequently fall into analysis paralysis—spending weeks comparing study systems, downloading resources they never open, and abandoning promising routines at the slightest plateau.",
+          "vi": "Các nhà kinh tế học hành vi gọi lực cản này là nghịch lý của sự lựa chọn. Khi đứng trước quá nhiều phương pháp hấp dẫn, người học thường rơi vào tê liệt phân tích—mất hàng tuần so sánh hệ thống học, tải tài liệu chẳng bao giờ mở và bỏ dở lộ trình tốt ngay khi gặp điểm chững đầu tiên."
+        },
+        {
+          "en": "What distinguishes learners who reach genuine C1 fluency is rarely access to a secret resource; rather, it is the discipline to constrain their toolkit. By committing to a curated core—a focused vocabulary engine, systematic grammar review, and daily contextual reading—they channel finite attention into cumulative mastery instead of perpetual novelty.",
+          "vi": "Điều tạo nên khác biệt ở những người đạt trình độ C1 thực thụ hiếm khi là việc sở hữu một tài liệu bí mật; mà là kỷ luật thu gọn bộ công cụ của mình. Bằng cách gắn bó với một lõi tinh gọn—hệ thống ôn từ tập trung, ôn ngữ pháp có hệ thống và đọc theo ngữ cảnh mỗi ngày—họ dồn sự chú ý hữu hạn vào sự tinh thông tích lũy thay vì chạy theo cái mới liên tục."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-1-1",
+          "question": "How does the modern learning challenge differ from a generation ago?",
+          "options": [
+            "Authentic materials are now far more expensive.",
+            "Scarcity of resources has been replaced by overwhelming abundance.",
+            "Audio recordings are no longer available.",
+            "Grammar rules have become simpler."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 đối lập sự khan hiếm trước đây với 'an overwhelming abundance' hiện nay."
+        },
+        {
+          "id": "rq-c1-1-2",
+          "question": "What does 'analysis paralysis' lead learners to do in paragraph 2?",
+          "options": [
+            "Master multiple languages simultaneously",
+            "Spend time comparing tools and abandoning routines at minor plateaus",
+            "Read exclusively printed books",
+            "Refuse to use any digital dictionary"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'spending weeks comparing study systems... and abandoning promising routines at the slightest plateau.'"
+        },
+        {
+          "id": "rq-c1-1-3",
+          "question": "According to paragraph 3, what truly drives progress toward C1 fluency?",
+          "options": [
+            "Finding an exclusive secret course",
+            "Constantly switching apps to stay entertained",
+            "Constraining one's toolkit and building cumulative mastery consistently",
+            "Focusing solely on isolated vocabulary drills"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 nhấn mạnh kỷ luật thu gọn công cụ ('discipline to constrain their toolkit') để tích lũy đều đặn."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-urban-heat",
+      "cefrLevel": "C1",
+      "topic": "Khoa học & Môi trường",
+      "title": "Rethinking Tropical Cities for a Warmer Century",
+      "estimatedMinutes": 6,
+      "keyWords": ["mitigate", "ventilation", "impermeable", "resilient", "architecture"],
+      "paragraphs": [
+        {
+          "en": "Across rapidly urbanizing tropical regions, glass-and-concrete skylines have long symbolized economic prosperity. Yet materials borrowed from temperate climates trap solar radiation throughout the day and release it slowly after sunset, intensifying what meteorologists term the urban heat island effect.",
+          "vi": "Khắp các khu vực nhiệt đới đô thị hóa nhanh, những đường chân trời kính và bê tông từ lâu tượng trưng cho sự thịnh vượng kinh tế. Nhưng các vật liệu vay mượn từ vùng ôn đới lại giữ bức xạ mặt trời suốt ngày và tỏa ra chậm rãi sau hoàng hôn, làm trầm trọng thêm hiệu ứng đảo nhiệt đô thị."
+        },
+        {
+          "en": "Relying solely on air conditioning creates a self-reinforcing loop: every cooling unit expels waste heat back into narrow streets while straining municipal power grids during peak afternoons. Impermeable asphalt surfaces compound the challenge by accelerating stormwater runoff rather than allowing soil moisture to cool the air through evaporation.",
+          "vi": "Chỉ dựa vào điều hòa tạo nên vòng lặp tự khuếch đại: mỗi cục nóng thải nhiệt ngược ra các con phố hẹp đồng thời gây quá tải lưới điện vào giờ cao điểm buổi chiều. Các mặt đường nhựa không thấm nước càng làm vấn đề trầm trọng hơn khi đẩy nước mưa thoát nhanh thay vì để độ ẩm đất làm mát không khí qua bốc hơi."
+        },
+        {
+          "en": "Forward-looking architects are reviving vernacular wisdom alongside modern engineering. Deep overhanging roofs, shaded breezeways, reflective pavements, and continuous tree corridors work together to mitigate heat passively—demonstrating that climate-resilient cities can be both energy-efficient and deeply livable.",
+          "vi": "Các kiến trúc sư có tầm nhìn đang khôi phục tri thức bản địa kết hợp với kỹ thuật hiện đại. Mái hiên vươn sâu, hành lang đón gió có bóng râm, vỉa hè phản xạ nhiệt và hành lang cây xanh liên tục phối hợp giảm nhiệt thụ động—chứng minh đô thị thích ứng khí hậu hoàn toàn có thể vừa tiết kiệm năng lượng vừa đáng sống."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-2-1",
+          "question": "Why are glass-and-concrete buildings problematic in tropical cities?",
+          "options": [
+            "They are more fragile during dry seasons.",
+            "They absorb heat all day and radiate it back at night.",
+            "They cannot support air-conditioning units.",
+            "They block all natural rainfall."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'trap solar radiation throughout the day and release it slowly after sunset'."
+        },
+        {
+          "id": "rq-c1-2-2",
+          "question": "In what sense does air conditioning create a 'self-reinforcing loop'?",
+          "options": [
+            "It cools streets while heating indoor spaces.",
+            "It dumps waste heat outdoors, raising street heat and driving even more cooling demand.",
+            "It turns asphalt into permeable soil.",
+            "It eliminates peak electricity usage."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 giải thích cục nóng xả nhiệt trở lại đường phố và gây quá tải lưới điện giờ cao điểm."
+        },
+        {
+          "id": "rq-c1-2-3",
+          "question": "What does 'vernacular wisdom' in paragraph 3 refer to?",
+          "options": [
+            "Traditional local building techniques adapted to the climate",
+            "Strict international tax codes",
+            "Importing glass facades from cold countries",
+            "Replacing public parks with highways"
+          ],
+          "correctIndex": 0,
+          "explanation": "Ngữ cảnh câu sau minh họa bằng mái hiên sâu, hành lang đón gió—các giải pháp kiến trúc bản địa truyền thống."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-decision-fatigue",
+      "cefrLevel": "C1",
+      "topic": "Tâm lý học",
+      "title": "Why Willpower Fades by Evening: Understanding Decision Fatigue",
+      "estimatedMinutes": 6,
+      "keyWords": ["cognitive", "default", "impulse", "streamline", "deliberation"],
+      "paragraphs": [
+        {
+          "en": "People tend to blame missed evening workouts or impulsive late-night purchases on a lack of character. Cognitive research, however, suggests a far more mundane explanation: mental energy for careful deliberation is finite, and thousands of minor choices steadily deplete it over the course of a day.",
+          "vi": "Người ta thường đổ lỗi việc bỏ tập thể dục buổi tối hay mua sắm bốc đồng lúc khuya là do thiếu ý chí. Tuy nhiên, nghiên cứu nhận thức gợi ý một lời giải thích đời thường hơn nhiều: năng lượng tinh thần cho sự cân nhắc kỹ lưỡng là hữu hạn, và hàng nghìn lựa chọn nhỏ dần làm cạn kiệt nó trong ngày."
+        },
+        {
+          "en": "As decision fatigue sets in, the brain seeks shortcuts to conserve effort. It either defaults to the easiest status quo—putting off an important task until tomorrow—or gives in to immediate impulses without weighing long-term consequences.",
+          "vi": "Khi sự mệt mỏi quyết định ập đến, não tìm lối tắt để tiết kiệm sức lực. Nó hoặc mặc định chọn phương án dễ nhất—trì hoãn việc quan trọng sang ngày mai—hoặc chiều theo sự bốc đồng tức thời mà không cân nhắc hậu quả lâu dài."
+        },
+        {
+          "en": "Rather than trying to summon heroic willpower at nine in the evening, high performers streamline recurring choices in advance. Automating trivial routines and scheduling cognitively demanding work earlier in the day preserves sound judgment for decisions that genuinely warrant it.",
+          "vi": "Thay vì cố gắng khơi dậy ý chí phi thường lúc 9 giờ tối, những người làm việc hiệu quả đơn giản hóa trước các lựa chọn lặp lại. Tự động hóa các thói quen vụn vặt và xếp công việc đòi hỏi trí óc cao vào đầu ngày giúp giữ gìn sự sáng suốt cho những quyết định thực sự xứng đáng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-3-1",
+          "question": "According to cognitive research, what mainly causes poor evening choices?",
+          "options": [
+            "Permanent flaws in personal character",
+            "Gradual depletion of finite mental energy across the day",
+            "Lack of access to information",
+            "Sleeping too early in the morning"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'mental energy for careful deliberation is finite, and thousands of minor choices steadily deplete it'."
+        },
+        {
+          "id": "rq-c1-3-2",
+          "question": "Which two shortcuts does a fatigued brain typically take?",
+          "options": [
+            "Over-analyzing trivial details or working overtime",
+            "Defaulting to the easiest status quo or yielding to immediate impulses",
+            "Delegating every choice to coworkers or taking naps",
+            "Writing long lists or reorganizing desks"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2: 'defaults to the easiest status quo... or gives in to immediate impulses'."
+        },
+        {
+          "id": "rq-c1-3-3",
+          "question": "What strategy do high performers use to counter decision fatigue?",
+          "options": [
+            "Drinking caffeine late at night",
+            "Making major choices only after 9 p.m.",
+            "Streamlining routine choices in advance and doing demanding work earlier",
+            "Eliminating all schedules"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3: 'streamline recurring choices in advance... scheduling cognitively demanding work earlier in the day'."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-translation-nuance",
+      "cefrLevel": "C1",
+      "topic": "Ngôn ngữ & Văn hóa",
+      "title": "Lost—and Found—in Translation",
+      "estimatedMinutes": 6,
+      "keyWords": ["idiomatic", "connotation", "literal", "context", "register"],
+      "paragraphs": [
+        {
+          "en": "Beginning language learners naturally crave neat one-to-one equivalents between their native tongue and English. Yet the further one advances, the clearer it becomes that words are rarely interchangeable bricks; they are webs of cultural connotation, register, and subtle emotional shading.",
+          "vi": "Người mới học ngoại ngữ tự nhiên mong muốn những cặp từ tương đương 1-1 gọn gàng giữa tiếng mẹ đẻ và tiếng Anh. Nhưng càng tiến xa, càng thấy rõ từ ngữ hiếm khi là những viên gạch thay thế y hệt nhau; chúng là mạng lưới của hàm ý văn hóa, văn phong và sắc thái cảm xúc tinh tế."
+        },
+        {
+          "en": "A literal word-for-word translation often preserves surface grammar while quietly distorting intent. Calling a colleague's proposal 'cheap' instead of 'cost-effective' may convey a similar dictionary gloss of low price, yet the former implies shoddy quality whereas the latter praises prudent stewardship.",
+          "vi": "Dịch từng chữ theo nghĩa đen thường giữ được ngữ pháp bề mặt nhưng âm thầm bóp méo ý định. Gọi đề xuất của đồng nghiệp là 'cheap' thay vì 'cost-effective' có thể cùng xoay quanh nghĩa giá thấp trong từ điển, nhưng từ đầu ngụ ý chất lượng kém trong khi từ sau khen ngợi sự quản lý khôn ngoan."
+        },
+        {
+          "en": "Developing sensitivity to register and collocation is what transforms technically correct English into genuinely persuasive communication. Reading widely across journalism, essays, and everyday dialogue exposes learners to how native writers pair words organically—gradually replacing stiff translations with instinctive fluency.",
+          "vi": "Phát triển độ nhạy với văn phong và cách kết hợp từ (collocation) chính là điều biến thứ tiếng Anh đúng kỹ thuật thành giao tiếp thực sự thuyết phục. Đọc rộng qua báo chí, tiểu luận và hội thoại đời thường giúp người học tiếp xúc cách người bản xứ ghép từ tự nhiên—dần thay thế những câu dịch cứng nhắc bằng sự trôi chảy bản năng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-4-1",
+          "question": "Why does the author say words are not 'interchangeable bricks'?",
+          "options": [
+            "Because dictionaries omit common words",
+            "Because words carry cultural connotations, register, and emotional shading",
+            "Because English has fewer words than other languages",
+            "Because grammar prevents translation"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1: 'they are webs of cultural connotation, register, and subtle emotional shading.'"
+        },
+        {
+          "id": "rq-c1-4-2",
+          "question": "What does the contrast between 'cheap' and 'cost-effective' illustrate?",
+          "options": [
+            "That business English avoids adjectives",
+            "How near-synonyms with similar basic meanings can carry opposite attitudes",
+            "That literal translation is always preferable at work",
+            "That 'cheap' is grammatically incorrect"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 chỉ ra hai từ cùng mang ý giá thấp nhưng sắc thái hoàn toàn trái ngược (kém chất lượng vs khôn ngoan/hiệu quả)."
+        },
+        {
+          "id": "rq-c1-4-3",
+          "question": "How can learners replace stiff translations with natural fluency?",
+          "options": [
+            "By memorizing only bilingual word pairs",
+            "By reading widely across genres to observe natural register and collocations",
+            "By avoiding journalism and essays",
+            "By focusing strictly on literal meanings"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 khuyên đọc rộng qua báo chí, tiểu luận và hội thoại để thấm văn phong và collocation tự nhiên."
+        }
+      ]
+    }
+  ]
+}

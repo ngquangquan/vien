@@ -19,12 +19,8 @@ class TtsService {
   final FlutterTts _flutterTts = FlutterTts();
   bool _isInitialized = false;
   double _speechRate = 0.5; // Tốc độ chuẩn dễ nghe
-  double _pitch = 1.0;
-  final double _volume = 1.0;
 
   double get speechRate => _speechRate;
-  double get pitch => _pitch;
-  double get volume => _volume;
 
   Future<void> initialize() async {
     if (_isInitialized) return;
@@ -44,8 +40,8 @@ class TtsService {
         }
       }
 
-      await _flutterTts.setVolume(_volume);
-      await _flutterTts.setPitch(_pitch);
+      await _flutterTts.setVolume(1.0);
+      await _flutterTts.setPitch(1.0);
       await _flutterTts.setSpeechRate(_speechRate);
 
       _flutterTts.setErrorHandler((msg) {
@@ -61,11 +57,6 @@ class TtsService {
   Future<void> setSpeechRate(double rate) async {
     _speechRate = rate.clamp(0.1, 1.0);
     await _flutterTts.setSpeechRate(_speechRate);
-  }
-
-  Future<void> setPitch(double pitch) async {
-    _pitch = pitch.clamp(0.5, 2.0);
-    await _flutterTts.setPitch(_pitch);
   }
 
   Future<void> speak(

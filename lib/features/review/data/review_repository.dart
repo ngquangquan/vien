@@ -1,15 +1,36 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/notifications/notification_service.dart';
-import '../domain/sm2_scheduler.dart';
+import '../domain/fsrs_scheduler.dart';
+import '../domain/learning_session_engine.dart';
+
+/// Where the words of a study session come from.
+enum ReviewSessionMode {
+  /// Working set of new words + due reviews + spot-checks (recommended).
+  smartMix,
+
+  /// Short ~2–5 minute session capped at 8 items.
+  quickReview,
+
+  /// Only due reviews (plus words being relearned and spot-checks).
+  dueReview,
+
+  /// Only new words & phrases through the working set.
+  learnNew,
+
+  /// Only words flagged as hard (many lapses).
+  leeches,
+}
 
 class ReviewItemCandidate {
   final StudyItem studyItem;
   final LearningProgressData progress;
+  final String? headwordId;
   final String title; // Spelling or phrase
   final String posOrType;
   final String definitionEn;
@@ -17,22 +38,29 @@ class ReviewItemCandidate {
   final String? cefrLevel;
   final List<String> exampleTexts;
   final List<String> exampleTranslations;
+  final List<String> inflections;
   final double priorityScore;
   final bool fromNotification;
 
-  const ReviewItemCandidate({
+  ReviewItemCandidate({
     required this.studyItem,
     required this.progress,
+    this.headwordId,
     required this.title,
     required this.posOrType,
     required this.definitionEn,
     this.meaningVi,
     this.cefrLevel,
-    this.exampleTexts = const [],
-    this.exampleTranslations = const [],
+    List<String>? exampleTexts,
+    List<String>? exampleTranslations,
+    List<String>? inflections,
     required this.priorityScore,
     this.fromNotification = false,
-  });
+  }) : exampleTexts = exampleTexts ?? [],
+       exampleTranslations = exampleTranslations ?? [],
+       inflections = inflections ?? [];
+
+  String? get mnemonic => progress.mnemonic;
 }
 
 class DailyStudyProgress {
@@ -47,90 +75,135 @@ class DailyStudyProgress {
   });
 }
 
+/// 7-day workload forecast + actual retention rate over the last 30 days.
+class StudyAnalytics {
+  /// Number of items due on each day starting today (`[0]` includes overdue).
+  final List<int> next7DaysDue;
+
+  /// Empirical recall accuracy in `[0.0, 1.0]` over the past 30 days, or
+  /// `null` if no review events exist yet.
+  final double? retentionRate30d;
+  final int totalReviews30d;
+
+  const StudyAnalytics({
+    required this.next7DaysDue,
+    required this.retentionRate30d,
+    required this.totalReviews30d,
+  });
+
+  static const empty = StudyAnalytics(
+    next7DaysDue: [0, 0, 0, 0, 0, 0, 0],
+    retentionRate30d: null,
+    totalReviews30d: 0,
+  );
+}
+
+/// Everything a [LearningSessionEngine] needs to run one session.
+class SessionPlan {
+  /// Items left mid-way in the working set by a previous session.
+  final List<ReviewItemCandidate> resumeLearning;
+  final List<ReviewItemCandidate> newWords;
+  final List<ReviewItemCandidate> reviews;
+  final List<ReviewItemCandidate> spotChecks;
+  final List<DistractorEntry> distractors;
+  final String? focusStudyItemId;
+
+  const SessionPlan({
+    this.resumeLearning = const [],
+    this.newWords = const [],
+    this.reviews = const [],
+    this.spotChecks = const [],
+    this.distractors = const [],
+    this.focusStudyItemId,
+  });
+
+  bool get isEmpty =>
+      resumeLearning.isEmpty &&
+      newWords.isEmpty &&
+      reviews.isEmpty &&
+      spotChecks.isEmpty;
+
+  LearningSessionEngine toEngine({Random? random}) => LearningSessionEngine(
+    resumeLearning: resumeLearning,
+    newWords: newWords,
+    reviews: reviews,
+    spotChecks: spotChecks,
+    distractors: distractors,
+    focusStudyItemId: focusStudyItemId,
+    random: random,
+  );
+}
+
 class ReviewRepository {
   final AppDatabase db;
   final _uuid = const Uuid();
 
-  ReviewRepository(this.db);
+  /// Lapses after which an item is flagged as a hard word (leech).
+  static const int leechLapseThreshold = 4;
 
-  Expression<bool> _isDue(int nowMs) =>
-      db.learningProgress.dueAtMs.isNull() |
-      db.learningProgress.dueAtMs.isSmallerOrEqualValue(nowMs);
+  /// Study modes of intermediate working-set answers. They are logged for
+  /// statistics but don't count toward the daily goal (one word produces
+  /// several of them).
+  static const Set<String> intermediateStudyModes = {
+    'learning_step',
+    'relearn',
+  };
+
+  ReviewRepository(this.db);
 
   Expression<bool> _isStartedDue(int nowMs) =>
       db.learningProgress.status.isNotValue('new') &
+      db.learningProgress.learningStep.isNull() &
       db.learningProgress.dueAtMs.isNotNull() &
       db.learningProgress.dueAtMs.isSmallerOrEqualValue(nowMs);
 
-  Stream<int> watchDueCount() {
-    final count = db.learningProgress.studyItemId.count();
-    final query = db.selectOnly(db.learningProgress)
-      ..addColumns([count])
-      ..where(_isDue(DateTime.now().millisecondsSinceEpoch));
-    return query.watchSingle().map((row) => row.read(count) ?? 0);
-  }
-
   /// Watches only items that the user has already started learning and are due.
+  /// Evaluates current time on every stream emission so the cutoff never goes stale.
   Stream<int> watchStartedDueCount() {
-    final count = db.learningProgress.studyItemId.count();
     final query = db.selectOnly(db.learningProgress)
-      ..addColumns([count])
-      ..where(_isStartedDue(DateTime.now().millisecondsSinceEpoch));
-    return query.watchSingle().map((row) => row.read(count) ?? 0);
+      ..addColumns([db.learningProgress.dueAtMs])
+      ..where(
+        db.learningProgress.status.isNotValue('new') &
+            db.learningProgress.learningStep.isNull() &
+            db.learningProgress.dueAtMs.isNotNull(),
+      );
+    return query.watch().map((rows) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      var due = 0;
+      for (final row in rows) {
+        final dueAt = row.read(db.learningProgress.dueAtMs);
+        if (dueAt != null && dueAt <= nowMs) due++;
+      }
+      return due;
+    });
   }
 
-  /// Due (or never-reviewed) items of non-archived words and phrases, highest
-  /// priority first. A fixed handful of queries regardless of dictionary size.
-  Future<List<ReviewItemCandidate>> getDueReviewItems({
-    int limit = 20,
+  Future<int> _countStartedDue(int nowMs) async {
+    final count = db.learningProgress.studyItemId.count();
+    final row =
+        await (db.selectOnly(db.learningProgress)
+              ..addColumns([count])
+              ..where(_isStartedDue(nowMs)))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// Loads words and phrases whose progress matches [progressFilter].
+  /// Archived entries are always skipped; inactive senses when [activeOnly].
+  Future<List<ReviewItemCandidate>> _loadCandidates({
+    required Expression<bool> progressFilter,
+    required int nowMs,
+    bool activeOnly = false,
+    int? randomLimit,
     List<String> preferredCefr = const [],
-    List<String> preferredTags = const [],
-  }) {
-    return _fetchDueReviewItems(
-      limit: limit,
-      preferredCefr: preferredCefr,
-      preferredTags: preferredTags,
-      startedOnly: false,
-    );
-  }
-
-  /// Strictly items already started (`status != 'new'`) whose SM-2 `dueAtMs`
-  /// has arrived.
-  Future<List<ReviewItemCandidate>> getStartedDueReviewItems({
-    int limit = 20,
-    List<String> preferredCefr = const [],
-    List<String> preferredTags = const [],
-  }) {
-    return _fetchDueReviewItems(
-      limit: limit,
-      preferredCefr: preferredCefr,
-      preferredTags: preferredTags,
-      startedOnly: true,
-    );
-  }
-
-  Future<List<ReviewItemCandidate>> _fetchDueReviewItems({
-    required int limit,
-    required List<String> preferredCefr,
-    required List<String> preferredTags,
-    required bool startedOnly,
+    Set<String> preferredTagItems = const {},
   }) async {
-    final now = DateTime.now().millisecondsSinceEpoch;
     final lp = db.learningProgress;
-    final duePredicate = startedOnly ? _isStartedDue(now) : _isDue(now);
-
-    final preferredTagItems = preferredTags.isEmpty
-        ? const <String>{}
-        : (await (db.select(
-            db.itemTags,
-          )..where((t) => t.tagId.isIn(preferredTags))).get())
-              .map((t) => t.studyItemId)
-              .toSet();
-
-    final List<ReviewItemCandidate> candidates = [];
+    final candidates = <ReviewItemCandidate>[];
 
     void add(
       TypedResult row, {
+      String? headwordId,
       required String title,
       required String posOrType,
       required String definitionEn,
@@ -142,19 +215,21 @@ class ReviewRepository {
         ReviewItemCandidate(
           studyItem: row.readTable(db.studyItems),
           progress: prog,
+          headwordId: headwordId,
           title: title,
           posOrType: posOrType,
           definitionEn: definitionEn,
           meaningVi: meaningVi,
           cefrLevel: cefr,
-          exampleTexts: [],
-          exampleTranslations: [],
-          priorityScore: Sm2Scheduler.calculatePriorityScore(
+          priorityScore: FsrsScheduler.calculatePriorityScore(
             dueAtMs: prog.dueAtMs,
+            lastReviewedAtMs: prog.lastReviewedAtMs,
+            stability: prog.fsrsStability,
+            intervalDays: prog.intervalDays,
             totalCorrect: prog.totalCorrect,
             totalIncorrect: prog.totalIncorrect,
             lapses: prog.lapses,
-            nowMs: now,
+            nowMs: nowMs,
             isUserPreference:
                 (cefr != null && preferredCefr.contains(cefr)) ||
                 preferredTagItems.contains(prog.studyItemId),
@@ -163,21 +238,25 @@ class ReviewRepository {
       );
     }
 
-    final senseRows =
-        await (db.select(lp).join([
-              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
-              innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
-              innerJoin(
-                db.headwords,
-                db.headwords.id.equalsExp(db.senses.headwordId),
-              ),
-            ])..where(duePredicate & db.headwords.isArchived.equals(0)))
-            .get();
-    for (final row in senseRows) {
+    Expression<bool> senseWhere =
+        progressFilter & db.headwords.isArchived.equals(0);
+    if (activeOnly) senseWhere = senseWhere & db.senses.isActive.equals(1);
+    final senseQuery = db.select(lp).join([
+      innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
+      innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
+      innerJoin(db.headwords, db.headwords.id.equalsExp(db.senses.headwordId)),
+    ])..where(senseWhere);
+    if (randomLimit != null) {
+      senseQuery
+        ..orderBy([OrderingTerm.random()])
+        ..limit(randomLimit);
+    }
+    for (final row in await senseQuery.get()) {
       final sense = row.readTable(db.senses);
       final hw = row.readTable(db.headwords);
       add(
         row,
+        headwordId: hw.id,
         title: hw.spelling,
         posOrType: sense.partOfSpeech,
         definitionEn: sense.definitionEn,
@@ -186,20 +265,22 @@ class ReviewRepository {
       );
     }
 
-    final phraseRows =
-        await (db.select(lp).join([
-              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
-              innerJoin(
-                db.phraseSenses,
-                db.phraseSenses.id.equalsExp(lp.studyItemId),
-              ),
-              innerJoin(
-                db.phrases,
-                db.phrases.id.equalsExp(db.phraseSenses.phraseId),
-              ),
-            ])..where(duePredicate & db.phrases.isArchived.equals(0)))
-            .get();
-    for (final row in phraseRows) {
+    Expression<bool> phraseWhere =
+        progressFilter & db.phrases.isArchived.equals(0);
+    if (activeOnly) {
+      phraseWhere = phraseWhere & db.phraseSenses.isActive.equals(1);
+    }
+    final phraseQuery = db.select(lp).join([
+      innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
+      innerJoin(db.phraseSenses, db.phraseSenses.id.equalsExp(lp.studyItemId)),
+      innerJoin(db.phrases, db.phrases.id.equalsExp(db.phraseSenses.phraseId)),
+    ])..where(phraseWhere);
+    if (randomLimit != null) {
+      phraseQuery
+        ..orderBy([OrderingTerm.random()])
+        ..limit(randomLimit);
+    }
+    for (final row in await phraseQuery.get()) {
       final ps = row.readTable(db.phraseSenses);
       final phrase = row.readTable(db.phrases);
       add(
@@ -212,15 +293,271 @@ class ReviewRepository {
       );
     }
 
+    return candidates;
+  }
+
+  Future<Set<String>> _preferredTagItems(List<String> preferredTags) async {
+    if (preferredTags.isEmpty) return const {};
+    final rows = await (db.select(
+      db.itemTags,
+    )..where((t) => t.tagId.isIn(preferredTags))).get();
+    return rows.map((t) => t.studyItemId).toSet();
+  }
+
+  /// Loads a single study item candidate (sense or phrase) by its [studyItemId].
+  Future<ReviewItemCandidate?> getCandidateByStudyItemId(
+    String studyItemId,
+  ) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final items = await _loadCandidates(
+      progressFilter: db.learningProgress.studyItemId.equals(studyItemId),
+      nowMs: now,
+    );
+    if (items.isEmpty) return null;
+    await _hydrateDetails(items);
+    return items.first;
+  }
+
+  /// Strictly items already started (`status != 'new'`), not currently in the
+  /// working set, whose FSRS `dueAtMs` has arrived.
+  Future<List<ReviewItemCandidate>> getStartedDueReviewItems({
+    int limit = 20,
+    List<String> preferredCefr = const [],
+    List<String> preferredTags = const [],
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final candidates = await _loadCandidates(
+      progressFilter: _isStartedDue(now),
+      nowMs: now,
+      preferredCefr: preferredCefr,
+      preferredTagItems: await _preferredTagItems(preferredTags),
+    );
     candidates.sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
     final top = candidates.take(limit).toList();
-    await _hydrateExamples(top);
+    await _hydrateDetails(top);
     return top;
   }
 
+  /// Items left mid-way in the working set (new words being learned or
+  /// forgotten words being relearned), most advanced first.
+  Future<List<ReviewItemCandidate>> getLearningInProgress({
+    int limit = 20,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final items = await _loadCandidates(
+      progressFilter: db.learningProgress.learningStep.isNotNull(),
+      nowMs: now,
+    );
+    items.sort(
+      (a, b) => (b.progress.learningStep ?? 0).compareTo(
+        a.progress.learningStep ?? 0,
+      ),
+    );
+    final top = items.take(limit).toList();
+    await _hydrateDetails(top);
+    return top;
+  }
+
+  /// Picks well-known items that are NOT due yet for a random confirmation.
+  /// Items not checked for a long time, or forgotten often, are more likely.
+  Future<List<ReviewItemCandidate>> getSpotCheckCandidates({
+    int limit = 2,
+    DateTime? now,
+    Random? random,
+  }) async {
+    if (limit <= 0) return const [];
+    final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final recentCutoff = nowMs - 3 * FsrsScheduler.msPerDay;
+    final lp = db.learningProgress;
+
+    final pool = await _loadCandidates(
+      progressFilter:
+          lp.learningStep.isNull() &
+          lp.dueAtMs.isBiggerThanValue(nowMs) &
+          (lp.status.equals('mastered') |
+              lp.intervalDays.isBiggerOrEqualValue(
+                FsrsScheduler.masteredIntervalDays,
+              )) &
+          (lp.lastSpotCheckAtMs.isNull() |
+              lp.lastSpotCheckAtMs.isSmallerThanValue(recentCutoff)),
+      nowMs: nowMs,
+      activeOnly: true,
+      randomLimit: max(30, limit * 15),
+    );
+    if (pool.isEmpty) return const [];
+
+    final rng = random ?? Random();
+    double weightOf(ReviewItemCandidate c) {
+      final lastSeen = max(
+        c.progress.lastReviewedAtMs ?? 0,
+        c.progress.lastSpotCheckAtMs ?? 0,
+      );
+      final daysSince = lastSeen == 0
+          ? 30.0
+          : (nowMs - lastSeen) / FsrsScheduler.msPerDay;
+      return 1.0 + daysSince / 7.0 + c.progress.lapses;
+    }
+
+    final picked = <ReviewItemCandidate>[];
+    final remaining = [...pool];
+    while (picked.length < limit && remaining.isNotEmpty) {
+      final weights = remaining.map(weightOf).toList();
+      final total = weights.fold<double>(0, (a, b) => a + b);
+      var roll = rng.nextDouble() * total;
+      var index = 0;
+      while (index < remaining.length - 1 && roll > weights[index]) {
+        roll -= weights[index];
+        index++;
+      }
+      picked.add(remaining.removeAt(index));
+    }
+
+    await _hydrateDetails(picked);
+    return picked;
+  }
+
+  /// Words flagged as hard (forgotten many times), most lapses first.
+  Future<List<ReviewItemCandidate>> getLeechItems({int limit = 20}) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final items = await _loadCandidates(
+      progressFilter:
+          db.learningProgress.isLeech.equals(1) &
+          db.learningProgress.learningStep.isNull(),
+      nowMs: now,
+    );
+    items.sort((a, b) => b.progress.lapses.compareTo(a.progress.lapses));
+    final top = items.take(limit).toList();
+    await _hydrateDetails(top);
+    return top;
+  }
+
+  Stream<int> watchLeechCount() {
+    final count = db.learningProgress.studyItemId.count();
+    final query = db.selectOnly(db.learningProgress)
+      ..addColumns([count])
+      ..where(db.learningProgress.isLeech.equals(1));
+    return query.watchSingle().map((row) => row.read(count) ?? 0);
+  }
+
+  /// Saves (or clears when empty) a user memory tip (mnemonic) for an item.
+  Future<void> saveMnemonic(String studyItemId, String? mnemonic) async {
+    final cleaned = mnemonic?.trim();
+    final value = (cleaned == null || cleaned.isEmpty) ? null : cleaned;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await (db.update(db.learningProgress)
+          ..where((p) => p.studyItemId.equals(studyItemId)))
+        .write(
+          LearningProgressCompanion(
+            mnemonic: Value(value),
+            updatedAtMs: Value(now),
+          ),
+        );
+  }
+
+  /// Random words and phrases used as wrong options in multiple-choice cards,
+  /// prioritizing items in [preferredCefr] so distractors match the learner's level.
+  Future<List<DistractorEntry>> getDistractorPool({
+    int limit = 60,
+    List<String> preferredCefr = const [],
+  }) async {
+    final normalizedCefr = preferredCefr
+        .map((c) => c.trim().toUpperCase())
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList();
+
+    Future<List<DistractorEntry>> fetchSenses(
+      int take,
+      List<String> cefrFilter,
+    ) async {
+      if (take <= 0) return const [];
+      Expression<bool> whereExpr =
+          db.senses.isActive.equals(1) & db.headwords.isArchived.equals(0);
+      if (cefrFilter.isNotEmpty) {
+        whereExpr =
+            whereExpr &
+            (db.senses.cefrLevel.isIn(cefrFilter) |
+                (db.senses.cefrLevel.isNull() &
+                    db.headwords.cefrLevel.isIn(cefrFilter)));
+      }
+      final rows =
+          await (db.select(db.senses).join([
+                  innerJoin(
+                    db.headwords,
+                    db.headwords.id.equalsExp(db.senses.headwordId),
+                  ),
+                ])
+                ..where(whereExpr)
+                ..orderBy([OrderingTerm.random()])
+                ..limit(take))
+              .get();
+      return [
+        for (final row in rows)
+          DistractorEntry(
+            id: row.readTable(db.senses).id,
+            title: row.readTable(db.headwords).spelling,
+            partOfSpeech: row.readTable(db.senses).partOfSpeech,
+            definitionEn: row.readTable(db.senses).definitionEn,
+            meaningVi: row.readTable(db.senses).meaningVi,
+            cefrLevel:
+                row.readTable(db.senses).cefrLevel ??
+                row.readTable(db.headwords).cefrLevel,
+          ),
+      ];
+    }
+
+    final results = <DistractorEntry>[];
+    final seenIds = <String>{};
+
+    if (normalizedCefr.isNotEmpty) {
+      for (final d in await fetchSenses(limit, normalizedCefr)) {
+        if (seenIds.add(d.id)) results.add(d);
+      }
+    }
+    if (results.length < limit) {
+      for (final d in await fetchSenses(limit - results.length, const [])) {
+        if (seenIds.add(d.id)) results.add(d);
+      }
+    }
+
+    final phraseRows =
+        await (db.select(db.phraseSenses).join([
+                innerJoin(
+                  db.phrases,
+                  db.phrases.id.equalsExp(db.phraseSenses.phraseId),
+                ),
+              ])
+              ..where(
+                db.phraseSenses.isActive.equals(1) &
+                    db.phrases.isArchived.equals(0),
+              )
+              ..orderBy([OrderingTerm.random()])
+              ..limit(max(4, limit ~/ 4)))
+            .get();
+
+    for (final row in phraseRows) {
+      final ps = row.readTable(db.phraseSenses);
+      final phrase = row.readTable(db.phrases);
+      if (seenIds.add(ps.id)) {
+        results.add(
+          DistractorEntry(
+            id: ps.id,
+            title: phrase.phrase,
+            partOfSpeech: phrase.phraseType,
+            definitionEn: ps.definitionEn,
+            meaningVi: ps.meaningVi,
+            cefrLevel: ps.cefrLevel ?? phrase.cefrLevel,
+          ),
+        );
+      }
+    }
+
+    return results;
+  }
+
   /// Picks random never-studied (`status == 'new'`) words respecting
-  /// [preferredCefr] and deduplicating by headwordId. Falls back to all levels
-  /// if [preferredCefr] yields no matches.
+  /// [preferredCefr] and [preferredTags], deduplicating by headwordId.
+  /// Gracefully relaxes tag/CEFR filters when a combination has fewer matches.
   Future<List<ReviewItemCandidate>> getNewWordsToLearn({
     int limit = 10,
     List<String> preferredCefr = const [],
@@ -232,11 +569,19 @@ class ReviewRepository {
         .where((c) => c.isNotEmpty)
         .toSet()
         .toList();
+    final taggedItemIds = await _preferredTagItems(preferredTags);
 
-    Future<List<ReviewItemCandidate>> queryNew(List<String> cefrFilter) async {
+    Future<List<ReviewItemCandidate>> queryNew({
+      required List<String> cefrFilter,
+      required Set<String> tagItemIds,
+      required Set<String> excludeHeadwordIds,
+      required int take,
+    }) async {
+      if (take <= 0) return const [];
       final lp = db.learningProgress;
       Expression<bool> whereExpr =
           lp.status.equals('new') &
+          lp.learningStep.isNull() &
           db.senses.isActive.equals(1) &
           db.headwords.isArchived.equals(0);
       if (cefrFilter.isNotEmpty) {
@@ -246,43 +591,44 @@ class ReviewRepository {
                 (db.senses.cefrLevel.isNull() &
                     db.headwords.cefrLevel.isIn(cefrFilter)));
       }
+      if (tagItemIds.isNotEmpty) {
+        whereExpr = whereExpr & lp.studyItemId.isIn(tagItemIds);
+      }
 
       final rows =
           await (db.select(lp).join([
-                innerJoin(
-                  db.studyItems,
-                  db.studyItems.id.equalsExp(lp.studyItemId),
-                ),
-                innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
-                innerJoin(
-                  db.headwords,
-                  db.headwords.id.equalsExp(db.senses.headwordId),
-                ),
-              ])
+                  innerJoin(
+                    db.studyItems,
+                    db.studyItems.id.equalsExp(lp.studyItemId),
+                  ),
+                  innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
+                  innerJoin(
+                    db.headwords,
+                    db.headwords.id.equalsExp(db.senses.headwordId),
+                  ),
+                ])
                 ..where(whereExpr)
                 ..orderBy([OrderingTerm.random()])
-                ..limit(limit * 3))
+                ..limit((take + excludeHeadwordIds.length) * 3))
               .get();
 
-      final seenHeadwords = <String>{};
       final picked = <ReviewItemCandidate>[];
       for (final row in rows) {
-        if (picked.length >= limit) break;
+        if (picked.length >= take) break;
         final sense = row.readTable(db.senses);
         final hw = row.readTable(db.headwords);
-        if (!seenHeadwords.add(hw.id)) continue;
+        if (!excludeHeadwordIds.add(hw.id)) continue;
         final prog = row.readTable(lp);
         picked.add(
           ReviewItemCandidate(
             studyItem: row.readTable(db.studyItems),
             progress: prog,
+            headwordId: hw.id,
             title: hw.spelling,
             posOrType: sense.partOfSpeech,
             definitionEn: sense.definitionEn,
             meaningVi: sense.meaningVi,
             cefrLevel: sense.cefrLevel ?? hw.cefrLevel,
-            exampleTexts: [],
-            exampleTranslations: [],
             priorityScore: 0,
           ),
         );
@@ -290,12 +636,165 @@ class ReviewRepository {
       return picked;
     }
 
-    var results = await queryNew(normalizedCefr);
+    final seenHeadwords = <String>{};
+    final results = <ReviewItemCandidate>[];
+
+    // 1. Both CEFR and preferredTags
+    if (taggedItemIds.isNotEmpty) {
+      results.addAll(
+        await queryNew(
+          cefrFilter: normalizedCefr,
+          tagItemIds: taggedItemIds,
+          excludeHeadwordIds: seenHeadwords,
+          take: limit,
+        ),
+      );
+    }
+    // 2. CEFR only (or all if no CEFR preference)
+    if (results.length < limit) {
+      results.addAll(
+        await queryNew(
+          cefrFilter: normalizedCefr,
+          tagItemIds: const {},
+          excludeHeadwordIds: seenHeadwords,
+          take: limit - results.length,
+        ),
+      );
+    }
+    // 3. Fallback to any level if CEFR yielded nothing
     if (results.isEmpty && normalizedCefr.isNotEmpty) {
-      results = await queryNew(const []);
+      results.addAll(
+        await queryNew(
+          cefrFilter: const [],
+          tagItemIds: const {},
+          excludeHeadwordIds: seenHeadwords,
+          take: limit,
+        ),
+      );
     }
 
-    await _hydrateExamples(results);
+    await _hydrateDetails(results);
+    return results;
+  }
+
+  /// Picks random never-studied (`status == 'new'`) phrases (phrasal verbs,
+  /// collocations, idioms) respecting [preferredCefr] and [preferredTags],
+  /// deduplicating by phraseId.
+  Future<List<ReviewItemCandidate>> getNewPhrasesToLearn({
+    int limit = 4,
+    List<String> preferredCefr = const [],
+    List<String> preferredTags = const [],
+  }) async {
+    if (limit <= 0) return const [];
+    final normalizedCefr = preferredCefr
+        .map((c) => c.trim().toUpperCase())
+        .where((c) => c.isNotEmpty)
+        .toSet()
+        .toList();
+    final taggedItemIds = await _preferredTagItems(preferredTags);
+
+    Future<List<ReviewItemCandidate>> queryNewPhrases({
+      required List<String> cefrFilter,
+      required Set<String> tagItemIds,
+      required Set<String> excludePhraseIds,
+      required int take,
+    }) async {
+      if (take <= 0) return const [];
+      final lp = db.learningProgress;
+      Expression<bool> whereExpr =
+          lp.status.equals('new') &
+          lp.learningStep.isNull() &
+          db.phraseSenses.isActive.equals(1) &
+          db.phrases.isArchived.equals(0);
+      if (cefrFilter.isNotEmpty) {
+        whereExpr =
+            whereExpr &
+            (db.phraseSenses.cefrLevel.isIn(cefrFilter) |
+                (db.phraseSenses.cefrLevel.isNull() &
+                    db.phrases.cefrLevel.isIn(cefrFilter)));
+      }
+      if (tagItemIds.isNotEmpty) {
+        whereExpr = whereExpr & lp.studyItemId.isIn(tagItemIds);
+      }
+
+      final rows =
+          await (db.select(lp).join([
+                  innerJoin(
+                    db.studyItems,
+                    db.studyItems.id.equalsExp(lp.studyItemId),
+                  ),
+                  innerJoin(
+                    db.phraseSenses,
+                    db.phraseSenses.id.equalsExp(lp.studyItemId),
+                  ),
+                  innerJoin(
+                    db.phrases,
+                    db.phrases.id.equalsExp(db.phraseSenses.phraseId),
+                  ),
+                ])
+                ..where(whereExpr)
+                ..orderBy([OrderingTerm.random()])
+                ..limit((take + excludePhraseIds.length) * 3))
+              .get();
+
+      final picked = <ReviewItemCandidate>[];
+      for (final row in rows) {
+        if (picked.length >= take) break;
+        final ps = row.readTable(db.phraseSenses);
+        final phrase = row.readTable(db.phrases);
+        if (!excludePhraseIds.add(phrase.id)) continue;
+        final prog = row.readTable(lp);
+        picked.add(
+          ReviewItemCandidate(
+            studyItem: row.readTable(db.studyItems),
+            progress: prog,
+            title: phrase.phrase,
+            posOrType: phrase.phraseType,
+            definitionEn: ps.definitionEn,
+            meaningVi: ps.meaningVi,
+            cefrLevel: ps.cefrLevel ?? phrase.cefrLevel,
+            priorityScore: 0,
+          ),
+        );
+      }
+      return picked;
+    }
+
+    final seenPhrases = <String>{};
+    final results = <ReviewItemCandidate>[];
+
+    if (taggedItemIds.isNotEmpty) {
+      results.addAll(
+        await queryNewPhrases(
+          cefrFilter: normalizedCefr,
+          tagItemIds: taggedItemIds,
+          excludePhraseIds: seenPhrases,
+          take: limit,
+        ),
+      );
+    }
+    if (results.length < limit) {
+      results.addAll(
+        await queryNewPhrases(
+          cefrFilter: normalizedCefr,
+          tagItemIds: const {},
+          excludePhraseIds: seenPhrases,
+          take: limit - results.length,
+        ),
+      );
+    }
+    if (results.isEmpty && normalizedCefr.isNotEmpty) {
+      results.addAll(
+        await queryNewPhrases(
+          cefrFilter: const [],
+          tagItemIds: const {},
+          excludePhraseIds: seenPhrases,
+          take: limit,
+        ),
+      );
+    }
+
+    await _hydrateDetails(results);
     return results;
   }
 
@@ -352,43 +851,40 @@ class ReviewRepository {
     if (notifiedMap.isEmpty) return const [];
 
     final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
-    final ids = notifiedMap.keys.toList();
     final lp = db.learningProgress;
+    final loaded = await _loadCandidates(
+      progressFilter:
+          lp.studyItemId.isIn(notifiedMap.keys) &
+          lp.status.isNotValue('mastered'),
+      nowMs: nowMs,
+      activeOnly: true,
+    );
+
     final items = <({ReviewItemCandidate candidate, int notifiedAtMs})>[];
-
-    void collect(
-      TypedResult row, {
-      required String title,
-      required String posOrType,
-      required String definitionEn,
-      String? meaningVi,
-      String? cefr,
-    }) {
-      final prog = row.readTable(lp);
-      final notifiedAtMs = notifiedMap[prog.studyItemId];
-      if (notifiedAtMs == null) return;
-      if (prog.lastReviewedAtMs != null &&
-          prog.lastReviewedAtMs! >= notifiedAtMs) {
-        return;
-      }
-
+    for (final c in loaded) {
+      final notifiedAtMs = notifiedMap[c.studyItem.id];
+      if (notifiedAtMs == null) continue;
+      final lastReviewed = c.progress.lastReviewedAtMs;
+      if (lastReviewed != null && lastReviewed >= notifiedAtMs) continue;
       items.add((
         notifiedAtMs: notifiedAtMs,
         candidate: ReviewItemCandidate(
-          studyItem: row.readTable(db.studyItems),
-          progress: prog,
-          title: title,
-          posOrType: posOrType,
-          definitionEn: definitionEn,
-          meaningVi: meaningVi,
-          cefrLevel: cefr,
-          exampleTexts: [],
-          exampleTranslations: [],
-          priorityScore: Sm2Scheduler.calculatePriorityScore(
-            dueAtMs: prog.dueAtMs,
-            totalCorrect: prog.totalCorrect,
-            totalIncorrect: prog.totalIncorrect,
-            lapses: prog.lapses,
+          studyItem: c.studyItem,
+          progress: c.progress,
+          headwordId: c.headwordId,
+          title: c.title,
+          posOrType: c.posOrType,
+          definitionEn: c.definitionEn,
+          meaningVi: c.meaningVi,
+          cefrLevel: c.cefrLevel,
+          priorityScore: FsrsScheduler.calculatePriorityScore(
+            dueAtMs: c.progress.dueAtMs,
+            lastReviewedAtMs: c.progress.lastReviewedAtMs,
+            stability: c.progress.fsrsStability,
+            intervalDays: c.progress.intervalDays,
+            totalCorrect: c.progress.totalCorrect,
+            totalIncorrect: c.progress.totalIncorrect,
+            lapses: c.progress.lapses,
             nowMs: nowMs,
             isUserPreference: true,
           ),
@@ -397,141 +893,212 @@ class ReviewRepository {
       ));
     }
 
-    final senseRows =
-        await (db.select(lp).join([
-              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
-              innerJoin(db.senses, db.senses.id.equalsExp(lp.studyItemId)),
-              innerJoin(
-                db.headwords,
-                db.headwords.id.equalsExp(db.senses.headwordId),
-              ),
-            ])..where(
-              lp.studyItemId.isIn(ids) &
-                  lp.status.isNotValue('mastered') &
-                  db.senses.isActive.equals(1) &
-                  db.headwords.isArchived.equals(0),
-            ))
-            .get();
-    for (final row in senseRows) {
-      final sense = row.readTable(db.senses);
-      final hw = row.readTable(db.headwords);
-      collect(
-        row,
-        title: hw.spelling,
-        posOrType: sense.partOfSpeech,
-        definitionEn: sense.definitionEn,
-        meaningVi: sense.meaningVi,
-        cefr: sense.cefrLevel ?? hw.cefrLevel,
-      );
-    }
-
-    final phraseRows =
-        await (db.select(lp).join([
-              innerJoin(db.studyItems, db.studyItems.id.equalsExp(lp.studyItemId)),
-              innerJoin(
-                db.phraseSenses,
-                db.phraseSenses.id.equalsExp(lp.studyItemId),
-              ),
-              innerJoin(
-                db.phrases,
-                db.phrases.id.equalsExp(db.phraseSenses.phraseId),
-              ),
-            ])..where(
-              lp.studyItemId.isIn(ids) &
-                  lp.status.isNotValue('mastered') &
-                  db.phraseSenses.isActive.equals(1) &
-                  db.phrases.isArchived.equals(0),
-            ))
-            .get();
-    for (final row in phraseRows) {
-      final ps = row.readTable(db.phraseSenses);
-      final phrase = row.readTable(db.phrases);
-      collect(
-        row,
-        title: phrase.phrase,
-        posOrType: phrase.phraseType,
-        definitionEn: ps.definitionEn,
-        meaningVi: ps.meaningVi,
-        cefr: ps.cefrLevel ?? phrase.cefrLevel,
-      );
-    }
-
     items.sort((a, b) => b.notifiedAtMs.compareTo(a.notifiedAtMs));
     final top = items.take(limit).map((e) => e.candidate).toList();
-    await _hydrateExamples(top);
+    await _hydrateDetails(top);
     return top;
   }
 
-  /// Combines recently-notified items, due SM-2 review items, and fresh new
-  /// words into a single shuffled session so the user can study with one tap.
-  Future<List<ReviewItemCandidate>> getSmartMixedSession({
-    int totalLimit = 15,
-    int newWordsQuota = 5,
+  /// Builds a study session:
+  /// * if [focusStudyItemId] is given (e.g. from tapping an active-recall
+  ///   notification), that item is placed right at the front;
+  /// * words left mid-way in the working set are resumed first;
+  /// * recently notified and due reviews are interleaved;
+  /// * about 10% extra cards are random spot-checks of well-known words;
+  /// * new words fill the working set, fewer when reviews pile up.
+  Future<SessionPlan> planSession({
+    ReviewSessionMode mode = ReviewSessionMode.smartMix,
+    int dailyGoal = 10,
     List<String> preferredCefr = const [],
     List<String> preferredTags = const [],
+    String? focusStudyItemId,
     DateTime? now,
+    Random? random,
   }) async {
-    if (totalLimit <= 0) return const [];
+    final goal = dailyGoal > 0 ? dailyGoal : 10;
+    final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
 
-    final notifiedLimit = (totalLimit ~/ 2).clamp(1, totalLimit);
-    final notifiedItems = await getRecentlyNotifiedCandidates(
-      limit: notifiedLimit,
-      now: now,
-    );
+    if (mode == ReviewSessionMode.leeches) {
+      final leeches = await getLeechItems(limit: 20);
+      return SessionPlan(
+        reviews: leeches,
+        distractors: await getDistractorPool(preferredCefr: preferredCefr),
+      );
+    }
 
-    final dueItems = await getStartedDueReviewItems(
-      limit: totalLimit,
-      preferredCefr: preferredCefr,
-      preferredTags: preferredTags,
-    );
+    final isQuick = mode == ReviewSessionMode.quickReview;
+    final resume = await getLearningInProgress(limit: isQuick ? 3 : 20);
+    final resumeIds = resume.map((c) => c.studyItem.id).toSet();
+    final resumeNewCount = resume
+        .where((c) => c.progress.dueAtMs == null)
+        .length;
 
-    final dueTarget = (totalLimit - newWordsQuota).clamp(0, totalLimit);
-    final picked = <ReviewItemCandidate>[];
-    final seenIds = <String>{};
+    final reviews = <ReviewItemCandidate>[];
+    final spotChecks = <ReviewItemCandidate>[];
+    final notifiedNew = <ReviewItemCandidate>[];
+    final seen = <String>{...resumeIds};
 
-    for (final item in notifiedItems) {
-      if (picked.length >= totalLimit) break;
-      if (seenIds.add(item.studyItem.id)) {
-        picked.add(item);
+    // Place notification-focused item at the front of its appropriate bucket.
+    if (focusStudyItemId != null && focusStudyItemId.isNotEmpty) {
+      final focused = await getCandidateByStudyItemId(focusStudyItemId);
+      if (focused != null) {
+        if (resumeIds.contains(focused.studyItem.id)) {
+          resume.removeWhere((c) => c.studyItem.id == focused.studyItem.id);
+          resume.insert(0, focused);
+        } else if (seen.add(focused.studyItem.id)) {
+          if (focused.progress.status == 'mastered' &&
+              (focused.progress.dueAtMs ?? 0) > nowMs) {
+            spotChecks.add(focused);
+          } else if (focused.progress.status == 'new') {
+            notifiedNew.add(focused);
+          } else {
+            reviews.add(focused);
+          }
+        }
       }
     }
 
-    for (final item in dueItems) {
-      if (picked.length >= dueTarget) break;
-      if (seenIds.add(item.studyItem.id)) {
-        picked.add(item);
+    if (mode != ReviewSessionMode.learnNew) {
+      if (mode == ReviewSessionMode.smartMix || isQuick) {
+        final notified = await getRecentlyNotifiedCandidates(
+          limit: isQuick ? 2 : max(1, goal ~/ 2),
+          now: now,
+        );
+        for (final c in notified) {
+          if (c.progress.learningStep != null || !seen.add(c.studyItem.id)) {
+            continue;
+          }
+          if (c.progress.status == 'new') {
+            notifiedNew.add(c);
+          } else {
+            reviews.add(c);
+          }
+        }
       }
-    }
 
-    final newCountNeeded = totalLimit - picked.length;
-    if (newCountNeeded > 0) {
-      final newWords = await getNewWordsToLearn(
-        limit: newCountNeeded + notifiedItems.length,
+      final reviewLimit = isQuick
+          ? 5
+          : (mode == ReviewSessionMode.dueReview ? 30 : goal.clamp(10, 30));
+      final due = await getStartedDueReviewItems(
+        limit: reviewLimit,
         preferredCefr: preferredCefr,
         preferredTags: preferredTags,
       );
-      for (final item in newWords) {
-        if (picked.length >= totalLimit) break;
-        if (seenIds.add(item.studyItem.id)) {
-          picked.add(item);
+      for (final c in due) {
+        if (reviews.length >= reviewLimit) break;
+        if (seen.add(c.studyItem.id)) reviews.add(c);
+      }
+    }
+
+    if (mode != ReviewSessionMode.learnNew) {
+      final spotCount = isQuick
+          ? 1
+          : ((mode == ReviewSessionMode.dueReview && reviews.isEmpty)
+                ? 0
+                : (reviews.length / 10).round().clamp(1, 2));
+      final extraNeeded = max(0, spotCount - spotChecks.length);
+      if (extraNeeded > 0) {
+        spotChecks.addAll(
+          (await getSpotCheckCandidates(
+            limit: extraNeeded,
+            now: now,
+            random: random,
+          )).where((c) => seen.add(c.studyItem.id)),
+        );
+      }
+    }
+
+    final newWords = <ReviewItemCandidate>[];
+    if (mode != ReviewSessionMode.dueReview) {
+      var quota = isQuick
+          ? max(0, 8 - resume.length - reviews.length - spotChecks.length)
+                .clamp(0, 3)
+          : (mode == ReviewSessionMode.learnNew
+                ? goal.clamp(3, 20)
+                : (goal ~/ 2).clamp(3, 10));
+      if (mode == ReviewSessionMode.smartMix) {
+        // Keep the review pile manageable before adding more new words.
+        final dueCount = await _countStartedDue(nowMs);
+        if (dueCount > goal * 4) {
+          quota = 0;
+        } else if (dueCount > goal * 2) {
+          quota = quota ~/ 2;
+        }
+      }
+      quota = max(0, quota - resumeNewCount);
+
+      for (final c in notifiedNew) {
+        if (newWords.length >= max(quota, focusStudyItemId != null ? 1 : 0)) {
+          break;
+        }
+        newWords.add(c);
+      }
+
+      final remainingNew = quota - newWords.length;
+      if (remainingNew > 0) {
+        // Mix ~25% phrasal verbs / collocations / idioms alongside single words
+        final phraseQuota = remainingNew >= 3
+            ? (remainingNew * 0.25).round().clamp(1, remainingNew ~/ 2)
+            : 0;
+        if (phraseQuota > 0) {
+          final beforePhrases = newWords.length;
+          final freshPhrases = await getNewPhrasesToLearn(
+            limit: phraseQuota + seen.length,
+            preferredCefr: preferredCefr,
+            preferredTags: preferredTags,
+          );
+          for (final c in freshPhrases) {
+            if (newWords.length >= quota) break;
+            if (newWords.length - beforePhrases >= phraseQuota) break;
+            if (seen.add(c.studyItem.id)) newWords.add(c);
+          }
+        }
+      }
+
+      if (newWords.length < quota) {
+        final fresh = await getNewWordsToLearn(
+          limit: quota - newWords.length + seen.length,
+          preferredCefr: preferredCefr,
+          preferredTags: preferredTags,
+        );
+        for (final c in fresh) {
+          if (newWords.length >= quota) break;
+          if (seen.add(c.studyItem.id)) newWords.add(c);
+        }
+      }
+
+      if (newWords.length < quota) {
+        final morePhrases = await getNewPhrasesToLearn(
+          limit: quota - newWords.length + seen.length,
+          preferredCefr: preferredCefr,
+          preferredTags: preferredTags,
+        );
+        for (final c in morePhrases) {
+          if (newWords.length >= quota) break;
+          if (seen.add(c.studyItem.id)) newWords.add(c);
         }
       }
     }
 
-    if (picked.length < totalLimit) {
-      for (final item in dueItems) {
-        if (picked.length >= totalLimit) break;
-        if (seenIds.add(item.studyItem.id)) {
-          picked.add(item);
-        }
-      }
-    }
-
-    picked.shuffle();
-    return picked;
+    final plan = SessionPlan(
+      resumeLearning: resume,
+      newWords: newWords,
+      reviews: reviews,
+      spotChecks: spotChecks,
+      focusStudyItemId: focusStudyItemId,
+    );
+    if (plan.isEmpty) return plan;
+    return SessionPlan(
+      resumeLearning: resume,
+      newWords: newWords,
+      reviews: reviews,
+      spotChecks: spotChecks,
+      distractors: await getDistractorPool(preferredCefr: preferredCefr),
+      focusStudyItemId: focusStudyItemId,
+    );
   }
 
-  Future<void> _hydrateExamples(List<ReviewItemCandidate> items) async {
+  Future<void> _hydrateDetails(List<ReviewItemCandidate> items) async {
     if (items.isEmpty) return;
     final byId = {for (final c in items) c.studyItem.id: c};
     final examples =
@@ -546,6 +1113,131 @@ class ReviewRepository {
         candidate.exampleTranslations.add(e.vietnameseText ?? '');
       }
     }
+
+    final headwordIds = items
+        .map((c) => c.headwordId)
+        .whereType<String>()
+        .toSet();
+    if (headwordIds.isNotEmpty) {
+      final infRows = await (db.select(
+        db.inflections,
+      )..where((inf) => inf.headwordId.isIn(headwordIds))).get();
+      final byHw = <String, List<String>>{};
+      for (final inf in infRows) {
+        byHw.putIfAbsent(inf.headwordId, () => []).add(inf.form);
+      }
+      for (final item in items) {
+        final forms = item.headwordId == null ? null : byHw[item.headwordId!];
+        if (forms != null) item.inflections.addAll(forms);
+      }
+    }
+  }
+
+  /// Persists the effect of one answer produced by [LearningSessionEngine].
+  Future<void> recordStudyAnswer(StudyAnswerRecord record) async {
+    final id = record.studyItemId;
+    switch (record.type) {
+      case StudyRecordType.introSeen:
+        await _setLearningStep(id, record.nextLearningStep);
+      case StudyRecordType.learningStep:
+      case StudyRecordType.knownFailed:
+        await db.transaction(() async {
+          await _setLearningStep(id, record.nextLearningStep);
+          await _logEvent(id, record, studyMode: 'learning_step');
+        });
+      case StudyRecordType.graduateNew:
+        await submitReviewResult(
+          studyItemId: id,
+          quality: record.quality,
+          studyMode: 'learn_new',
+          elapsedMs: record.elapsedMs,
+          isCorrect: 1,
+          learningStep: const Value(null),
+        );
+      case StudyRecordType.graduateRelearn:
+        // The item was already rescheduled when it lapsed.
+        await db.transaction(() async {
+          await _setLearningStep(id, null);
+          await _logEvent(id, record, studyMode: 'relearn');
+        });
+      case StudyRecordType.review:
+        await submitReviewResult(
+          studyItemId: id,
+          quality: record.quality,
+          studyMode: 'review',
+          elapsedMs: record.elapsedMs,
+          isCorrect: record.isCorrect == true ? 1 : 0,
+          learningStep: Value(record.nextLearningStep),
+        );
+      case StudyRecordType.spotCheck:
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (record.isCorrect == true) {
+          await db.transaction(() async {
+            await (db.update(db.learningProgress)
+                  ..where((p) => p.studyItemId.equals(id)))
+                .write(
+                  LearningProgressCompanion(
+                    lastSpotCheckAtMs: Value(now),
+                    updatedAtMs: Value(now),
+                  ),
+                );
+            await _logEvent(id, record, studyMode: 'spot_check');
+          });
+        } else {
+          await submitReviewResult(
+            studyItemId: id,
+            quality: record.quality,
+            studyMode: 'spot_check',
+            elapsedMs: record.elapsedMs,
+            isCorrect: 0,
+            learningStep: Value(record.nextLearningStep),
+            spotCheckAtMs: now,
+          );
+        }
+      case StudyRecordType.knownVerified:
+        await markAsMastered(id);
+    }
+  }
+
+  /// Updates the working-set step; items leaving `new` become `learning`.
+  Future<void> _setLearningStep(String studyItemId, int? step) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await (db.update(db.learningProgress)
+          ..where((p) => p.studyItemId.equals(studyItemId)))
+        .write(
+          LearningProgressCompanion(
+            learningStep: Value(step),
+            updatedAtMs: Value(now),
+          ),
+        );
+    if (step != null) {
+      await (db.update(db.learningProgress)..where(
+            (p) => p.studyItemId.equals(studyItemId) & p.status.equals('new'),
+          ))
+          .write(const LearningProgressCompanion(status: Value('learning')));
+    }
+  }
+
+  Future<void> _logEvent(
+    String studyItemId,
+    StudyAnswerRecord record, {
+    required String studyMode,
+  }) async {
+    await db
+        .into(db.reviewEvents)
+        .insert(
+          ReviewEventsCompanion.insert(
+            id: _uuid.v4(),
+            studyItemId: studyItemId,
+            isCorrect: Value(
+              record.isCorrect == null ? null : (record.isCorrect! ? 1 : 0),
+            ),
+            quality: Value(record.quality),
+            elapsedMs: Value(record.elapsedMs),
+            studyMode: studyMode,
+            answeredAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
   }
 
   Future<void> markAsMastered(String studyItemId) async {
@@ -574,6 +1266,11 @@ class ReviewRepository {
               totalIncorrect: Value(currentProg?.totalIncorrect ?? 0),
               isFavorite: Value(currentProg?.isFavorite ?? 0),
               updatedAtMs: now,
+              learningStep: const Value(null),
+              isLeech: const Value(0),
+              mnemonic: Value(currentProg?.mnemonic),
+              fsrsStability: const Value(masteredIntervalDays),
+              fsrsDifficulty: const Value(3.0),
             ),
           );
 
@@ -613,9 +1310,10 @@ class ReviewRepository {
       final dt = DateTime.fromMillisecondsSinceEpoch(ts);
       final day = DateTime(dt.year, dt.month, dt.day);
       activeDates.add(day);
-      if (day == today) {
+      final mode = row.read(db.reviewEvents.studyMode);
+      if (day == today && !intermediateStudyModes.contains(mode)) {
         reviewedToday++;
-        if (row.read(db.reviewEvents.studyMode) == 'learn_new') {
+        if (mode == 'learn_new') {
           learnedNewToday++;
         }
       }
@@ -637,14 +1335,86 @@ class ReviewRepository {
     );
   }
 
+  /// Computes a 7-day due workload forecast and 30-day empirical retention rate.
+  Future<StudyAnalytics> getStudyAnalytics({DateTime? now}) async {
+    final reference = now ?? DateTime.now();
+    final startOfToday = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    );
+    final endOfWindowMs = startOfToday
+        .add(const Duration(days: 7))
+        .millisecondsSinceEpoch;
+
+    final lp = db.learningProgress;
+    final dueRows =
+        await (db.selectOnly(lp)
+              ..addColumns([lp.dueAtMs])
+              ..where(
+                lp.status.isNotValue('new') &
+                    lp.learningStep.isNull() &
+                    lp.dueAtMs.isNotNull() &
+                    lp.dueAtMs.isSmallerThanValue(endOfWindowMs),
+              ))
+            .get();
+
+    final buckets = List<int>.filled(7, 0);
+    for (final row in dueRows) {
+      final dueMs = row.read(lp.dueAtMs);
+      if (dueMs == null) continue;
+      final dueDt = DateTime.fromMillisecondsSinceEpoch(dueMs);
+      final dueDay = DateTime(dueDt.year, dueDt.month, dueDt.day);
+      final diff = dueDay.difference(startOfToday).inDays;
+      final idx = diff <= 0 ? 0 : diff;
+      if (idx >= 0 && idx < 7) {
+        buckets[idx]++;
+      }
+    }
+
+    final cutoff30dMs = reference
+        .subtract(const Duration(days: 30))
+        .millisecondsSinceEpoch;
+    final ev = db.reviewEvents;
+    final eventRows =
+        await (db.selectOnly(ev)
+              ..addColumns([ev.isCorrect, ev.studyMode])
+              ..where(
+                ev.answeredAtMs.isBiggerOrEqualValue(cutoff30dMs) &
+                    ev.isCorrect.isNotNull(),
+              ))
+            .get();
+
+    var total = 0;
+    var correct = 0;
+    for (final row in eventRows) {
+      final mode = row.read(ev.studyMode);
+      if (mode == null ||
+          intermediateStudyModes.contains(mode) ||
+          mode == 'mastered_skip') {
+        continue;
+      }
+      total++;
+      if (row.read(ev.isCorrect) == 1) correct++;
+    }
+
+    return StudyAnalytics(
+      next7DaysDue: buckets,
+      retentionRate30d: total == 0 ? null : correct / total,
+      totalReviews30d: total,
+    );
+  }
+
   Future<void> submitReviewResult({
     required String studyItemId,
     required int quality, // 0 to 5
-    required String studyMode, // review, quiz, notification, self_rating
+    required String studyMode, // review, quiz, notification, learn_new, spot_check
     int? elapsedMs,
     String? questionId,
     String? selectedOptionId,
     int? isCorrect,
+    Value<int?> learningStep = const Value.absent(),
+    int? spotCheckAtMs,
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
 
@@ -653,7 +1423,7 @@ class ReviewRepository {
         db.learningProgress,
       )..where((p) => p.studyItemId.equals(studyItemId))).getSingleOrNull();
 
-      final schedResult = Sm2Scheduler.calculateNextSchedule(
+      final schedResult = FsrsScheduler.calculateNextSchedule(
         quality: quality,
         currentRepetition: currentProg?.repetitionCount ?? 0,
         currentIntervalDays: currentProg?.intervalDays ?? 0.0,
@@ -662,7 +1432,14 @@ class ReviewRepository {
         currentTotalCorrect: currentProg?.totalCorrect ?? 0,
         currentTotalIncorrect: currentProg?.totalIncorrect ?? 0,
         nowMs: now,
+        lastReviewedAtMs: currentProg?.lastReviewedAtMs,
+        currentStability: currentProg?.fsrsStability,
+        currentDifficulty: currentProg?.fsrsDifficulty,
       );
+
+      final isLeech =
+          schedResult.lapses >= leechLapseThreshold &&
+          schedResult.status != 'mastered';
 
       await db
           .into(db.learningProgress)
@@ -680,6 +1457,14 @@ class ReviewRepository {
               totalIncorrect: Value(schedResult.totalIncorrect),
               isFavorite: Value(currentProg?.isFavorite ?? 0),
               updatedAtMs: now,
+              learningStep: learningStep,
+              isLeech: Value(isLeech ? 1 : 0),
+              mnemonic: Value(currentProg?.mnemonic),
+              fsrsStability: Value(schedResult.stability),
+              fsrsDifficulty: Value(schedResult.difficulty),
+              lastSpotCheckAtMs: spotCheckAtMs == null
+                  ? const Value.absent()
+                  : Value(spotCheckAtMs),
             ),
           );
 
