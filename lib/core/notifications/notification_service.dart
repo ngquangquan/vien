@@ -13,8 +13,101 @@ import 'package:timezone/timezone.dart' as tz;
 import '../../features/review/data/review_repository.dart';
 import '../../features/review/domain/cloze_helper.dart';
 import '../../features/review/domain/fsrs_scheduler.dart';
+import '../../features/review/domain/learning_session_engine.dart';
 import '../database/app_database.dart';
 import 'cron_parser.dart';
+
+/// 3-option multiple choice quiz attached directly to a notification so the
+/// learner must pick the right answer instead of self-rating.
+class NotificationQuizOptions {
+  final List<String> options;
+  final int correctIndex;
+
+  const NotificationQuizOptions({
+    required this.options,
+    required this.correctIndex,
+  });
+
+  /// Concise label that fits cleanly on an Android notification action button.
+  static String formatButtonLabel(int index, String text) {
+    final letter = String.fromCharCode(65 + index);
+    // Use the first short clause (before ';', '(' or ',') so button text stays crisp.
+    final firstClause = text
+        .trim()
+        .split(RegExp(r'[;(]'))
+        .first
+        .trim()
+        .replaceAll(RegExp(r'[.,]+$'), '');
+    final clean = firstClause.isNotEmpty ? firstClause : text.trim();
+    if (clean.length <= 16) return '$letter. $clean';
+    return '$letter. ${clean.substring(0, 15).trimRight()}…';
+  }
+}
+
+/// Builds 3 distinct choices (1 correct + 2 distractors) for a notification.
+NotificationQuizOptions? buildNotificationQuizOptions({
+  required NotificationVocabulary item,
+  required NotificationCardStyle style,
+  required List<DistractorEntry> distractors,
+  Random? random,
+}) {
+  if (style == NotificationCardStyle.intro) return null;
+  final rng = random ?? Random();
+  final askWord = style == NotificationCardStyle.cloze;
+  final correct = askWord ? item.spelling.trim() : item.meaning.trim();
+  if (correct.isEmpty) return null;
+
+  final targetSpelling = item.spelling.trim().toLowerCase();
+  final pool = distractors.where((d) {
+    if (item.studyItemId != null && d.id == item.studyItemId) return false;
+    if (d.title.trim().toLowerCase() == targetSpelling) return false;
+    if (!askWord && (d.meaningVi?.trim().isEmpty ?? true)) return false;
+    return true;
+  }).toList()..shuffle(rng);
+
+  // Prefer matching phrase vs single-word (for cloze) and same CEFR level
+  // so the right choice doesn't stand out by length or difficulty.
+  pool.sort((a, b) {
+    if (askWord) {
+      final aPhraseMatch = (a.title.trim().contains(' ') == item.isPhrase)
+          ? 0
+          : 1;
+      final bPhraseMatch = (b.title.trim().contains(' ') == item.isPhrase)
+          ? 0
+          : 1;
+      final pCmp = aPhraseMatch.compareTo(bPhraseMatch);
+      if (pCmp != 0) return pCmp;
+    }
+    final aSame = (item.cefrLevel != null && a.cefrLevel == item.cefrLevel)
+        ? 0
+        : 1;
+    final bSame = (item.cefrLevel != null && b.cefrLevel == item.cefrLevel)
+        ? 0
+        : 1;
+    return aSame.compareTo(bSame);
+  });
+
+  final seenTexts = <String>{correct.toLowerCase()};
+  final wrong = <String>[];
+  for (final d in pool) {
+    if (wrong.length >= 2) break;
+    final candidateText = askWord
+        ? d.title.trim()
+        : (d.meaningVi?.trim().isNotEmpty == true
+              ? d.meaningVi!.trim()
+              : d.definitionEn.trim());
+    if (candidateText.isEmpty) continue;
+    if (!seenTexts.add(candidateText.toLowerCase())) continue;
+    wrong.add(candidateText);
+  }
+  if (wrong.length < 2) return null;
+
+  final options = [correct, ...wrong]..shuffle(rng);
+  return NotificationQuizOptions(
+    options: options,
+    correctIndex: options.indexOf(correct),
+  );
+}
 
 /// How a vocabulary notification prompts the learner.
 enum NotificationCardStyle {
@@ -38,6 +131,7 @@ class NotificationPayload {
   final String? studyItemId;
   final bool isRecall;
   final bool isSpotCheck;
+  final int? correctChoiceIndex;
 
   const NotificationPayload({
     required this.isPhrase,
@@ -45,6 +139,7 @@ class NotificationPayload {
     this.studyItemId,
     this.isRecall = false,
     this.isSpotCheck = false,
+    this.correctChoiceIndex,
   });
 
   static NotificationPayload? parse(String? raw) {
@@ -68,6 +163,7 @@ class NotificationPayload {
     String? studyItemId;
     var isRecall = false;
     var isSpotCheck = false;
+    int? correctChoiceIndex;
     for (final segment in parts.skip(1)) {
       if (segment.startsWith('item:')) {
         final v = segment.substring('item:'.length);
@@ -76,6 +172,8 @@ class NotificationPayload {
         final mode = segment.substring('mode:'.length);
         isSpotCheck = mode == 'spot';
         isRecall = mode == 'recall' || mode == 'spot';
+      } else if (segment.startsWith('ans:')) {
+        correctChoiceIndex = int.tryParse(segment.substring('ans:'.length));
       }
     }
 
@@ -85,6 +183,7 @@ class NotificationPayload {
       studyItemId: studyItemId,
       isRecall: isRecall,
       isSpotCheck: isSpotCheck,
+      correctChoiceIndex: correctChoiceIndex,
     );
   }
 }
@@ -124,7 +223,10 @@ class NotificationVocabulary {
 
   String get notificationPayload => buildPayload();
 
-  String buildPayload({NotificationCardStyle? style}) {
+  String buildPayload({
+    NotificationCardStyle? style,
+    int? correctChoiceIndex,
+  }) {
     final base = isPhrase ? 'phrase:$headwordId' : 'vocabulary:$headwordId';
     if (studyItemId == null || studyItemId!.isEmpty) return base;
     final resolved = style ?? resolveCardStyle();
@@ -134,7 +236,10 @@ class NotificationVocabulary {
       NotificationCardStyle.cloze => 'recall',
       NotificationCardStyle.intro => 'intro',
     };
-    return '$base|item:$studyItemId|mode:$mode';
+    final ansPart = correctChoiceIndex == null
+        ? ''
+        : '|ans:$correctChoiceIndex';
+    return '$base|item:$studyItemId|mode:$mode$ansPart';
   }
 
   /// Picks an appropriate active-recall style based on exposure count and
@@ -193,6 +298,7 @@ class NotificationVocabulary {
     int? exposureNumber,
     int? totalExposures,
     NotificationCardStyle? style,
+    NotificationQuizOptions? quiz,
   }) {
     final trimmed = meaning.trim();
     final prefix =
@@ -208,7 +314,10 @@ class NotificationVocabulary {
         return '$prefix$trimmed';
 
       case NotificationCardStyle.recallMeaning:
-        return '${prefix}Bạn còn nhớ nghĩa? Chạm để kiểm tra hoặc chọn bên dưới.';
+        if (quiz != null) {
+          return '${prefix}Chọn nghĩa đúng (A / B / C) bên dưới:';
+        }
+        return '${prefix}Bạn còn nhớ nghĩa? Chạm để kiểm tra.';
 
       case NotificationCardStyle.cloze:
         final masked = exampleEn == null
@@ -219,21 +328,27 @@ class NotificationVocabulary {
                 inflections: inflections,
               );
         if (masked == null) {
-          return '${prefix}Bạn còn nhớ nghĩa? Chạm để kiểm tra hoặc chọn bên dưới.';
+          return quiz != null
+              ? '${prefix}Chọn nghĩa đúng (A / B / C) bên dưới:'
+              : '${prefix}Bạn còn nhớ nghĩa? Chạm để kiểm tra.';
         }
         return '$prefix"${masked.maskedSentence}" (Nghĩa: $trimmed)';
 
       case NotificationCardStyle.spotCheck:
-        return 'Bạn vẫn nhớ chắc từ đã thuộc này chứ? Chọn Nhớ rồi / Quên hoặc chạm để kiểm tra.';
+        if (quiz != null) {
+          return 'Kiểm tra từ đã thuộc — chọn nghĩa đúng (A / B / C):';
+        }
+        return 'Bạn vẫn nhớ chắc từ đã thuộc này chứ? Chạm để kiểm tra.';
     }
   }
 
-  /// Expanded body for Android BigTextStyle: adds example context & mnemonic
-  /// without spoiling the answer on active-recall notifications.
+  /// Expanded body for Android BigTextStyle: lists full A/B/C options so long
+  /// Vietnamese meanings are never cut off, plus example context & mnemonic.
   String buildExpandedBigText({
     int? exposureNumber,
     int? totalExposures,
     NotificationCardStyle? style,
+    NotificationQuizOptions? quiz,
   }) {
     final effective = style ?? NotificationCardStyle.intro;
     final lines = <String>[
@@ -241,8 +356,16 @@ class NotificationVocabulary {
         exposureNumber: exposureNumber,
         totalExposures: totalExposures,
         style: effective,
+        quiz: quiz,
       ),
     ];
+
+    if (quiz != null) {
+      for (var i = 0; i < quiz.options.length; i++) {
+        final letter = String.fromCharCode(65 + i);
+        lines.add('$letter. ${quiz.options[i]}');
+      }
+    }
 
     final cleanExample = exampleEn?.trim();
     final cleanExampleVi = exampleVi?.trim();
@@ -367,8 +490,8 @@ List<ScheduledNotificationSlot> buildSpacedNotificationSchedule(
 
 enum _NotificationQueryBucket { activeStudied, newItems, allActive }
 
-/// Top-level background callback for interactive notification action buttons
-/// ("Nhớ rồi ✓" / "Quên • Ôn lại") when the app is closed.
+/// Top-level background callback for interactive notification quiz buttons
+/// (A / B / C) when the app is closed.
 @pragma('vm:entry-point')
 Future<void> notificationTapBackground(NotificationResponse response) async {
   final actionId = response.actionId;
@@ -378,10 +501,12 @@ Future<void> notificationTapBackground(NotificationResponse response) async {
   final db = AppDatabase();
   try {
     final service = NotificationService(db: db);
+    await service.initializeForFeedback();
     await service.handleNotificationAction(
       actionId: actionId,
       payload: response.payload,
-      input: response.input,
+      notificationId: response.id,
+      showFeedback: true,
     );
   } catch (e, st) {
     debugPrint('notificationTapBackground failed: $e\n$st');
@@ -394,12 +519,24 @@ class NotificationService {
   static const String backgroundChannelName =
       'com.example.vien/reminder_reschedule';
   static const String notificationLogSettingKey = 'notification_schedule_log_v1';
+  static const String feedbackChannelId = 'study_feedback_channel';
+  static const List<String> choiceActionIds = [
+    'choice_0',
+    'choice_1',
+    'choice_2',
+  ];
+  // Legacy action IDs kept only so already-scheduled notifications from older
+  // installs still resolve gracefully instead of failing silently.
   static const String actionRememberedId = 'action_remembered';
   static const String actionForgotId = 'action_forgot';
-  static const String actionInlineReplyId = 'action_inline_reply';
   static const MethodChannel _backgroundChannel = MethodChannel(
     backgroundChannelName,
   );
+
+  static int? choiceIndexForAction(String actionId) {
+    final idx = choiceActionIds.indexOf(actionId);
+    return idx >= 0 ? idx : null;
+  }
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -433,6 +570,65 @@ class NotificationService {
       timer.cancel();
     }
     _desktopTimers.clear();
+  }
+
+  Future<void> _ensureAndroidChannels(
+    AndroidFlutterLocalNotificationsPlugin? androidImpl,
+  ) async {
+    if (androidImpl == null) return;
+    await androidImpl.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'study_reminder_channel',
+        'Nhắc nhở học tập',
+        description: 'Thông báo lịch học từ vựng và ôn tập',
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      ),
+    );
+    await androidImpl.createNotificationChannel(
+      const AndroidNotificationChannel(
+        feedbackChannelId,
+        'Phản hồi trắc nghiệm',
+        description:
+            'Hiển thị nhanh kết quả đúng/sai sau khi chọn đáp án trên thông báo',
+        importance: Importance.defaultImportance,
+        playSound: false,
+        enableVibration: false,
+      ),
+    );
+  }
+
+  /// Lightweight plugin init for background isolate action handlers so they
+  /// can immediately post the silent right/wrong feedback notification.
+  Future<void> initializeForFeedback() async {
+    if (_isInitialized) return;
+    try {
+      const initSettings = InitializationSettings(
+        android: AndroidInitializationSettings(
+          '@drawable/ic_launcher_foreground',
+        ),
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+        windows: WindowsInitializationSettings(
+          appName: 'Vien',
+          appUserModelId: 'com.vien.app',
+          guid: '3c19d4b0-3118-4b71-9c6f-6821d3f9b231',
+        ),
+      );
+      await _plugin.initialize(settings: initSettings);
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await _ensureAndroidChannels(androidImpl);
+      _isInitialized = true;
+    } catch (e) {
+      debugPrint('NotificationService initializeForFeedback failed: $e');
+    }
   }
 
   Future<void> initialize({
@@ -474,7 +670,8 @@ class NotificationService {
             final handled = await handleNotificationAction(
               actionId: actionId,
               payload: response.payload,
-              input: response.input,
+              notificationId: response.id,
+              showFeedback: true,
             );
             if (handled) {
               onActionHandled?.call();
@@ -488,23 +685,11 @@ class NotificationService {
         onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
       );
 
-      // Create Android Notification Channel with max importance
       final androidImpl = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
           >();
-      if (androidImpl != null) {
-        await androidImpl.createNotificationChannel(
-          const AndroidNotificationChannel(
-            'study_reminder_channel',
-            'Nhắc nhở học tập',
-            description: 'Thông báo lịch học từ vựng và ôn tập',
-            importance: Importance.max,
-            playSound: true,
-            enableVibration: true,
-          ),
-        );
-      }
+      await _ensureAndroidChannels(androidImpl);
 
       _isInitialized = true;
     } catch (e, st) {
@@ -512,12 +697,14 @@ class NotificationService {
     }
   }
 
-  /// Processes interactive notification actions ("Nhớ rồi ✓", "Quên • Ôn lại",
-  /// and Android inline typed reply) directly against the local database.
+  /// Processes interactive 3-choice quiz actions (`choice_0`..`choice_2`, plus
+  /// legacy fallback actions) directly against the local database and posts an
+  /// optional silent feedback notification replacing the answered prompt.
   Future<bool> handleNotificationAction({
     required String actionId,
     required String? payload,
-    String? input,
+    int? notificationId,
+    bool showFeedback = false,
   }) async {
     final database = db;
     if (database == null) return false;
@@ -553,42 +740,7 @@ class NotificationService {
       });
     }
 
-    if (actionId == actionInlineReplyId) {
-      final typed = input?.trim() ?? '';
-      if (typed.isEmpty) return false;
-      final candidate = await repo.getCandidateByStudyItemId(studyItemId);
-      if (candidate == null) return false;
-      final verdict = judgeTypedAnswer(
-        typed,
-        candidate.title,
-        acceptedForms: candidate.inflections,
-      );
-      if (verdict != TypedAnswerVerdict.wrong) {
-        if (parsed!.isSpotCheck) {
-          await recordSpotCheckPass();
-        } else {
-          await repo.submitReviewResult(
-            studyItemId: studyItemId,
-            quality: verdict == TypedAnswerVerdict.exact ? 5 : 3,
-            studyMode: 'notification',
-            isCorrect: 1,
-            learningStep: const Value(null),
-          );
-        }
-      } else {
-        await repo.submitReviewResult(
-          studyItemId: studyItemId,
-          quality: 1,
-          studyMode: parsed!.isSpotCheck ? 'spot_check' : 'notification',
-          isCorrect: 0,
-          learningStep: const Value(2),
-          spotCheckAtMs: parsed.isSpotCheck ? now : null,
-        );
-      }
-      return true;
-    }
-
-    if (actionId == actionRememberedId) {
+    Future<void> recordCorrect() async {
       if (parsed!.isSpotCheck) {
         await recordSpotCheckPass();
       } else {
@@ -600,10 +752,9 @@ class NotificationService {
           learningStep: const Value(null),
         );
       }
-      return true;
     }
 
-    if (actionId == actionForgotId) {
+    Future<void> recordWrong() async {
       await repo.submitReviewResult(
         studyItemId: studyItemId,
         quality: 1,
@@ -612,10 +763,115 @@ class NotificationService {
         learningStep: const Value(2),
         spotCheckAtMs: parsed.isSpotCheck ? now : null,
       );
+    }
+
+    Future<void> maybeShowFeedback({required bool correct}) async {
+      if (!showFeedback) return;
+      final candidate = await repo.getCandidateByStudyItemId(studyItemId);
+      final meaning = (candidate?.meaningVi?.trim().isNotEmpty == true)
+          ? candidate!.meaningVi!.trim()
+          : candidate?.definitionEn.trim();
+      final tapPayload = parsed!.isPhrase
+          ? 'phrase:${parsed.targetId}'
+          : 'vocabulary:${parsed.targetId}';
+      await _showFeedbackNotification(
+        id: notificationId ?? 9998,
+        correct: correct,
+        word: candidate?.title,
+        meaning: meaning,
+        isSpotCheck: parsed.isSpotCheck,
+        tapPayload: tapPayload,
+      );
+    }
+
+    final pickedChoice = choiceIndexForAction(actionId);
+    if (pickedChoice != null) {
+      final expectedChoice = parsed!.correctChoiceIndex;
+      if (expectedChoice == null) return false;
+      final isCorrect = pickedChoice == expectedChoice;
+      if (isCorrect) {
+        await recordCorrect();
+      } else {
+        await recordWrong();
+      }
+      await maybeShowFeedback(correct: isCorrect);
+      return true;
+    }
+
+    if (actionId == actionRememberedId) {
+      await recordCorrect();
+      await maybeShowFeedback(correct: true);
+      return true;
+    }
+
+    if (actionId == actionForgotId) {
+      await recordWrong();
+      await maybeShowFeedback(correct: false);
       return true;
     }
 
     return false;
+  }
+
+  Future<void> _showFeedbackNotification({
+    required int id,
+    required bool correct,
+    String? word,
+    String? meaning,
+    required bool isSpotCheck,
+    required String tapPayload,
+  }) async {
+    try {
+      final label = (word != null && word.isNotEmpty) ? ' $word' : '';
+      final title = correct
+          ? (isSpotCheck ? '✅ Chuẩn xác!$label' : '✅ Chính xác!$label')
+          : '❌ Chưa đúng!$label';
+      final meaningText = (meaning != null && meaning.isNotEmpty)
+          ? meaning
+          : '';
+      final body = correct
+          ? (meaningText.isNotEmpty
+                ? '$meaningText • ${isSpotCheck ? 'Giữ vững trạng thái đã thuộc.' : 'Đã cập nhật lịch ôn FSRS.'}'
+                : (isSpotCheck
+                      ? 'Giữ vững trạng thái đã thuộc.'
+                      : 'Đã cập nhật lịch ôn FSRS.'))
+          : (meaningText.isNotEmpty
+                ? 'Đáp án đúng: $meaningText • Đã đưa vào nhóm học lại.'
+                : 'Đã đưa vào nhóm học lại.');
+
+      final details = NotificationDetails(
+        android: AndroidNotificationDetails(
+          feedbackChannelId,
+          'Phản hồi trắc nghiệm',
+          channelDescription:
+              'Hiển thị nhanh kết quả đúng/sai sau khi chọn đáp án trên thông báo',
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+          playSound: false,
+          enableVibration: false,
+          autoCancel: true,
+          timeoutAfter: correct ? 8000 : 10000,
+          icon: '@drawable/ic_launcher_foreground',
+          styleInformation: BigTextStyleInformation(body),
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentSound: false,
+          presentBadge: false,
+        ),
+        windows: const WindowsNotificationDetails(),
+      );
+
+      await _plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: tapPayload,
+      );
+    } catch (e) {
+      debugPrint('NotificationService _showFeedbackNotification failed: $e');
+    }
   }
 
   Future<String?> getLaunchPayload() async {
@@ -666,35 +922,24 @@ class NotificationService {
     String channelName = 'Nhắc nhở học tập',
     String channelDescription = 'Thông báo lịch học từ vựng và ôn tập',
     String? bigText,
-    bool includeActions = false,
-    bool includeInlineReply = false,
+    NotificationQuizOptions? quizOptions,
   }) {
-    final actions = !includeActions
+    final actions = quizOptions == null
         ? null
         : <AndroidNotificationAction>[
-            const AndroidNotificationAction(
-              actionRememberedId,
-              'Nhớ rồi ✓',
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-            const AndroidNotificationAction(
-              actionForgotId,
-              'Quên • Ôn lại',
-              showsUserInterface: false,
-              cancelNotification: true,
-            ),
-            if (includeInlineReply)
-              const AndroidNotificationAction(
-                actionInlineReplyId,
-                'Gõ trả lời',
+            for (
+              var i = 0;
+              i < quizOptions.options.length && i < choiceActionIds.length;
+              i++
+            )
+              AndroidNotificationAction(
+                choiceActionIds[i],
+                NotificationQuizOptions.formatButtonLabel(
+                  i,
+                  quizOptions.options[i],
+                ),
                 showsUserInterface: false,
                 cancelNotification: true,
-                inputs: <AndroidNotificationActionInput>[
-                  AndroidNotificationActionInput(
-                    label: 'Nhập từ tiếng Anh...',
-                  ),
-                ],
               ),
           ];
 
@@ -724,34 +969,115 @@ class NotificationService {
     );
   }
 
-  /// Sends an immediate test notification for the user to verify permissions and appearance
+  Future<List<DistractorEntry>> _loadNotificationDistractors(
+    AppDatabase? database, {
+    required List<String> preferredCefr,
+    List<NotificationVocabulary> extraItems = const [],
+    int limit = 60,
+  }) async {
+    final merged = <DistractorEntry>[];
+    final seenIds = <String>{};
+
+    if (database != null) {
+      try {
+        final pool = await ReviewRepository(database).getDistractorPool(
+          limit: limit,
+          preferredCefr: preferredCefr,
+        );
+        for (final entry in pool) {
+          if (seenIds.add(entry.id)) {
+            merged.add(entry);
+          }
+        }
+      } catch (e) {
+        debugPrint('NotificationService _loadNotificationDistractors failed: $e');
+      }
+    }
+
+    for (final item in extraItems) {
+      final id = item.studyItemId ?? item.headwordId;
+      if (!seenIds.add(id)) continue;
+      merged.add(
+        DistractorEntry(
+          id: id,
+          title: item.spelling,
+          partOfSpeech: item.isPhrase ? 'phrase' : '',
+          meaningVi: item.meaning,
+          definitionEn: item.meaning,
+          cefrLevel: item.cefrLevel,
+        ),
+      );
+    }
+
+    return merged;
+  }
+
+  /// Sends an immediate test notification for the user to verify permissions,
+  /// appearance, and 3-option A/B/C quiz buttons.
   Future<void> sendTestNotification({
     String title = 'Nhắc nhở học tập (Thử nghiệm)',
     String body =
         'Chúc bạn học từ vựng hiệu quả hôm nay! Hệ thống nhắc nhở hoạt động bình thường.',
   }) async {
     try {
+      final database = db;
+      final prefs = database != null
+          ? await _loadNotificationPrefs(database)
+          : (
+              dailyGoal: 10,
+              preferredCefr: const <String>[],
+              preferredTags: const <String>[],
+              includeIdioms: true,
+              spacedRepetition: true,
+              activeRecall: true,
+              pauseOnGoalReached: false,
+            );
       final vocabulary = await _getRandomDueVocabulary();
-      final style = vocabulary?.resolveCardStyle(exposureNumber: 1);
+      NotificationCardStyle? style;
+      NotificationQuizOptions? quiz;
+      if (vocabulary != null) {
+        style = vocabulary.resolveCardStyle(exposureNumber: 2);
+        if (prefs.activeRecall && style == NotificationCardStyle.intro) {
+          style = NotificationCardStyle.recallMeaning;
+        } else if (!prefs.activeRecall) {
+          style = NotificationCardStyle.intro;
+        }
+        if (vocabulary.studyItemId != null &&
+            style != NotificationCardStyle.intro) {
+          final distractors = await _loadNotificationDistractors(
+            database,
+            preferredCefr: prefs.preferredCefr,
+            limit: 40,
+          );
+          quiz = buildNotificationQuizOptions(
+            item: vocabulary,
+            style: style,
+            distractors: distractors,
+          );
+        }
+      }
       final notificationTitle = vocabulary == null
           ? title
           : vocabulary.buildNotificationTitle(style: style);
       final notificationBody = vocabulary == null
           ? body
-          : vocabulary.buildNotificationBody(style: style);
+          : vocabulary.buildNotificationBody(style: style, quiz: quiz);
       final expandedBody = vocabulary == null
           ? body
-          : vocabulary.buildExpandedBigText(style: style);
+          : vocabulary.buildExpandedBigText(style: style, quiz: quiz);
       final payload = vocabulary == null
           ? '/review'
-          : vocabulary.buildPayload(style: style);
+          : vocabulary.buildPayload(
+              style: style,
+              correctChoiceIndex: quiz?.correctIndex,
+            );
       await _plugin.show(
         id: 9999,
         title: notificationTitle,
         body: notificationBody,
         notificationDetails: _buildNotificationDetails(
           bigText: expandedBody,
-          includeActions: vocabulary?.studyItemId != null,
+          quizOptions: quiz,
         ),
         payload: payload,
       );
@@ -776,7 +1102,6 @@ class NotificationService {
       bool includeIdioms,
       bool spacedRepetition,
       bool activeRecall,
-      bool inlineReply,
       bool pauseOnGoalReached,
     })
   >
@@ -788,7 +1113,6 @@ class NotificationService {
       includeIdioms: true,
       spacedRepetition: true,
       activeRecall: true,
-      inlineReply: true,
       pauseOnGoalReached: false,
     );
     try {
@@ -813,7 +1137,6 @@ class NotificationService {
         includeIdioms: decoded['reminderIncludeIdioms'] as bool? ?? true,
         spacedRepetition: decoded['reminderSpacedRepetition'] as bool? ?? true,
         activeRecall: decoded['reminderActiveRecall'] as bool? ?? true,
-        inlineReply: decoded['reminderInlineReply'] as bool? ?? true,
         pauseOnGoalReached:
             decoded['reminderPauseOnGoalReached'] as bool? ?? false,
       );
@@ -1655,13 +1978,11 @@ class NotificationService {
               includeIdioms: true,
               spacedRepetition: true,
               activeRecall: true,
-              inlineReply: true,
               pauseOnGoalReached: false,
             );
       final useIdioms = includeIdioms ?? storedPrefs.includeIdioms;
       final useSpaced = spacedRepetition ?? storedPrefs.spacedRepetition;
       final useActiveRecall = storedPrefs.activeRecall;
-      final useInlineReply = storedPrefs.inlineReply;
       final cefr = preferredCefr ?? storedPrefs.preferredCefr;
 
       var effectiveUpcoming = upcoming;
@@ -1686,6 +2007,7 @@ class NotificationService {
 
       List<ScheduledNotificationSlot> spacedSlots = const [];
       List<NotificationVocabulary> flatPool = const [];
+      List<NotificationVocabulary> selectedItems = const [];
       final random = Random();
       String? lastHeadwordId;
 
@@ -1696,6 +2018,7 @@ class NotificationService {
           preferredCefr: cefr,
           includeIdioms: useIdioms,
         );
+        selectedItems = items;
         spacedSlots = buildSpacedNotificationSchedule(
           items,
           slotCount: effectiveUpcoming.length,
@@ -1706,8 +2029,16 @@ class NotificationService {
           preferredCefr: cefr,
           includeIdioms: useIdioms,
         );
+        selectedItems = items;
         flatPool = List<NotificationVocabulary>.from(items)..shuffle(random);
       }
+
+      final distractors = await _loadNotificationDistractors(
+        database,
+        preferredCefr: cefr,
+        extraItems: selectedItems,
+        limit: 80,
+      );
 
       int scheduledCount = 0;
       final isDesktop = _isDesktop;
@@ -1754,6 +2085,18 @@ class NotificationService {
                       resolvedStyle != NotificationCardStyle.spotCheck
                   ? NotificationCardStyle.intro
                   : resolvedStyle);
+        final quiz =
+            (vocabulary != null &&
+                vocabulary.studyItemId != null &&
+                style != null &&
+                style != NotificationCardStyle.intro)
+            ? buildNotificationQuizOptions(
+                item: vocabulary,
+                style: style,
+                distractors: distractors,
+                random: random,
+              )
+            : null;
         final notificationTitle = vocabulary == null
             ? title
             : vocabulary.buildNotificationTitle(style: style);
@@ -1763,6 +2106,7 @@ class NotificationService {
                 exposureNumber: exposureNumber,
                 totalExposures: totalExposures,
                 style: style,
+                quiz: quiz,
               );
         final expandedBody = vocabulary == null
             ? body
@@ -1770,16 +2114,14 @@ class NotificationService {
                 exposureNumber: exposureNumber,
                 totalExposures: totalExposures,
                 style: style,
+                quiz: quiz,
               );
         final notificationPayload = vocabulary == null
             ? payload
-            : vocabulary.buildPayload(style: style);
-        final hasActions = vocabulary?.studyItemId != null;
-        final allowInlineReply =
-            hasActions &&
-            useInlineReply &&
-            style != null &&
-            style != NotificationCardStyle.intro;
+            : vocabulary.buildPayload(
+                style: style,
+                correctChoiceIndex: quiz?.correctIndex,
+              );
 
         var slotScheduled = false;
         if (isDesktop) {
@@ -1796,8 +2138,7 @@ class NotificationService {
                   body: notificationBody,
                   notificationDetails: _buildNotificationDetails(
                     bigText: expandedBody,
-                    includeActions: hasActions,
-                    includeInlineReply: allowInlineReply,
+                    quizOptions: quiz,
                   ),
                   payload: notificationPayload,
                 );
@@ -1820,8 +2161,7 @@ class NotificationService {
               scheduledDate: tzTarget,
               notificationDetails: _buildNotificationDetails(
                 bigText: expandedBody,
-                includeActions: hasActions,
-                includeInlineReply: allowInlineReply,
+                quizOptions: quiz,
               ),
               androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
               payload: notificationPayload,
@@ -1839,8 +2179,7 @@ class NotificationService {
                 scheduledDate: tzTarget,
                 notificationDetails: _buildNotificationDetails(
                   bigText: expandedBody,
-                  includeActions: hasActions,
-                  includeInlineReply: allowInlineReply,
+                  quizOptions: quiz,
                 ),
                 androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
                 payload: notificationPayload,

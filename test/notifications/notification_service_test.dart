@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
 import 'package:vien/core/notifications/notification_service.dart';
+import 'package:vien/features/review/domain/learning_session_engine.dart';
 import 'package:vien/features/settings/data/settings_repository.dart';
 
 void main() {
@@ -561,7 +563,10 @@ void main() {
       expect(clozeBody, contains('They _____ to school early.'));
 
       // Enriched payload parses cleanly while keeping vocabulary: prefix
-      final payload = vocab.buildPayload(style: NotificationCardStyle.cloze);
+      final payload = vocab.buildPayload(
+        style: NotificationCardStyle.cloze,
+        correctChoiceIndex: 1,
+      );
       expect(payload, startsWith('vocabulary:hw-1'));
       final parsed = NotificationPayload.parse(payload);
       expect(parsed, isNotNull);
@@ -569,12 +574,88 @@ void main() {
       expect(parsed.studyItemId, 'sense-1');
       expect(parsed.isRecall, isTrue);
       expect(parsed.isSpotCheck, isFalse);
+      expect(parsed.correctChoiceIndex, 1);
+
+      // Quiz options for recallMeaning (Vietnamese meanings) & cloze (English words)
+      const distractors = [
+        DistractorEntry(
+          id: 'sense-2',
+          title: 'run',
+          partOfSpeech: 'verb',
+          meaningVi: 'chạy',
+          definitionEn: 'to move fast',
+          cefrLevel: 'A1',
+        ),
+        DistractorEntry(
+          id: 'sense-3',
+          title: 'make',
+          partOfSpeech: 'verb',
+          meaningVi: 'làm, tạo ra; chế tạo',
+          definitionEn: 'to create',
+          cefrLevel: 'A1',
+        ),
+        DistractorEntry(
+          id: 'sense-4',
+          title: 'ubiquitous',
+          partOfSpeech: 'adjective',
+          meaningVi: 'có mặt khắp nơi',
+          definitionEn: 'everywhere',
+          cefrLevel: 'C1',
+        ),
+      ];
+      final meaningQuiz = buildNotificationQuizOptions(
+        item: vocab,
+        style: NotificationCardStyle.recallMeaning,
+        distractors: distractors,
+        random: Random(42),
+      );
+      expect(meaningQuiz, isNotNull);
+      expect(meaningQuiz!.options, hasLength(3));
+      expect(meaningQuiz.options[meaningQuiz.correctIndex], 'đi');
+      // Same CEFR (A1) distractors preferred over C1
+      expect(meaningQuiz.options, isNot(contains('có mặt khắp nơi')));
+
+      final clozeQuiz = buildNotificationQuizOptions(
+        item: vocab,
+        style: NotificationCardStyle.cloze,
+        distractors: distractors,
+        random: Random(7),
+      );
+      expect(clozeQuiz, isNotNull);
+      expect(clozeQuiz!.options, hasLength(3));
+      expect(clozeQuiz.options[clozeQuiz.correctIndex], 'go');
+      final clozeBig = vocab.buildExpandedBigText(
+        exposureNumber: 3,
+        totalExposures: 4,
+        style: NotificationCardStyle.cloze,
+        quiz: clozeQuiz,
+      );
+      expect(clozeBig, contains('A. ${clozeQuiz.options[0]}'));
+      expect(clozeBig, contains('B. ${clozeQuiz.options[1]}'));
+      expect(clozeBig, contains('C. ${clozeQuiz.options[2]}'));
+
+      // Intro cards do not generate quiz options
+      expect(
+        buildNotificationQuizOptions(
+          item: vocab,
+          style: NotificationCardStyle.intro,
+          distractors: distractors,
+        ),
+        isNull,
+      );
+
+      // Button label formatting keeps concise A/B/C prefix
+      expect(
+        NotificationQuizOptions.formatButtonLabel(1, 'làm, tạo ra; chế tạo'),
+        'B. làm, tạo ra',
+      );
 
       // Legacy payload without metadata still parses cleanly
       final legacy = NotificationPayload.parse('phrase:phr-legacy');
       expect(legacy!.isPhrase, isTrue);
       expect(legacy.targetId, 'phr-legacy');
       expect(legacy.studyItemId, isNull);
+      expect(legacy.correctChoiceIndex, isNull);
     });
 
     test('prioritizes leeches and working-set items, and selects mastered spot-checks', () async {
@@ -636,21 +717,22 @@ void main() {
       );
     });
 
-    test('handleNotificationAction updates FSRS progress for remembered and forgot buttons', () async {
+    test('handleNotificationAction grades 3-choice quiz actions and legacy fallback actions', () async {
       await insertWord(
         id: 'hw-act',
         spelling: 'resilient',
         headwordCefr: 'B2',
         status: 'review',
       );
-      final payload = 'vocabulary:hw-act|item:sense-hw-act-1|mode:recall';
+      const quizPayload =
+          'vocabulary:hw-act|item:sense-hw-act-1|mode:recall|ans:1';
 
-      // Tap "Nhớ rồi ✓" -> advances FSRS schedule & clears learningStep
-      final okRemember = await notifService.handleNotificationAction(
-        actionId: NotificationService.actionRememberedId,
-        payload: payload,
+      // Pick correct choice (B = choice_1) -> advances FSRS & clears learningStep
+      final okChoice = await notifService.handleNotificationAction(
+        actionId: NotificationService.choiceActionIds[1],
+        payload: quizPayload,
       );
-      expect(okRemember, isTrue);
+      expect(okChoice, isTrue);
       var prog = await (db.select(db.learningProgress)
             ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
           .getSingle();
@@ -658,12 +740,12 @@ void main() {
       expect(prog.fsrsStability, isNotNull);
       expect(prog.learningStep, isNull);
 
-      // Tap "Quên • Ôn lại" -> records lapse & enters working set at step 2
-      final okForgot = await notifService.handleNotificationAction(
-        actionId: NotificationService.actionForgotId,
-        payload: payload,
+      // Pick wrong choice (A = choice_0) -> records lapse & enters working set at step 2
+      final wrongChoice = await notifService.handleNotificationAction(
+        actionId: NotificationService.choiceActionIds[0],
+        payload: quizPayload,
       );
-      expect(okForgot, isTrue);
+      expect(wrongChoice, isTrue);
       prog = await (db.select(db.learningProgress)
             ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
           .getSingle();
@@ -671,7 +753,7 @@ void main() {
       expect(prog.status, 'learning');
       expect(prog.learningStep, 2);
 
-      // Spot-check "Nhớ rồi ✓" -> preserves mastered & stamps lastSpotCheckAtMs
+      // Spot-check correct choice (C = choice_2) -> preserves mastered & stamps lastSpotCheckAtMs
       await (db.update(db.learningProgress)
             ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
           .write(
@@ -682,8 +764,8 @@ void main() {
             ),
           );
       final okSpot = await notifService.handleNotificationAction(
-        actionId: NotificationService.actionRememberedId,
-        payload: 'vocabulary:hw-act|item:sense-hw-act-1|mode:spot',
+        actionId: NotificationService.choiceActionIds[2],
+        payload: 'vocabulary:hw-act|item:sense-hw-act-1|mode:spot|ans:2',
       );
       expect(okSpot, isTrue);
       prog = await (db.select(db.learningProgress)
@@ -693,41 +775,34 @@ void main() {
       expect(prog.intervalDays, 180.0);
       expect(prog.lastSpotCheckAtMs, isNotNull);
 
-      // Android inline typed reply: exact match vs typo vs wrong answer
-      await (db.update(db.learningProgress)
-            ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
-          .write(const LearningProgressCompanion(status: Value('review')));
-
-      final okExact = await notifService.handleNotificationAction(
-        actionId: NotificationService.actionInlineReplyId,
-        payload: payload,
-        input: 'resilient',
+      // Spot-check wrong choice -> drops back into learning working set at step 2
+      final wrongSpot = await notifService.handleNotificationAction(
+        actionId: NotificationService.choiceActionIds[0],
+        payload: 'vocabulary:hw-act|item:sense-hw-act-1|mode:spot|ans:2',
       );
-      expect(okExact, isTrue);
-
-      final okWrong = await notifService.handleNotificationAction(
-        actionId: NotificationService.actionInlineReplyId,
-        payload: payload,
-        input: 'completelywrong',
-      );
-      expect(okWrong, isTrue);
+      expect(wrongSpot, isTrue);
       prog = await (db.select(db.learningProgress)
             ..where((p) => p.studyItemId.equals('sense-hw-act-1')))
           .getSingle();
       expect(prog.status, 'learning');
       expect(prog.learningStep, 2);
 
-      // UserPreferences round-trip for new notification flags
+      // Legacy action buttons still work for already-scheduled notifications
+      final okLegacy = await notifService.handleNotificationAction(
+        actionId: NotificationService.actionRememberedId,
+        payload: 'vocabulary:hw-act|item:sense-hw-act-1|mode:recall',
+      );
+      expect(okLegacy, isTrue);
+
+      // UserPreferences round-trip for notification flags
       final prefJson = const UserPreferences()
           .copyWith(
             reminderActiveRecall: false,
-            reminderInlineReply: false,
             reminderPauseOnGoalReached: true,
           )
           .toJson();
       final decoded = UserPreferences.fromJson(prefJson);
       expect(decoded.reminderActiveRecall, isFalse);
-      expect(decoded.reminderInlineReply, isFalse);
       expect(decoded.reminderPauseOnGoalReached, isTrue);
     });
   });

@@ -37,7 +37,6 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
   bool _includeIdioms = true;
   bool _spacedRepetition = true;
   bool _activeRecall = true;
-  bool _inlineReply = true;
   bool _pauseOnGoalReached = false;
 
   String? _cronValidationError;
@@ -101,7 +100,6 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
     _includeIdioms = prefs.reminderIncludeIdioms;
     _spacedRepetition = prefs.reminderSpacedRepetition;
     _activeRecall = prefs.reminderActiveRecall;
-    _inlineReply = prefs.reminderInlineReply;
     _pauseOnGoalReached = prefs.reminderPauseOnGoalReached;
 
     _cronController.text = prefs.reminderCronExpression;
@@ -304,7 +302,6 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
         reminderIncludeIdioms: _includeIdioms,
         reminderSpacedRepetition: _spacedRepetition,
         reminderActiveRecall: _activeRecall,
-        reminderInlineReply: _inlineReply,
         reminderPauseOnGoalReached: _pauseOnGoalReached,
       );
 
@@ -786,26 +783,14 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                           const Divider(height: 1),
                           SwitchListTile(
                             title: const Text(
-                              'Gợi nhớ chủ động (Hỏi trước / Điền từ)',
+                              'Trắc nghiệm gợi nhớ (Chọn nghĩa / Điền từ)',
                             ),
                             subtitle: const Text(
-                              'Từ lần gặp thứ 2 ẩn nghĩa hoặc che từ trong câu ví dụ để ép não tự nhớ',
+                              'Từ lần gặp thứ 2 hiện 3 đáp án A / B / C ngay trên thông báo (chọn nghĩa hoặc điền từ vào chỗ trống) kèm phản hồi đúng/sai tức thì',
                             ),
                             value: _activeRecall,
                             onChanged: (val) =>
                                 setState(() => _activeRecall = val),
-                          ),
-                          const Divider(height: 1),
-                          SwitchListTile(
-                            title: const Text(
-                              'Gõ trả lời trực tiếp trên thông báo',
-                            ),
-                            subtitle: const Text(
-                              'Thêm nút gõ đáp án ngay trên thanh thông báo Android không cần mở app',
-                            ),
-                            value: _inlineReply,
-                            onChanged: (val) =>
-                                setState(() => _inlineReply = val),
                           ),
                           const Divider(height: 1),
                           SwitchListTile(

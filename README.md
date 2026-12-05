@@ -1,6 +1,6 @@
 # VIEN — English Learning App
 
-> **Ứng dụng học tiếng Anh offline** với từ điển CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, thông báo gợi nhớ chủ động có nút thao tác nhanh, luyện ngữ pháp, luyện nói / shadowing và quản lý cụm từ / thành ngữ.
+> **Ứng dụng học tiếng Anh offline** với từ điển CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, thông báo trắc nghiệm gợi nhớ chủ động (A/B/C), luyện ngữ pháp, luyện nói / shadowing và quản lý cụm từ / thành ngữ.
 
 ---
 
@@ -13,7 +13,7 @@
 | 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** (tự trộn từ đơn, phrasal verbs, collocations & idioms) qua các bậc khó dần + chế độ **Ôn nhanh (~8 thẻ)** + tự chấm điểm |
 | 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) từng từ & từng bài ngữ pháp, tự chống dồn bài ôn |
 | 🔍 Kiểm tra chéo & Từ khó | Chèn ~10% kiểm tra ngẫu nhiên từ đã thuộc; tự gắn cờ **Từ khó (Leech)** sau ≥ 4 lần quên kèm ghi chú **Mẹo nhớ (Mnemonic)** |
-| 🔔 Thông báo gợi nhớ chủ động | Ưu tiên 4 tầng, tùy bật/tắt gợi nhớ chủ động, **gõ trả lời trực tiếp trên thông báo Android**, nút **Nhớ rồi ✓ / Quên • Ôn lại** và tùy chọn tạm nghỉ khi đạt mục tiêu ngày |
+| 🔔 Thông báo trắc nghiệm | Ưu tiên 4 tầng, câu hỏi **trắc nghiệm 3 đáp án A / B / C** ngay trên thông báo (chọn nghĩa hoặc điền từ vào chỗ trống) kèm phản hồi đúng/sai tức thì (cả khi app đóng) và tùy chọn tạm nghỉ khi đạt mục tiêu ngày |
 | 📊 Dự báo & Thống kê | Biểu đồ dự báo số từ cần ôn trong **7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** trên màn hình chính |
 | 🗣️ Luyện nói & Shadowing | Nghe mẫu, nhận diện giọng nói đánh giá phát âm từng từ, tích hợp tập nói ngay trên thẻ ôn tập |
 | 📝 Ngữ pháp (A1–C1) | **40 bài học** & **320 bài tập** (điền từ, sắp xếp câu, tìm lỗi sai) theo lịch ôn FSRS |
@@ -36,7 +36,7 @@
 3. **Giai đoạn 3 — Kiểm tra chéo, Từ khó & Thông báo chủ động:**
    - Mỗi phiên học chèn thêm 1–2 thẻ **kiểm tra chéo ngẫu nhiên** các từ đã *Thuần thục* chưa đến hạn (ưu tiên từ lâu chưa gặp hoặc từng hay quên).
    - Từ sai ≥ 4 lần được gắn cờ **Từ khó (Leech)**, hiện thêm ngữ cảnh, có lối tắt ôn riêng và cho phép viết **Mẹo nhớ (Mnemonic)**.
-   - **Thông báo nhắc học** (kênh xuất hiện thường xuyên nhất trong ngày) đồng bộ trực tiếp với tiến độ học: lần đầu giới thiệu nghĩa + ví dụ + mẹo nhớ; các lần lặp sau chuyển sang câu hỏi gợi nhớ / điền từ trong câu; hỗ trợ bấm **Nhớ rồi ✓** hoặc **Quên • Ôn lại** ngay trên thanh thông báo (cả khi app đóng), và tự cập nhật lại lịch nhắc sau mỗi phiên học.
+   - **Thông báo nhắc học** (kênh xuất hiện thường xuyên nhất trong ngày) đồng bộ trực tiếp với tiến độ học: lần đầu giới thiệu nghĩa + ví dụ + mẹo nhớ; các lần lặp sau chuyển sang **trắc nghiệm 3 đáp án A / B / C** (chọn nghĩa đúng hoặc điền từ còn thiếu vào câu ví dụ) ngay trên thanh thông báo (cả khi app đóng), lập tức hiển thị phản hồi đúng/sai không tiếng chuông, tự cập nhật lịch FSRS hoặc đưa từ sai về nhóm học lại, và tự làm mới lịch nhắc sau mỗi phiên học.
 
 ---
 
