@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../../../shared/widgets/ipa_pronunciation_bar.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/quiz_repository.dart';
@@ -445,22 +446,41 @@ class _QuizScreenState extends State<QuizScreen> {
                   if (currentQ.targetItemTitle != null &&
                       currentQ.targetItemTitle!.trim().isNotEmpty) ...[
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Text(
-                          'Phát âm "${currentQ.targetItemTitle}":',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                    if (currentQ.targetPronunciations.any(
+                      (p) => (p.ipa?.trim().isNotEmpty ?? false),
+                    )) ...[
+                      Text(
+                        'Phát âm "${currentQ.targetItemTitle}":',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      IpaPronunciationBar(
+                        text: currentQ.targetItemTitle!,
+                        pronunciations: currentQ.targetPronunciations,
+                        alignment: WrapAlignment.start,
+                        fontSize: 14,
+                        iconSize: 20,
+                      ),
+                    ] else
+                      Row(
+                        children: [
+                          Text(
+                            'Phát âm "${currentQ.targetItemTitle}":',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        SpeakButton(
-                          text: currentQ.targetItemTitle!,
-                          iconSize: 20,
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 4),
+                          SpeakButton(
+                            text: currentQ.targetItemTitle!,
+                            iconSize: 20,
+                          ),
+                        ],
+                      ),
                   ],
                 ],
               ),

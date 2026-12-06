@@ -7,6 +7,7 @@ import '../../../core/speaking/speaking_service.dart';
 import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../../../shared/widgets/ipa_pronunciation_bar.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/dialogue_repository.dart';
 import '../data/speaking_repository.dart';
@@ -545,6 +546,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                           ],
                         ],
                       ),
+                      if (item.pronunciations.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        IpaPronunciationBar(
+                          text: item.targetWord,
+                          pronunciations: item.pronunciations,
+                          fontSize: 14,
+                        ),
+                      ],
                       const SizedBox(height: 14),
                       _buildHighlightedSentence(item),
                       const SizedBox(height: 10),
@@ -877,6 +886,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                       if (_reflexRevealed) ...[
                         const Divider(height: 28),
                         _buildHighlightedSentence(item),
+                        if (item.pronunciations.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          IpaPronunciationBar(
+                            text: item.targetWord,
+                            pronunciations: item.pronunciations,
+                            fontSize: 14,
+                          ),
+                        ],
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 10,
@@ -958,6 +975,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (item.pronunciations.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        IpaPronunciationBar(
+                          text: item.targetWord,
+                          pronunciations: item.pronunciations,
+                          fontSize: 14,
+                        ),
+                      ],
                       const SizedBox(height: 6),
                       Text(
                         item.meaningVi,

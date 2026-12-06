@@ -24,6 +24,12 @@ class UserPreferences {
   final bool reminderPauseOnGoalReached;
   final double ttsSpeechRate;
 
+  // Unified Daily Review preferences
+  final bool reviewAudioPrompted;
+  final bool reviewAllowListening;
+  final bool reviewAllowSpeaking;
+  final bool reviewIncludeGrammar;
+
   const UserPreferences({
     this.dailyGoal = 10,
     this.preferredCefr = const [],
@@ -43,6 +49,10 @@ class UserPreferences {
     this.reminderInlineReply = true,
     this.reminderPauseOnGoalReached = false,
     this.ttsSpeechRate = 0.5,
+    this.reviewAudioPrompted = false,
+    this.reviewAllowListening = true,
+    this.reviewAllowSpeaking = true,
+    this.reviewIncludeGrammar = true,
   });
 
   UserPreferences copyWith({
@@ -64,6 +74,10 @@ class UserPreferences {
     bool? reminderInlineReply,
     bool? reminderPauseOnGoalReached,
     double? ttsSpeechRate,
+    bool? reviewAudioPrompted,
+    bool? reviewAllowListening,
+    bool? reviewAllowSpeaking,
+    bool? reviewIncludeGrammar,
   }) {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -89,6 +103,10 @@ class UserPreferences {
       reminderPauseOnGoalReached:
           reminderPauseOnGoalReached ?? this.reminderPauseOnGoalReached,
       ttsSpeechRate: ttsSpeechRate ?? this.ttsSpeechRate,
+      reviewAudioPrompted: reviewAudioPrompted ?? this.reviewAudioPrompted,
+      reviewAllowListening: reviewAllowListening ?? this.reviewAllowListening,
+      reviewAllowSpeaking: reviewAllowSpeaking ?? this.reviewAllowSpeaking,
+      reviewIncludeGrammar: reviewIncludeGrammar ?? this.reviewIncludeGrammar,
     );
   }
 
@@ -111,6 +129,10 @@ class UserPreferences {
     'reminderInlineReply': reminderInlineReply,
     'reminderPauseOnGoalReached': reminderPauseOnGoalReached,
     'ttsSpeechRate': ttsSpeechRate,
+    'reviewAudioPrompted': reviewAudioPrompted,
+    'reviewAllowListening': reviewAllowListening,
+    'reviewAllowSpeaking': reviewAllowSpeaking,
+    'reviewIncludeGrammar': reviewIncludeGrammar,
   };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -143,6 +165,10 @@ class UserPreferences {
           json['reminderPauseOnGoalReached'] as bool? ?? false,
       ttsSpeechRate:
           ((json['ttsSpeechRate'] as num?)?.toDouble() ?? 0.5).clamp(0.1, 1.0),
+      reviewAudioPrompted: json['reviewAudioPrompted'] as bool? ?? false,
+      reviewAllowListening: json['reviewAllowListening'] as bool? ?? true,
+      reviewAllowSpeaking: json['reviewAllowSpeaking'] as bool? ?? true,
+      reviewIncludeGrammar: json['reviewIncludeGrammar'] as bool? ?? true,
     );
   }
 }

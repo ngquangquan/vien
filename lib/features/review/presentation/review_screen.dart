@@ -8,12 +8,17 @@ import '../../../core/speaking/speaking_service.dart';
 import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../../../shared/widgets/ipa_pronunciation_bar.dart';
 import '../../../shared/widgets/speak_button.dart';
+import '../../grammar/data/grammar_repository.dart';
+import '../../grammar/domain/grammar_models.dart';
+import '../../grammar/presentation/grammar_practice_screen.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../speaking/domain/speech_evaluator.dart';
 import '../data/review_repository.dart';
 import '../domain/cloze_helper.dart';
 import '../domain/learning_session_engine.dart';
+import 'inline_grammar_card.dart';
 
 export '../data/review_repository.dart' show ReviewSessionMode;
 
@@ -23,6 +28,7 @@ class ReviewScreen extends StatefulWidget {
   final ReviewSessionMode initialMode;
   final SpeakingService? speakingService;
   final NotificationService? notifService;
+  final GrammarRepository? grammarRepo;
   final String? focusStudyItemId;
 
   const ReviewScreen({
@@ -32,6 +38,7 @@ class ReviewScreen extends StatefulWidget {
     this.initialMode = ReviewSessionMode.smartMix,
     this.speakingService,
     this.notifService,
+    this.grammarRepo,
     this.focusStudyItemId,
   });
 
@@ -49,6 +56,22 @@ class _ReviewScreenState extends State<ReviewScreen> {
   bool _didUseInitialFocus = false;
 
   late ReviewSessionMode _sessionMode;
+  late final GrammarRepository _grammarRepo;
+
+  // Remembered study-environment preferences
+  bool _allowListening = true;
+  bool _allowSpeaking = true;
+  bool _includeGrammar = true;
+
+  // Interleaved grammar exercises inside the unified daily session
+  GrammarLesson? _grammarLesson;
+  final List<GrammarExercise> _grammarQueue = [];
+  GrammarExercise? _activeGrammarExercise;
+  int _grammarTotal = 0;
+  int _grammarCompleted = 0;
+  int _grammarCorrect = 0;
+  int _vocabTurnsSinceGrammar = 0;
+  bool _grammarProgressSaved = false;
 
   final TextEditingController _answerController = TextEditingController();
   final FocusNode _answerFocusNode = FocusNode();
@@ -72,6 +95,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void initState() {
     super.initState();
     _sessionMode = widget.initialMode;
+    _grammarRepo =
+        widget.grammarRepo ?? GrammarRepository(widget.reviewRepo.db);
     _initSpeaking();
     _loadSession();
   }
@@ -144,16 +169,167 @@ class _ReviewScreenState extends State<ReviewScreen> {
     } catch (_) {}
   }
 
+  Future<UserPreferences> _ensureAudioSetupIfNeeded(
+    UserPreferences prefs,
+  ) async {
+    if (prefs.reviewAudioPrompted || !mounted) return prefs;
+
+    // Wait for the first frame so the bottom sheet attaches cleanly on entry.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return prefs;
+
+    var allowListening = prefs.reviewAllowListening;
+    var allowSpeaking = prefs.reviewAllowSpeaking;
+    var includeGrammar = prefs.reviewIncludeGrammar;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Môi trường ôn tập hôm nay',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Bạn có thể tắt Nghe hoặc Nói nếu đang ở nơi không tiện dùng loa/micro. App sẽ nhớ lựa chọn này cho các lần sau (đổi lại bất cứ lúc nào ở nút 🎛️).',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.headphones_outlined),
+                    title: const Text('Bài tập Nghe & tự đọc'),
+                    subtitle: const Text(
+                      'Nghe-chép chính tả và tự phát âm thanh từ mới',
+                    ),
+                    value: allowListening,
+                    onChanged: (v) => setSheetState(() => allowListening = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.mic_none_rounded),
+                    title: const Text('Bài tập Nói (Micro / STT)'),
+                    subtitle: const Text(
+                      'Hiện thanh nói thử phát âm sau khi xem đáp án',
+                    ),
+                    value: allowSpeaking,
+                    onChanged: (v) => setSheetState(() => allowSpeaking = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.spellcheck_outlined),
+                    title: const Text('Trộn bài tập Ngữ pháp'),
+                    subtitle: const Text(
+                      'Xen kẽ 2–3 câu ngữ pháp đến hạn ngay trong phiên ôn',
+                    ),
+                    value: includeGrammar,
+                    onChanged: (v) => setSheetState(() => includeGrammar = v),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: () => Navigator.pop(ctx),
+                    icon: const Icon(Icons.check_rounded),
+                    label: const Text('Lưu & Bắt đầu học'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    final updated = prefs.copyWith(
+      reviewAudioPrompted: true,
+      reviewAllowListening: allowListening,
+      reviewAllowSpeaking: allowSpeaking,
+      reviewIncludeGrammar: includeGrammar,
+    );
+    await widget.settingsRepo.savePreferences(updated);
+    return updated;
+  }
+
+  Future<void> _prepareGrammarQueue(UserPreferences prefs) async {
+    _grammarLesson = null;
+    _grammarQueue.clear();
+    _activeGrammarExercise = null;
+    _grammarTotal = 0;
+    _grammarCompleted = 0;
+    _grammarCorrect = 0;
+    _vocabTurnsSinceGrammar = 0;
+    _grammarProgressSaved = false;
+
+    final supportsGrammar =
+        _sessionMode == ReviewSessionMode.smartMix ||
+        _sessionMode == ReviewSessionMode.quickReview ||
+        _sessionMode == ReviewSessionMode.dueReview;
+    if (!_includeGrammar || !supportsGrammar) return;
+
+    try {
+      final dueLessons = await _grammarRepo.getDueLessons();
+      GrammarLesson? chosen = dueLessons.isNotEmpty ? dueLessons.first : null;
+
+      if (chosen == null && _sessionMode != ReviewSessionMode.dueReview) {
+        final allLessons = await _grammarRepo.getLessons();
+        final progressMap = await _grammarRepo.getProgressMap();
+        final preferredCefr = prefs.preferredCefr
+            .map((e) => e.trim().toUpperCase())
+            .toSet();
+        final unpracticed = allLessons
+            .where((l) => !progressMap.containsKey(l.id))
+            .toList();
+        if (preferredCefr.isNotEmpty) {
+          chosen = unpracticed.cast<GrammarLesson?>().firstWhere(
+            (l) => preferredCefr.contains(l!.cefrLevel.toUpperCase()),
+            orElse: () => null,
+          );
+        }
+        chosen ??= unpracticed.isNotEmpty ? unpracticed.first : null;
+      }
+
+      if (chosen == null || chosen.exercises.isEmpty) return;
+      final count = _sessionMode == ReviewSessionMode.quickReview ? 2 : 3;
+      final picked = pickSessionExercises(chosen.exercises, sessionSize: count);
+      _grammarLesson = chosen;
+      _grammarQueue.addAll(picked);
+      _grammarTotal = picked.length;
+    } catch (_) {
+      // Grammar seed optional in isolated widget/unit tests.
+    }
+  }
+
   Future<void> _loadSession() async {
     TtsService().stop();
     if (!mounted) return;
     setState(() {
       _isLoading = true;
       _currentCard = null;
+      _activeGrammarExercise = null;
       _lastOutcome = null;
     });
 
-    final prefs = await widget.settingsRepo.getPreferences();
+    var prefs = await widget.settingsRepo.getPreferences();
+    prefs = await _ensureAudioSetupIfNeeded(prefs);
+    if (!mounted) return;
+
+    _allowListening = prefs.reviewAllowListening;
+    _allowSpeaking = prefs.reviewAllowSpeaking;
+    _includeGrammar = prefs.reviewIncludeGrammar;
+    _autoSpeak = _allowListening;
+
     final focusId = _didUseInitialFocus ? null : widget.focusStudyItemId;
     _didUseInitialFocus = true;
 
@@ -164,14 +340,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
       preferredTags: prefs.preferredTags,
       focusStudyItemId: focusId,
     );
+    await _prepareGrammarQueue(prefs);
 
     if (!mounted) return;
-    final engine = plan.toEngine();
+    final engine = plan.toEngine(allowListening: _allowListening);
     final first = engine.nextCard();
+    GrammarExercise? firstGrammar;
+    if (first == null && _grammarQueue.isNotEmpty) {
+      firstGrammar = _grammarQueue.removeAt(0);
+    }
     _resetCardUi();
     setState(() {
       _engine = engine;
       _currentCard = first;
+      _activeGrammarExercise = firstGrammar;
       _isLoading = false;
     });
     _onCardPresented(first);
@@ -198,8 +380,9 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   void _onCardPresented(StudyCard? card) {
     if (card == null) return;
-    if (card.kind == ReviewCardKind.dictation ||
-        (_autoSpeak && card.kind == ReviewCardKind.intro)) {
+    if (_allowListening &&
+        (card.kind == ReviewCardKind.dictation ||
+            (_autoSpeak && card.kind == ReviewCardKind.intro))) {
       TtsService().speak(card.item.title);
     }
     if (card.kind.isTyped) {
@@ -283,12 +466,82 @@ class _ReviewScreenState extends State<ReviewScreen> {
   void _advanceToNextCard() {
     if (_isSubmitting) return;
     TtsService().stop();
+
+    _vocabTurnsSinceGrammar++;
+    if (_grammarQueue.isNotEmpty && _vocabTurnsSinceGrammar >= 3) {
+      final grammarNext = _grammarQueue.removeAt(0);
+      _vocabTurnsSinceGrammar = 0;
+      _resetCardUi();
+      setState(() {
+        _activeGrammarExercise = grammarNext;
+      });
+      return;
+    }
+
     final next = _engine?.nextCard();
+    if (next == null && _grammarQueue.isNotEmpty) {
+      final grammarNext = _grammarQueue.removeAt(0);
+      _resetCardUi();
+      setState(() {
+        _currentCard = null;
+        _activeGrammarExercise = grammarNext;
+      });
+      return;
+    }
+
     _resetCardUi();
     setState(() {
+      _activeGrammarExercise = null;
       _currentCard = next;
     });
     _onCardPresented(next);
+  }
+
+  Future<void> _handleGrammarCompleted(bool isCorrect) async {
+    TtsService().stop();
+    _grammarCompleted++;
+    if (isCorrect) _grammarCorrect++;
+
+    if (_grammarQueue.isEmpty &&
+        _grammarLesson != null &&
+        !_grammarProgressSaved &&
+        _grammarTotal > 0) {
+      _grammarProgressSaved = true;
+      try {
+        await _grammarRepo.submitPracticeResult(
+          lessonId: _grammarLesson!.id,
+          correctCount: _grammarCorrect,
+          totalCount: _grammarTotal,
+        );
+        _hasPersistedChanges = true;
+      } catch (_) {}
+    }
+
+    if (!mounted) return;
+    final nextVocab = _engine?.nextCard();
+    if (nextVocab != null) {
+      _resetCardUi();
+      setState(() {
+        _activeGrammarExercise = null;
+        _currentCard = nextVocab;
+      });
+      _onCardPresented(nextVocab);
+      return;
+    }
+
+    if (_grammarQueue.isNotEmpty) {
+      final nextGrammar = _grammarQueue.removeAt(0);
+      setState(() {
+        _currentCard = null;
+        _activeGrammarExercise = nextGrammar;
+      });
+      return;
+    }
+
+    setState(() {
+      _currentCard = null;
+      _activeGrammarExercise = null;
+    });
   }
 
   Future<void> _handleIntroContinue() async {
@@ -504,26 +757,30 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _openTuneSheet() async {
     var tempMode = _sessionMode;
+    var tempListening = _allowListening;
+    var tempSpeaking = _allowSpeaking;
+    var tempGrammar = _includeGrammar;
 
     final applied = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) {
           return SafeArea(
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text(
-                    'Chế độ phiên học',
+                    'Tùy chỉnh phiên ôn tập',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Mỗi lần tập trung 5–6 từ mới qua các bậc khó dần, đan xen ôn đúng hạn (FSRS) và kiểm tra chéo.',
+                    'Mỗi lần tập trung 5–6 từ mới qua các bậc khó dần, đan xen ôn đúng hạn (FSRS) và ngữ pháp.',
                     style: TextStyle(
                       fontSize: 13,
                       color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -571,10 +828,41 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const Divider(height: 24),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.headphones_outlined),
+                    title: const Text('Bài tập Nghe & tự đọc'),
+                    subtitle: const Text(
+                      'Tắt khi ở nơi không tiện mở âm thanh',
+                    ),
+                    value: tempListening,
+                    onChanged: (v) => setSheetState(() => tempListening = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.mic_none_rounded),
+                    title: const Text('Bài tập Nói (Micro / STT)'),
+                    subtitle: const Text(
+                      'Tắt khi không tiện đọc to thành tiếng',
+                    ),
+                    value: tempSpeaking,
+                    onChanged: (v) => setSheetState(() => tempSpeaking = v),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    secondary: const Icon(Icons.spellcheck_outlined),
+                    title: const Text('Trộn bài tập Ngữ pháp'),
+                    subtitle: const Text(
+                      'Chèn câu ngữ pháp đến hạn vào phiên ôn',
+                    ),
+                    value: tempGrammar,
+                    onChanged: (v) => setSheetState(() => tempGrammar = v),
+                  ),
+                  const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Áp dụng'),
+                    child: const Text('Lưu & Áp dụng'),
                   ),
                 ],
               ),
@@ -584,9 +872,31 @@ class _ReviewScreenState extends State<ReviewScreen> {
       ),
     );
 
-    if (applied != true || !mounted || tempMode == _sessionMode) return;
-    setState(() => _sessionMode = tempMode);
-    await _loadSession();
+    if (applied != true || !mounted) return;
+    final needsReload =
+        tempMode != _sessionMode ||
+        tempListening != _allowListening ||
+        tempGrammar != _includeGrammar;
+    final prefs = await widget.settingsRepo.getPreferences();
+    await widget.settingsRepo.savePreferences(
+      prefs.copyWith(
+        reviewAudioPrompted: true,
+        reviewAllowListening: tempListening,
+        reviewAllowSpeaking: tempSpeaking,
+        reviewIncludeGrammar: tempGrammar,
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      _sessionMode = tempMode;
+      _allowListening = tempListening;
+      _allowSpeaking = tempSpeaking;
+      _includeGrammar = tempGrammar;
+      _autoSpeak = tempListening;
+    });
+    if (needsReload) {
+      await _loadSession();
+    }
   }
 
   String _titleForMode(ReviewSessionMode mode) => switch (mode) {
@@ -833,7 +1143,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
   }
 
   Widget _buildSpeakingPracticeBar() {
-    if (!_canRecognizeSpeech) return const SizedBox.shrink();
+    if (!_allowSpeaking || !_canRecognizeSpeech) return const SizedBox.shrink();
     final eval = _speechEval;
     final pct = eval == null ? null : (eval.accuracy * 100).round();
 
@@ -918,6 +1228,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ),
               ],
             ),
+            if (item.pronunciations.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              IpaPronunciationBar(
+                text: item.title,
+                pronunciations: item.pronunciations,
+                fontSize: 15,
+              ),
+            ],
             const SizedBox(height: 16),
             _buildMeaningBox(context, item),
             _buildMnemonicCallout(context, item, allowEdit: true),
@@ -952,6 +1270,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 SpeakButton(text: item.title, iconSize: 26),
               ],
             ),
+            if (item.pronunciations.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              IpaPronunciationBar(
+                text: item.title,
+                pronunciations: item.pronunciations,
+                fontSize: 14,
+              ),
+            ],
             if (item.progress.isLeech == 1 && firstExample != null) ...[
               const SizedBox(height: 10),
               Text(
@@ -1518,6 +1844,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
             SpeakButton(text: card.item.title, iconSize: 24),
           ],
         ),
+        if (card.item.pronunciations.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          IpaPronunciationBar(
+            text: card.item.title,
+            pronunciations: card.item.pronunciations,
+            fontSize: 14,
+          ),
+        ],
         const SizedBox(height: 12),
         _buildMeaningBox(context, card.item),
         _buildMnemonicCallout(
@@ -1534,9 +1868,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Widget _buildSessionSummary(BuildContext context, String titleText) {
     final summary = _engine?.summary ?? StudySessionSummary();
-    final accuracy = summary.cardsAnswered == 0
+    final totalAnswered = summary.cardsAnswered + _grammarCompleted;
+    final totalCorrect = summary.cardsCorrect + _grammarCorrect;
+    final hasAnyWork = !summary.isEmpty || _grammarCompleted > 0;
+    final accuracy = totalAnswered == 0
         ? 0
-        : ((summary.cardsCorrect / summary.cardsAnswered) * 100).round();
+        : ((totalCorrect / totalAnswered) * 100).round();
 
     return Scaffold(
       appBar: AppBar(
@@ -1544,7 +1881,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         actions: [
           IconButton(
             onPressed: _openTuneSheet,
-            tooltip: 'Đổi chế độ học',
+            tooltip: 'Tùy chỉnh phiên ôn tập',
             icon: const Icon(Icons.tune),
           ),
         ],
@@ -1573,7 +1910,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    summary.isEmpty
+                    !hasAnyWork
                         ? 'Không còn mục nào!'
                         : 'Hoàn thành phiên học!',
                     style: const TextStyle(
@@ -1583,24 +1920,25 @@ class _ReviewScreenState extends State<ReviewScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    summary.isEmpty
-                        ? 'Hiện không có từ nào cần học trong chế độ này.'
-                        : 'Độ chính xác phiên này: $accuracy% (${summary.cardsCorrect}/${summary.cardsAnswered} câu)',
+                    !hasAnyWork
+                        ? 'Hiện không có mục nào cần học trong chế độ này.'
+                        : 'Độ chính xác phiên này: $accuracy% ($totalCorrect/$totalAnswered câu)',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 15, color: Colors.grey),
                   ),
-                  if (!summary.isEmpty) ...[
+                  if (hasAnyWork) ...[
                     const SizedBox(height: 20),
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(16),
                         child: Column(
                           children: [
-                            _buildSummaryRow(
-                              'Từ mới đã nắm vững',
-                              '${summary.newLearned}',
-                              AppTheme.accentColor,
-                            ),
+                            if (summary.newLearned > 0 || !summary.isEmpty)
+                              _buildSummaryRow(
+                                'Từ mới đã nắm vững',
+                                '${summary.newLearned}',
+                                AppTheme.accentColor,
+                              ),
                             if (summary.relearned > 0)
                               _buildSummaryRow(
                                 'Từ đã học lại thành công',
@@ -1627,6 +1965,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 'Xác nhận đã biết',
                                 '${summary.knownConfirmed}',
                                 AppTheme.greenColor,
+                              ),
+                            if (_grammarCompleted > 0)
+                              _buildSummaryRow(
+                                'Ngữ pháp (${_grammarLesson?.title ?? 'Ôn tập'})',
+                                '$_grammarCorrect/$_grammarCompleted đúng',
+                                const Color(0xFFEC4899),
                               ),
                           ],
                         ),
@@ -1687,6 +2031,50 @@ class _ReviewScreenState extends State<ReviewScreen> {
       return Scaffold(
         appBar: AppBar(title: Text(titleText)),
         body: const SafeArea(child: Center(child: CircularProgressIndicator())),
+      );
+    }
+
+    final activeGrammar = _activeGrammarExercise;
+    final grammarLesson = _grammarLesson;
+    if (activeGrammar != null && grammarLesson != null) {
+      final cs = Theme.of(context).colorScheme;
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(titleText),
+          actions: [
+            IconButton(
+              onPressed: _openTuneSheet,
+              tooltip: 'Tùy chỉnh phiên ôn tập',
+              icon: const Icon(Icons.tune),
+            ),
+          ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(4),
+            child: LinearProgressIndicator(
+              value: (_engine?.progress ?? 0).clamp(0.0, 1.0),
+              backgroundColor: cs.surfaceContainerHighest,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                Color(0xFFEC4899),
+              ),
+            ),
+          ),
+        ),
+        body: SafeArea(
+          child: ResponsiveContainer(
+            maxWidth: 680,
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: InlineGrammarCard(
+                lesson: grammarLesson,
+                exercise: activeGrammar,
+                index: _grammarCompleted + 1,
+                total: _grammarTotal,
+                allowListening: _allowListening,
+                onCompleted: _handleGrammarCompleted,
+              ),
+            ),
+          ),
+        ),
       );
     }
 

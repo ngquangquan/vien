@@ -10,6 +10,7 @@ class SpeakingPracticeItem {
   final String sentenceVi;
   final String meaningVi;
   final String? cefrLevel;
+  final List<Pronunciation> pronunciations;
 
   const SpeakingPracticeItem({
     required this.id,
@@ -18,6 +19,7 @@ class SpeakingPracticeItem {
     required this.sentenceVi,
     required this.meaningVi,
     required this.cefrLevel,
+    this.pronunciations = const [],
   });
 }
 
@@ -39,6 +41,8 @@ class SpeakingRepository {
 
     Future<List<SpeakingPracticeItem>> queryBatch(List<String> cefrFilter) async {
       final results = <SpeakingPracticeItem>[];
+      final itemHeadwordIds = <String, String>{};
+      final itemSenseIds = <String, String>{};
       final seenIds = <String>{};
 
       Expression<bool> wordWhere =
@@ -80,6 +84,8 @@ class SpeakingRepository {
         final sense = row.readTable(db.senses);
         final hw = row.readTable(db.headwords);
         if (!seenIds.add(hw.id)) continue;
+        itemHeadwordIds[ex.id] = hw.id;
+        itemSenseIds[ex.id] = sense.id;
         results.add(
           SpeakingPracticeItem(
             id: ex.id,
@@ -131,6 +137,7 @@ class SpeakingRepository {
           final ps = row.readTable(db.phraseSenses);
           final phrase = row.readTable(db.phrases);
           if (!seenIds.add(phrase.id)) continue;
+          itemSenseIds[ex.id] = ps.id;
           results.add(
             SpeakingPracticeItem(
               id: ex.id,
@@ -168,6 +175,58 @@ class SpeakingRepository {
               cefrLevel: sense.cefrLevel ?? hw.cefrLevel,
             ),
           );
+        }
+      }
+
+      // Hydrate IPA pronunciations for all picked items in one query.
+      final headwordIds = itemHeadwordIds.values.toSet();
+      final senseIds = itemSenseIds.values.toSet();
+      if (results.isNotEmpty &&
+          (headwordIds.isNotEmpty || senseIds.isNotEmpty)) {
+        final pronRows = await (db.select(db.pronunciations)
+              ..where((p) {
+                Expression<bool>? expr;
+                if (senseIds.isNotEmpty) {
+                  expr = p.senseId.isIn(senseIds);
+                }
+                if (headwordIds.isNotEmpty) {
+                  final hwExpr = p.headwordId.isIn(headwordIds);
+                  expr = expr == null ? hwExpr : (expr | hwExpr);
+                }
+                return expr!;
+              }))
+            .get();
+        final pronBySense = <String, List<Pronunciation>>{};
+        final pronByHw = <String, List<Pronunciation>>{};
+        for (final p in pronRows) {
+          if (p.ipa == null || p.ipa!.trim().isEmpty) continue;
+          if (p.senseId != null) {
+            pronBySense.putIfAbsent(p.senseId!, () => []).add(p);
+          }
+          if (p.headwordId != null) {
+            pronByHw.putIfAbsent(p.headwordId!, () => []).add(p);
+          }
+        }
+        for (var i = 0; i < results.length; i++) {
+          final item = results[i];
+          final sId = itemSenseIds[item.id];
+          final hId = itemHeadwordIds[item.id];
+          final senseProns = sId == null ? null : pronBySense[sId];
+          final hwProns = hId == null ? null : pronByHw[hId];
+          final resolved = (senseProns != null && senseProns.isNotEmpty)
+              ? senseProns
+              : (hwProns ?? const <Pronunciation>[]);
+          if (resolved.isNotEmpty) {
+            results[i] = SpeakingPracticeItem(
+              id: item.id,
+              targetWord: item.targetWord,
+              sentenceEn: item.sentenceEn,
+              sentenceVi: item.sentenceVi,
+              meaningVi: item.meaningVi,
+              cefrLevel: item.cefrLevel,
+              pronunciations: resolved,
+            );
+          }
         }
       }
 

@@ -237,6 +237,7 @@ class LearningSessionEngine {
 
   final int workingSetSize;
   final String? focusStudyItemId;
+  final bool allowListening;
   final Random _rng;
   final List<DistractorEntry> _distractors;
   final List<_LearningEntry> _working = [];
@@ -257,6 +258,7 @@ class LearningSessionEngine {
     List<DistractorEntry> distractors = const [],
     this.workingSetSize = defaultWorkingSetSize,
     this.focusStudyItemId,
+    this.allowListening = true,
     Random? random,
   }) : _rng = random ?? Random(),
        _distractors = [...distractors] {
@@ -718,7 +720,7 @@ class LearningSessionEngine {
         ? ReviewCardKind.typeFromMeaning
         : _recallKind(
             check.item,
-            allowDictation: check.role == StudyRole.review,
+            allowDictation: allowListening && check.role == StudyRole.review,
           );
     return StudyCard(item: check.item, kind: kind, role: check.role);
   }

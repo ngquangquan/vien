@@ -163,8 +163,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              dueCount > 0
+                              dueCount > 0 && _dueGrammarCount > 0
+                                  ? '$dueCount từ · $_dueGrammarCount ngữ pháp đến hạn'
+                                  : dueCount > 0
                                   ? '$dueCount mục đến hạn'
+                                  : _dueGrammarCount > 0
+                                  ? '$_dueGrammarCount bài ngữ pháp đến hạn'
                                   : 'Đã hoàn thành ôn tập',
                               style: const TextStyle(
                                 color: Colors.white,
@@ -177,8 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        dueCount > 0
-                            ? '$dueCount từ cần ôn + từ mới hôm nay'
+                        dueCount > 0 || _dueGrammarCount > 0
+                            ? 'Ôn tập hôm nay'
                             : 'Phiên học thông minh hôm nay',
                         style: const TextStyle(
                           color: Colors.white,
@@ -188,9 +192,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        dueCount > 0
-                            ? 'Tập trung nhóm từ mới, ôn đúng hạn & kiểm tra chéo'
-                            : 'Học nhóm 5–6 từ mới qua các bậc khó dần, tự chấm điểm',
+                        dueCount > 0 || _dueGrammarCount > 0
+                            ? 'Gộp từ vựng FSRS, ngữ pháp đến hạn & bài tập theo môi trường học'
+                            : 'Học nhóm 5–6 từ mới + ngữ pháp theo bậc khó dần, tự chấm điểm',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 13,
@@ -219,6 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                       settingsRepo: widget.settingsRepo,
                                       speakingService: widget.speakingService,
                                       notifService: widget.notifService,
+                                      grammarRepo: widget.grammarRepo,
                                     ),
                                   ),
                                 );
@@ -259,6 +264,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           ReviewSessionMode.quickReview,
                                       speakingService: widget.speakingService,
                                       notifService: widget.notifService,
+                                      grammarRepo: widget.grammarRepo,
                                     ),
                                   ),
                                 );

@@ -7,11 +7,13 @@ class QuizQuestionDetail {
   final Question question;
   final List<QuestionOption> options;
   final String? targetItemTitle;
+  final List<Pronunciation> targetPronunciations;
 
   const QuizQuestionDetail({
     required this.question,
     required this.options,
     this.targetItemTitle,
+    this.targetPronunciations = const [],
   });
 
   QuestionOption? get correctOption => options
@@ -70,6 +72,7 @@ class QuizRepository {
       }
 
       String? targetTitle;
+      List<Pronunciation> targetPronunciations = const [];
 
       if (q.targetItemId != null) {
         final sense = await (db.select(
@@ -80,6 +83,13 @@ class QuizRepository {
             db.headwords,
           )..where((h) => h.id.equals(sense.headwordId))).getSingleOrNull();
           targetTitle = hw?.spelling;
+          targetPronunciations =
+              await (db.select(db.pronunciations)..where(
+                    (p) =>
+                        p.senseId.equals(sense.id) |
+                        p.headwordId.equals(sense.headwordId),
+                  ))
+                  .get();
         } else {
           final ps = await (db.select(
             db.phraseSenses,
@@ -89,6 +99,9 @@ class QuizRepository {
               db.phrases,
             )..where((p) => p.id.equals(ps.phraseId))).getSingleOrNull();
             targetTitle = phr?.phrase;
+            targetPronunciations = await (db.select(
+              db.pronunciations,
+            )..where((p) => p.senseId.equals(ps.id))).get();
           }
         }
       }
@@ -98,6 +111,7 @@ class QuizRepository {
           question: q,
           options: options,
           targetItemTitle: targetTitle,
+          targetPronunciations: targetPronunciations,
         ),
       );
 

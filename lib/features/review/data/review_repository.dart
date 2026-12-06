@@ -39,6 +39,7 @@ class ReviewItemCandidate {
   final List<String> exampleTexts;
   final List<String> exampleTranslations;
   final List<String> inflections;
+  final List<Pronunciation> pronunciations;
   final double priorityScore;
   final bool fromNotification;
 
@@ -54,11 +55,13 @@ class ReviewItemCandidate {
     List<String>? exampleTexts,
     List<String>? exampleTranslations,
     List<String>? inflections,
+    List<Pronunciation>? pronunciations,
     required this.priorityScore,
     this.fromNotification = false,
   }) : exampleTexts = exampleTexts ?? [],
        exampleTranslations = exampleTranslations ?? [],
-       inflections = inflections ?? [];
+       inflections = inflections ?? [],
+       pronunciations = pronunciations ?? [];
 
   String? get mnemonic => progress.mnemonic;
 }
@@ -123,7 +126,10 @@ class SessionPlan {
       reviews.isEmpty &&
       spotChecks.isEmpty;
 
-  LearningSessionEngine toEngine({Random? random}) => LearningSessionEngine(
+  LearningSessionEngine toEngine({
+    Random? random,
+    bool allowListening = true,
+  }) => LearningSessionEngine(
     resumeLearning: resumeLearning,
     newWords: newWords,
     reviews: reviews,
@@ -131,6 +137,7 @@ class SessionPlan {
     distractors: distractors,
     focusStudyItemId: focusStudyItemId,
     random: random,
+    allowListening: allowListening,
   );
 }
 
@@ -1129,6 +1136,40 @@ class ReviewRepository {
       for (final item in items) {
         final forms = item.headwordId == null ? null : byHw[item.headwordId!];
         if (forms != null) item.inflections.addAll(forms);
+      }
+    }
+
+    final studyItemIds = byId.keys.toSet();
+    final pronQuery = db.select(db.pronunciations)
+      ..where((p) {
+        Expression<bool> expr = p.senseId.isIn(studyItemIds);
+        if (headwordIds.isNotEmpty) {
+          expr = expr | p.headwordId.isIn(headwordIds);
+        }
+        return expr;
+      });
+    final pronRows = await pronQuery.get();
+    final pronBySense = <String, List<Pronunciation>>{};
+    final pronByHw = <String, List<Pronunciation>>{};
+    for (final p in pronRows) {
+      if (p.ipa == null || p.ipa!.trim().isEmpty) continue;
+      if (p.senseId != null) {
+        pronBySense.putIfAbsent(p.senseId!, () => []).add(p);
+      }
+      if (p.headwordId != null) {
+        pronByHw.putIfAbsent(p.headwordId!, () => []).add(p);
+      }
+    }
+    for (final item in items) {
+      final senseProns = pronBySense[item.studyItem.id];
+      final hwProns = item.headwordId == null
+          ? null
+          : pronByHw[item.headwordId!];
+      final resolved = (senseProns != null && senseProns.isNotEmpty)
+          ? senseProns
+          : hwProns;
+      if (resolved != null) {
+        item.pronunciations.addAll(resolved);
       }
     }
   }
