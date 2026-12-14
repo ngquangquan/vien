@@ -35,6 +35,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
   late TextEditingController _cronController;
   late List<int> _weekdays;
   bool _includeIdioms = true;
+  bool _includeGrammar = true;
   bool _spacedRepetition = true;
   bool _activeRecall = true;
   bool _pauseOnGoalReached = false;
@@ -98,6 +99,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
       _weekdays = [1, 2, 3, 4, 5, 6, 7];
     }
     _includeIdioms = prefs.reminderIncludeIdioms;
+    _includeGrammar = prefs.reminderIncludeGrammar;
     _spacedRepetition = prefs.reminderSpacedRepetition;
     _activeRecall = prefs.reminderActiveRecall;
     _pauseOnGoalReached = prefs.reminderPauseOnGoalReached;
@@ -274,6 +276,37 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
     }
   }
 
+  Future<void> _sendTestGrammarNotification() async {
+    final granted = await widget.notifService.requestPermission();
+    if (!granted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Quyền thông báo đang bị tắt! Vui lòng bật Cho phép thông báo trong Cài đặt thiết bị.',
+            ),
+            backgroundColor: AppTheme.redColor,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+      return;
+    }
+
+    await widget.notifService.sendTestGrammarNotification();
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Đã gửi thông báo Ngữ pháp thử nghiệm! Kiểm tra thanh thông báo để làm trắc nghiệm nhanh.',
+          ),
+          duration: Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
   Future<void> _saveAndApply() async {
     if (_cronValidationError != null && _enabled) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -300,6 +333,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
         reminderCronExpression: finalCron,
         reminderWeekdays: _weekdays,
         reminderIncludeIdioms: _includeIdioms,
+        reminderIncludeGrammar: _includeGrammar,
         reminderSpacedRepetition: _spacedRepetition,
         reminderActiveRecall: _activeRecall,
         reminderPauseOnGoalReached: _pauseOnGoalReached,
@@ -327,6 +361,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
           payload: '/review',
           preferredCefr: updated.preferredCefr,
           includeIdioms: updated.reminderIncludeIdioms,
+          includeGrammar: updated.reminderIncludeGrammar,
           spacedRepetition: updated.reminderSpacedRepetition,
         );
 
@@ -772,6 +807,18 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                           ),
                           const Divider(height: 1),
                           SwitchListTile(
+                            title: const Text(
+                              'Bao gồm Ngữ pháp (Bài học & Trắc nghiệm)',
+                            ),
+                            subtitle: const Text(
+                              'Xen kẽ ~20% mẹo công thức ngữ pháp theo lộ trình và câu hỏi A / B / C từ bài đến hạn hoặc câu làm sai',
+                            ),
+                            value: _includeGrammar,
+                            onChanged: (val) =>
+                                setState(() => _includeGrammar = val),
+                          ),
+                          const Divider(height: 1),
+                          SwitchListTile(
                             title: const Text('Lặp lại theo chu kỳ dễ nhớ'),
                             subtitle: const Text(
                               'Mỗi từ/cụm từ tự lặp 4 lần giãn cách (+3 → +10 → +25 mốc)',
@@ -935,7 +982,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
 
                     const SizedBox(height: 16),
 
-                    // Test notification button
+                    // Test notification buttons
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
@@ -943,7 +990,19 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
                       onPressed: _sendTestNotification,
                       icon: const Icon(Icons.send_outlined),
                       label: const Text(
-                        'Gửi thông báo kiểm tra ngay lập tức',
+                        'Gửi thông báo Từ vựng kiểm tra ngay',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: _sendTestGrammarNotification,
+                      icon: const Icon(Icons.spellcheck_outlined),
+                      label: const Text(
+                        'Gửi thông báo Ngữ pháp kiểm tra ngay',
                         style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),

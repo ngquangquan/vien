@@ -16,6 +16,8 @@ import '../features/quiz/data/quiz_repository.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/speaking/data/speaking_repository.dart';
 import '../features/grammar/data/grammar_repository.dart';
+import '../features/grammar/presentation/grammar_detail_screen.dart';
+import '../features/grammar/presentation/grammar_practice_screen.dart';
 import '../features/phrases/presentation/phrase_detail_screen.dart';
 import '../features/review/presentation/review_screen.dart';
 import '../features/vocabulary/presentation/headword_detail_screen.dart';
@@ -138,6 +140,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
           includeIdioms: prefs.reminderIncludeIdioms,
+          includeGrammar: prefs.reminderIncludeGrammar,
           spacedRepetition: prefs.reminderSpacedRepetition,
         );
       } else {
@@ -148,6 +151,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
           includeIdioms: prefs.reminderIncludeIdioms,
+          includeGrammar: prefs.reminderIncludeGrammar,
           spacedRepetition: prefs.reminderSpacedRepetition,
         );
       }
@@ -194,6 +198,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
             settingsRepo: settingsRepo,
             speakingService: speakingService,
             notifService: widget.notifService,
+            grammarRepo: grammarRepo,
           ),
         ),
       );
@@ -203,6 +208,32 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     final parsed = NotificationPayload.parse(payload);
     if (parsed == null) return;
 
+    if (parsed.isGrammar) {
+      final lesson = await grammarRepo.getLessonById(parsed.targetId);
+      if (lesson == null) return;
+      if (parsed.isGrammarTeach) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                GrammarDetailScreen(lesson: lesson, grammarRepo: grammarRepo),
+          ),
+        );
+      } else {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => GrammarPracticeScreen(
+              lesson: lesson,
+              grammarRepo: grammarRepo,
+              priorityExerciseIds: parsed.grammarExerciseId != null
+                  ? [parsed.grammarExerciseId!]
+                  : const [],
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
     if (parsed.isRecall && parsed.studyItemId != null) {
       navigator.push(
         MaterialPageRoute<void>(
@@ -211,6 +242,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
             settingsRepo: settingsRepo,
             speakingService: speakingService,
             notifService: widget.notifService,
+            grammarRepo: grammarRepo,
             focusStudyItemId: parsed.studyItemId,
           ),
         ),

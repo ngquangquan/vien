@@ -73,6 +73,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final tileFinder = find.text('Cấu hình lịch & chu kỳ nhắc nhở');
+    await tester.ensureVisible(tileFinder);
+    await tester.pumpAndSettle();
     expect(tileFinder, findsOneWidget);
 
     await tester.tap(tileFinder);

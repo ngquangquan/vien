@@ -2,6 +2,41 @@ import 'dart:convert';
 
 import '../../../core/database/app_database.dart';
 
+/// Controls how aggressively the app prioritizes consolidating weak/due items
+/// vs introducing new vocabulary and grammar topics.
+enum StudyFocusMode {
+  /// Prioritize fixing weak/due items, aggressively throttle new words.
+  consolidate('consolidate', 'Ưu tiên củng cố', 'Củng cố'),
+
+  /// Smart balance between spaced review and steady new material.
+  balanced('balanced', 'Cân bằng thông minh', 'Cân bằng'),
+
+  /// Higher new-word pace; only throttles when review backlog is very large.
+  expand('expand', 'Tăng tốc mở rộng', 'Mở rộng');
+
+  final String key;
+  final String label;
+  final String shortLabel;
+
+  const StudyFocusMode(this.key, this.label, this.shortLabel);
+
+  static StudyFocusMode fromKey(String? raw) {
+    for (final mode in values) {
+      if (mode.key == raw) return mode;
+    }
+    return StudyFocusMode.balanced;
+  }
+
+  String get description => switch (this) {
+    StudyFocusMode.consolidate =>
+      'Tập trung ôn chắc từ hay quên & ngữ pháp yếu. Tự giảm 50% từ mới khi có ≥ 6 từ yếu (hoặc ≥ 2 bài ngữ pháp yếu) và tạm dừng từ mới khi ≥ 12 từ yếu (hoặc ≥ 3 bài ngữ pháp yếu).',
+    StudyFocusMode.balanced =>
+      'Cân bằng giữa ôn tập FSRS và học kiến thức mới (~40–50% mục tiêu). Tự giảm 50% từ mới khi có ≥ 12 từ yếu/đến hạn và tạm dừng khi ≥ 25 từ.',
+    StudyFocusMode.expand =>
+      'Đẩy nhanh tốc độ học từ mới & mở chủ điểm ngữ pháp mới (~60–70% mục tiêu). Chỉ tự giảm từ mới khi tồn đọng ôn tập rất lớn.',
+  };
+}
+
 class UserPreferences {
   final int dailyGoal;
   final List<String> preferredCefr;
@@ -18,6 +53,7 @@ class UserPreferences {
   final String reminderCronExpression; // '0 8,20 * * *'
   final List<int> reminderWeekdays; // 1 = Mon ... 7 = Sun
   final bool reminderIncludeIdioms;
+  final bool reminderIncludeGrammar;
   final bool reminderSpacedRepetition;
   final bool reminderActiveRecall;
   final bool reminderInlineReply;
@@ -29,6 +65,7 @@ class UserPreferences {
   final bool reviewAllowListening;
   final bool reviewAllowSpeaking;
   final bool reviewIncludeGrammar;
+  final String studyFocusMode; // 'consolidate' | 'balanced' | 'expand'
 
   const UserPreferences({
     this.dailyGoal = 10,
@@ -44,6 +81,7 @@ class UserPreferences {
     this.reminderCronExpression = '0 8,20 * * *',
     this.reminderWeekdays = const [1, 2, 3, 4, 5, 6, 7],
     this.reminderIncludeIdioms = true,
+    this.reminderIncludeGrammar = true,
     this.reminderSpacedRepetition = true,
     this.reminderActiveRecall = true,
     this.reminderInlineReply = true,
@@ -53,7 +91,10 @@ class UserPreferences {
     this.reviewAllowListening = true,
     this.reviewAllowSpeaking = true,
     this.reviewIncludeGrammar = true,
+    this.studyFocusMode = 'balanced',
   });
+
+  StudyFocusMode get focusMode => StudyFocusMode.fromKey(studyFocusMode);
 
   UserPreferences copyWith({
     int? dailyGoal,
@@ -69,6 +110,7 @@ class UserPreferences {
     String? reminderCronExpression,
     List<int>? reminderWeekdays,
     bool? reminderIncludeIdioms,
+    bool? reminderIncludeGrammar,
     bool? reminderSpacedRepetition,
     bool? reminderActiveRecall,
     bool? reminderInlineReply,
@@ -78,6 +120,7 @@ class UserPreferences {
     bool? reviewAllowListening,
     bool? reviewAllowSpeaking,
     bool? reviewIncludeGrammar,
+    String? studyFocusMode,
   }) {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
@@ -96,6 +139,8 @@ class UserPreferences {
       reminderWeekdays: reminderWeekdays ?? this.reminderWeekdays,
       reminderIncludeIdioms:
           reminderIncludeIdioms ?? this.reminderIncludeIdioms,
+      reminderIncludeGrammar:
+          reminderIncludeGrammar ?? this.reminderIncludeGrammar,
       reminderSpacedRepetition:
           reminderSpacedRepetition ?? this.reminderSpacedRepetition,
       reminderActiveRecall: reminderActiveRecall ?? this.reminderActiveRecall,
@@ -107,6 +152,7 @@ class UserPreferences {
       reviewAllowListening: reviewAllowListening ?? this.reviewAllowListening,
       reviewAllowSpeaking: reviewAllowSpeaking ?? this.reviewAllowSpeaking,
       reviewIncludeGrammar: reviewIncludeGrammar ?? this.reviewIncludeGrammar,
+      studyFocusMode: studyFocusMode ?? this.studyFocusMode,
     );
   }
 
@@ -124,6 +170,7 @@ class UserPreferences {
     'reminderCronExpression': reminderCronExpression,
     'reminderWeekdays': reminderWeekdays,
     'reminderIncludeIdioms': reminderIncludeIdioms,
+    'reminderIncludeGrammar': reminderIncludeGrammar,
     'reminderSpacedRepetition': reminderSpacedRepetition,
     'reminderActiveRecall': reminderActiveRecall,
     'reminderInlineReply': reminderInlineReply,
@@ -133,6 +180,7 @@ class UserPreferences {
     'reviewAllowListening': reviewAllowListening,
     'reviewAllowSpeaking': reviewAllowSpeaking,
     'reviewIncludeGrammar': reviewIncludeGrammar,
+    'studyFocusMode': studyFocusMode,
   };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -157,6 +205,7 @@ class UserPreferences {
           (json['reminderWeekdays'] as List<dynamic>?)?.cast<int>() ??
           const [1, 2, 3, 4, 5, 6, 7],
       reminderIncludeIdioms: json['reminderIncludeIdioms'] as bool? ?? true,
+      reminderIncludeGrammar: json['reminderIncludeGrammar'] as bool? ?? true,
       reminderSpacedRepetition:
           json['reminderSpacedRepetition'] as bool? ?? true,
       reminderActiveRecall: json['reminderActiveRecall'] as bool? ?? true,
@@ -169,6 +218,9 @@ class UserPreferences {
       reviewAllowListening: json['reviewAllowListening'] as bool? ?? true,
       reviewAllowSpeaking: json['reviewAllowSpeaking'] as bool? ?? true,
       reviewIncludeGrammar: json['reviewIncludeGrammar'] as bool? ?? true,
+      studyFocusMode: StudyFocusMode.fromKey(
+        json['studyFocusMode'] as String?,
+      ).key,
     );
   }
 }

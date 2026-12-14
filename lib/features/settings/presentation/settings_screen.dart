@@ -58,6 +58,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _prefs = updated);
   }
 
+  Future<void> _updateStudyFocusMode(StudyFocusMode mode) async {
+    final updated = _prefs.copyWith(studyFocusMode: mode.key);
+    await widget.settingsRepo.savePreferences(updated);
+    if (!mounted) return;
+    setState(() => _prefs = updated);
+
+    if (updated.reminderEnabled) {
+      await widget.notifService.scheduleFromCron(
+        cronExpression: updated.reminderCronExpression,
+        title: 'Đã đến giờ ôn tập tiếng Anh!',
+        body:
+            'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
+        payload: '/review',
+        preferredCefr: updated.preferredCefr,
+        includeIdioms: updated.reminderIncludeIdioms,
+        includeGrammar: updated.reminderIncludeGrammar,
+        spacedRepetition: updated.reminderSpacedRepetition,
+      );
+    }
+  }
+
   Future<void> _toggleCefr(String level) async {
     final list = List<String>.from(_prefs.preferredCefr);
     if (list.contains(level)) {
@@ -79,6 +100,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
         payload: '/review',
         preferredCefr: updated.preferredCefr,
+        includeIdioms: updated.reminderIncludeIdioms,
+        includeGrammar: updated.reminderIncludeGrammar,
+        spacedRepetition: updated.reminderSpacedRepetition,
       );
     }
   }
@@ -148,6 +172,70 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
                   const SizedBox(height: 12),
 
+                  // Study Focus Mode (Consolidate vs Balanced vs Expand)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Chế độ cân bằng Học mới & Ôn tập',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Tự động giảm từ mới và tăng ôn lại khi còn nhiều từ/ngữ pháp chưa vững:',
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                          const SizedBox(height: 12),
+                          SegmentedButton<StudyFocusMode>(
+                            segments: const [
+                              ButtonSegment<StudyFocusMode>(
+                                value: StudyFocusMode.consolidate,
+                                label: Text('Củng cố'),
+                                icon: Icon(Icons.shield_outlined, size: 17),
+                              ),
+                              ButtonSegment<StudyFocusMode>(
+                                value: StudyFocusMode.balanced,
+                                label: Text('Cân bằng'),
+                                icon: Icon(Icons.balance_outlined, size: 17),
+                              ),
+                              ButtonSegment<StudyFocusMode>(
+                                value: StudyFocusMode.expand,
+                                label: Text('Mở rộng'),
+                                icon: Icon(Icons.bolt_outlined, size: 17),
+                              ),
+                            ],
+                            selected: {_prefs.focusMode},
+                            onSelectionChanged: (set) =>
+                                _updateStudyFocusMode(set.first),
+                          ),
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryColor.withValues(
+                                alpha: 0.07,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              _prefs.focusMode.description,
+                              style: const TextStyle(fontSize: 12.5, height: 1.4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   // Preferred CEFR Levels
                   Card(
                     child: Padding(
@@ -164,7 +252,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            'Áp dụng cho cả ôn tập SM-2 và thông báo nhắc nhở từ vựng:',
+                            'Áp dụng cho ôn tập FSRS, ngữ pháp và thông báo nhắc nhở:',
                             style: TextStyle(color: Colors.grey, fontSize: 12),
                           ),
                           const SizedBox(height: 12),
@@ -222,6 +310,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
                                 payload: '/review',
                                 preferredCefr: updated.preferredCefr,
+                                includeIdioms: updated.reminderIncludeIdioms,
+                                includeGrammar: updated.reminderIncludeGrammar,
+                                spacedRepetition:
+                                    updated.reminderSpacedRepetition,
                               );
                             } else {
                               await widget.notifService.cancelAll();
@@ -419,7 +511,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(height: 20),
                   const Center(
                     child: Text(
-                      'English Learning App • Hoạt động 100% Offline\nChuẩn CEFR • Thuật toán thích ứng SM-2',
+                      'English Learning App • Hoạt động 100% Offline\nChuẩn CEFR • Thuật toán thích ứng FSRS',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey, fontSize: 12),
                     ),

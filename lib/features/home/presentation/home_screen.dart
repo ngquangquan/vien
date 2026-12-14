@@ -58,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
   UserPreferences _prefs = const UserPreferences();
   StudyAnalytics _analytics = StudyAnalytics.empty;
   int _dueGrammarCount = 0;
+  int _grammarMistakeCount = 0;
   bool _isLoading = true;
 
   @override
@@ -74,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final grammarRepo =
         widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
     final dueGrammar = await grammarRepo.getDueLessons();
+    final grammarMistakes = await grammarRepo.getMistakeEntries();
     if (mounted) {
       setState(() {
         _stats = stats;
@@ -81,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _prefs = prefs;
         _analytics = analytics;
         _dueGrammarCount = dueGrammar.length;
+        _grammarMistakeCount = grammarMistakes.length;
         _isLoading = false;
       });
     }
@@ -442,9 +445,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     _buildActionCard(
                       context,
                       title: 'Ngữ pháp (A1–C1)',
-                      subtitle: _dueGrammarCount > 0
-                          ? '$_dueGrammarCount bài cần ôn (FSRS)'
-                          : '40 bài học & Thực hành',
+                      subtitle: _grammarMistakeCount > 0
+                          ? '$_grammarMistakeCount câu sai · $_dueGrammarCount bài cần ôn'
+                          : (_dueGrammarCount > 0
+                                ? '$_dueGrammarCount bài cần ôn (FSRS)'
+                                : '46 bài học dễ → khó & 12 Thì'),
                       icon: Icons.spellcheck,
                       color: const Color(0xFFEC4899),
                       onTap: () async {
@@ -511,6 +516,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               settingsRepo: widget.settingsRepo,
                               speakingService: widget.speakingService,
                               notifService: widget.notifService,
+                              grammarRepo: widget.grammarRepo,
                             ),
                           ),
                         );
@@ -651,6 +657,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               initialMode: ReviewSessionMode.leeches,
                               speakingService: widget.speakingService,
                               notifService: widget.notifService,
+                              grammarRepo: widget.grammarRepo,
                             ),
                         ),
                       );

@@ -12,6 +12,7 @@ import '../../../shared/widgets/ipa_pronunciation_bar.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../grammar/data/grammar_repository.dart';
 import '../../grammar/domain/grammar_models.dart';
+import '../../grammar/presentation/grammar_guided_lesson_screen.dart';
 import '../../grammar/presentation/grammar_practice_screen.dart';
 import '../../settings/data/settings_repository.dart';
 import '../../speaking/domain/speech_evaluator.dart';
@@ -62,11 +63,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
   bool _allowListening = true;
   bool _allowSpeaking = true;
   bool _includeGrammar = true;
+  StudyFocusMode _focusMode = StudyFocusMode.balanced;
+  SessionPlan? _sessionPlan;
+  bool _loadBannerDismissed = false;
 
   // Interleaved grammar exercises inside the unified daily session
   GrammarLesson? _grammarLesson;
   final List<GrammarExercise> _grammarQueue = [];
+  final Set<String> _grammarWrongIds = {};
+  final Set<String> _grammarClearedIds = {};
+  final Set<String> _grammarRequeuedIds = {};
   GrammarExercise? _activeGrammarExercise;
+  bool _grammarNeedsIntro = false;
+  bool _grammarIntroIsRemediation = false;
+  bool _showGrammarIntro = false;
   int _grammarTotal = 0;
   int _grammarCompleted = 0;
   int _grammarCorrect = 0;
@@ -164,6 +174,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         payload: '/review',
         preferredCefr: prefs.preferredCefr,
         includeIdioms: prefs.reminderIncludeIdioms,
+        includeGrammar: prefs.reminderIncludeGrammar,
         spacedRepetition: prefs.reminderSpacedRepetition,
       );
     } catch (_) {}
@@ -262,10 +273,19 @@ class _ReviewScreenState extends State<ReviewScreen> {
     return updated;
   }
 
-  Future<void> _prepareGrammarQueue(UserPreferences prefs) async {
+  Future<void> _prepareGrammarQueue(
+    UserPreferences prefs, {
+    bool pauseNewGrammar = false,
+  }) async {
     _grammarLesson = null;
     _grammarQueue.clear();
+    _grammarWrongIds.clear();
+    _grammarClearedIds.clear();
+    _grammarRequeuedIds.clear();
     _activeGrammarExercise = null;
+    _grammarNeedsIntro = false;
+    _grammarIntroIsRemediation = false;
+    _showGrammarIntro = false;
     _grammarTotal = 0;
     _grammarCompleted = 0;
     _grammarCorrect = 0;
@@ -281,31 +301,61 @@ class _ReviewScreenState extends State<ReviewScreen> {
     try {
       final dueLessons = await _grammarRepo.getDueLessons();
       GrammarLesson? chosen = dueLessons.isNotEmpty ? dueLessons.first : null;
+      final progressMap = await _grammarRepo.getProgressMap();
 
       if (chosen == null && _sessionMode != ReviewSessionMode.dueReview) {
-        final allLessons = await _grammarRepo.getLessons();
-        final progressMap = await _grammarRepo.getProgressMap();
-        final preferredCefr = prefs.preferredCefr
-            .map((e) => e.trim().toUpperCase())
-            .toSet();
-        final unpracticed = allLessons
-            .where((l) => !progressMap.containsKey(l.id))
-            .toList();
-        if (preferredCefr.isNotEmpty) {
-          chosen = unpracticed.cast<GrammarLesson?>().firstWhere(
-            (l) => preferredCefr.contains(l!.cefrLevel.toUpperCase()),
-            orElse: () => null,
-          );
+        final candidate = await _grammarRepo.getRecommendedNextLesson(
+          preferredCefr: prefs.preferredCefr,
+        );
+        // When overloaded (new words paused), only drill grammar lessons that
+        // actually need remediation — don't pile on a brand-new grammar topic.
+        if (candidate != null) {
+          final candProg = progressMap[candidate.id];
+          final isNewTopic =
+              candProg == null ||
+              (candProg.lastPracticedAtMs == null && !candProg.needsRemediation);
+          if (!pauseNewGrammar || !isNewTopic) {
+            chosen = candidate;
+          }
         }
-        chosen ??= unpracticed.isNotEmpty ? unpracticed.first : null;
       }
 
       if (chosen == null || chosen.exercises.isEmpty) return;
-      final count = _sessionMode == ReviewSessionMode.quickReview ? 2 : 3;
-      final picked = pickSessionExercises(chosen.exercises, sessionSize: count);
+
+      final prog = progressMap[chosen.id];
+      final missedIds = prog?.missedExerciseIds.toSet() ?? const <String>{};
+      final isWeakLesson =
+          missedIds.isNotEmpty || (prog?.needsRemediation == true);
+
+      // Scale grammar drill count by focus mode & weakness so shaky topics get
+      // more consolidation practice.
+      final int count;
+      if (_sessionMode == ReviewSessionMode.quickReview) {
+        count = 2;
+      } else if (_focusMode == StudyFocusMode.consolidate && isWeakLesson) {
+        count = missedIds.length >= 4 ? 5 : 4;
+      } else if (_focusMode == StudyFocusMode.balanced && isWeakLesson) {
+        count = 4;
+      } else {
+        count = 3;
+      }
+
+      final picked = pickSessionExercises(
+        chosen.exercises,
+        sessionSize: count,
+        priorityIds: missedIds,
+      );
       _grammarLesson = chosen;
       _grammarQueue.addAll(picked);
       _grammarTotal = picked.length;
+
+      // Teach the rule first via InlineGrammarIntroCard when the learner has
+      // not completed the lesson theory yet or scored below 60% last time.
+      final isUnlearned = prog == null || !prog.lessonCompleted;
+      final isLowAccuracy =
+          prog != null && prog.lastPracticedAtMs != null && prog.lastAccuracy < 0.6;
+      _grammarNeedsIntro = isUnlearned || isLowAccuracy;
+      _grammarIntroIsRemediation = isLowAccuracy;
     } catch (_) {
       // Grammar seed optional in isolated widget/unit tests.
     }
@@ -328,10 +378,17 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _allowListening = prefs.reviewAllowListening;
     _allowSpeaking = prefs.reviewAllowSpeaking;
     _includeGrammar = prefs.reviewIncludeGrammar;
+    _focusMode = prefs.focusMode;
     _autoSpeak = _allowListening;
+    _loadBannerDismissed = false;
 
     final focusId = _didUseInitialFocus ? null : widget.focusStudyItemId;
     _didUseInitialFocus = true;
+
+    var weakGrammarCount = 0;
+    try {
+      weakGrammarCount = await _grammarRepo.getWeakLessonCount();
+    } catch (_) {}
 
     final plan = await widget.reviewRepo.planSession(
       mode: _sessionMode,
@@ -339,21 +396,30 @@ class _ReviewScreenState extends State<ReviewScreen> {
       preferredCefr: prefs.preferredCefr,
       preferredTags: prefs.preferredTags,
       focusStudyItemId: focusId,
+      focusMode: _focusMode,
+      weakGrammarCount: weakGrammarCount,
     );
-    await _prepareGrammarQueue(prefs);
+    await _prepareGrammarQueue(prefs, pauseNewGrammar: plan.newWordsPaused);
 
     if (!mounted) return;
     final engine = plan.toEngine(allowListening: _allowListening);
     final first = engine.nextCard();
     GrammarExercise? firstGrammar;
+    var showIntroNow = false;
     if (first == null && _grammarQueue.isNotEmpty) {
       firstGrammar = _grammarQueue.removeAt(0);
+      if (_grammarNeedsIntro) {
+        showIntroNow = true;
+        _grammarNeedsIntro = false;
+      }
     }
     _resetCardUi();
     setState(() {
+      _sessionPlan = plan;
       _engine = engine;
       _currentCard = first;
       _activeGrammarExercise = firstGrammar;
+      _showGrammarIntro = showIntroNow;
       _isLoading = false;
     });
     _onCardPresented(first);
@@ -471,9 +537,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (_grammarQueue.isNotEmpty && _vocabTurnsSinceGrammar >= 3) {
       final grammarNext = _grammarQueue.removeAt(0);
       _vocabTurnsSinceGrammar = 0;
+      final showIntroNow = _grammarNeedsIntro;
+      if (showIntroNow) _grammarNeedsIntro = false;
       _resetCardUi();
       setState(() {
         _activeGrammarExercise = grammarNext;
+        _showGrammarIntro = showIntroNow;
       });
       return;
     }
@@ -481,10 +550,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final next = _engine?.nextCard();
     if (next == null && _grammarQueue.isNotEmpty) {
       final grammarNext = _grammarQueue.removeAt(0);
+      final showIntroNow = _grammarNeedsIntro;
+      if (showIntroNow) _grammarNeedsIntro = false;
       _resetCardUi();
       setState(() {
         _currentCard = null;
         _activeGrammarExercise = grammarNext;
+        _showGrammarIntro = showIntroNow;
       });
       return;
     }
@@ -499,8 +571,35 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _handleGrammarCompleted(bool isCorrect) async {
     TtsService().stop();
-    _grammarCompleted++;
-    if (isCorrect) _grammarCorrect++;
+    final finishedExercise = _activeGrammarExercise;
+    final isRetryItem =
+        finishedExercise != null &&
+        _grammarRequeuedIds.contains(finishedExercise.id);
+
+    if (!isRetryItem) {
+      _grammarCompleted++;
+      if (isCorrect) {
+        _grammarCorrect++;
+        if (finishedExercise != null) {
+          _grammarClearedIds.add(finishedExercise.id);
+        }
+      } else if (finishedExercise != null) {
+        _grammarWrongIds.add(finishedExercise.id);
+        // Re-queue missed exercise once inside the same session so wrong answers
+        // are actively corrected!
+        _grammarRequeuedIds.add(finishedExercise.id);
+        _grammarQueue.add(finishedExercise);
+        if (_grammarLesson != null) {
+          try {
+            await _grammarRepo.addMistakeExercise(
+              lessonId: _grammarLesson!.id,
+              exerciseId: finishedExercise.id,
+            );
+            _hasPersistedChanges = true;
+          } catch (_) {}
+        }
+      }
+    }
 
     if (_grammarQueue.isEmpty &&
         _grammarLesson != null &&
@@ -512,6 +611,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
           lessonId: _grammarLesson!.id,
           correctCount: _grammarCorrect,
           totalCount: _grammarTotal,
+          wrongExerciseIds: _grammarWrongIds.toList(),
+          clearedExerciseIds: _grammarClearedIds.toList(),
         );
         _hasPersistedChanges = true;
       } catch (_) {}
@@ -755,11 +856,37 @@ class _ReviewScreenState extends State<ReviewScreen> {
     });
   }
 
+  Future<void> _handleGrammarIntroContinue() async {
+    final lesson = _grammarLesson;
+    if (lesson != null) {
+      try {
+        await _grammarRepo.markLessonCompleted(lesson.id);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() => _showGrammarIntro = false);
+  }
+
+  Future<void> _openGuidedGrammarFromIntro() async {
+    final lesson = _grammarLesson;
+    if (lesson == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            GrammarGuidedLessonScreen(lesson: lesson, grammarRepo: _grammarRepo),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _showGrammarIntro = false);
+  }
+
   Future<void> _openTuneSheet() async {
     var tempMode = _sessionMode;
     var tempListening = _allowListening;
     var tempSpeaking = _allowSpeaking;
     var tempGrammar = _includeGrammar;
+    var tempFocusMode = _focusMode;
 
     final applied = await showModalBottomSheet<bool>(
       context: context,
@@ -854,10 +981,43 @@ class _ReviewScreenState extends State<ReviewScreen> {
                     secondary: const Icon(Icons.spellcheck_outlined),
                     title: const Text('Trộn bài tập Ngữ pháp'),
                     subtitle: const Text(
-                      'Chèn câu ngữ pháp đến hạn vào phiên ôn',
+                      'Chèn bài giảng nhanh & câu ngữ pháp vào phiên ôn',
                     ),
                     value: tempGrammar,
                     onChanged: (v) => setSheetState(() => tempGrammar = v),
+                  ),
+                  const Divider(height: 20),
+                  const Text(
+                    'Mức cân bằng Học mới & Ôn tập',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<StudyFocusMode>(
+                    segments: const [
+                      ButtonSegment<StudyFocusMode>(
+                        value: StudyFocusMode.consolidate,
+                        label: Text('Củng cố'),
+                      ),
+                      ButtonSegment<StudyFocusMode>(
+                        value: StudyFocusMode.balanced,
+                        label: Text('Cân bằng'),
+                      ),
+                      ButtonSegment<StudyFocusMode>(
+                        value: StudyFocusMode.expand,
+                        label: Text('Mở rộng'),
+                      ),
+                    ],
+                    selected: {tempFocusMode},
+                    onSelectionChanged: (s) =>
+                        setSheetState(() => tempFocusMode = s.first),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    tempFocusMode.description,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton(
@@ -876,7 +1036,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final needsReload =
         tempMode != _sessionMode ||
         tempListening != _allowListening ||
-        tempGrammar != _includeGrammar;
+        tempGrammar != _includeGrammar ||
+        tempFocusMode != _focusMode;
     final prefs = await widget.settingsRepo.getPreferences();
     await widget.settingsRepo.savePreferences(
       prefs.copyWith(
@@ -884,6 +1045,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         reviewAllowListening: tempListening,
         reviewAllowSpeaking: tempSpeaking,
         reviewIncludeGrammar: tempGrammar,
+        studyFocusMode: tempFocusMode.key,
       ),
     );
     if (!mounted) return;
@@ -892,6 +1054,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _allowListening = tempListening;
       _allowSpeaking = tempSpeaking;
       _includeGrammar = tempGrammar;
+      _focusMode = tempFocusMode;
       _autoSpeak = tempListening;
     });
     if (needsReload) {
@@ -965,6 +1128,57 @@ class _ReviewScreenState extends State<ReviewScreen> {
       case StudyRecordType.introSeen:
         return '';
     }
+  }
+
+  Widget _buildAdaptiveLoadBanner(BuildContext context) {
+    final plan = _sessionPlan;
+    if (_loadBannerDismissed || plan == null || !plan.newWordsThrottled) {
+      return const SizedBox.shrink();
+    }
+
+    final parts = <String>[
+      if (plan.weakVocabCount > 0) '${plan.weakVocabCount} từ chưa vững',
+      if (plan.weakGrammarCount > 0) '${plan.weakGrammarCount} bài ngữ pháp yếu',
+    ];
+    final loadText = parts.isEmpty
+        ? 'kiến thức cần củng cố'
+        : parts.join(' & ');
+    final actionText = plan.newWordsPaused
+        ? 'tạm dừng từ mới'
+        : 'giảm bớt từ mới';
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8, bottom: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.amberColor.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.amberColor.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.shield_outlined,
+            size: 18,
+            color: AppTheme.amberColor,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Ưu tiên củng cố $loadText — $actionText để tránh quá tải (${plan.focusMode.shortLabel}).',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            onPressed: () => setState(() => _loadBannerDismissed = true),
+            icon: const Icon(Icons.close, size: 16),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildWorkingSetStrip(BuildContext context, StudyCard currentCard) {
@@ -2064,14 +2278,23 @@ class _ReviewScreenState extends State<ReviewScreen> {
             maxWidth: 680,
             child: Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: InlineGrammarCard(
-                lesson: grammarLesson,
-                exercise: activeGrammar,
-                index: _grammarCompleted + 1,
-                total: _grammarTotal,
-                allowListening: _allowListening,
-                onCompleted: _handleGrammarCompleted,
-              ),
+              child: _showGrammarIntro
+                  ? InlineGrammarIntroCard(
+                      lesson: grammarLesson,
+                      allowListening: _allowListening,
+                      isRemediation: _grammarIntroIsRemediation,
+                      onContinue: _handleGrammarIntroContinue,
+                      onOpenGuidedLesson: _openGuidedGrammarFromIntro,
+                    )
+                  : InlineGrammarCard(
+                      lesson: grammarLesson,
+                      exercise: activeGrammar,
+                      index: _grammarCompleted + 1,
+                      total: _grammarTotal,
+                      allowListening: _allowListening,
+                      isRetry: _grammarRequeuedIds.contains(activeGrammar.id),
+                      onCompleted: _handleGrammarCompleted,
+                    ),
             ),
           ),
         ),
@@ -2121,6 +2344,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
           maxWidth: 680,
           child: Column(
             children: [
+              _buildAdaptiveLoadBanner(context),
               _buildWorkingSetStrip(context, card),
               Expanded(
                 child: Card(

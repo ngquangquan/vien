@@ -39,6 +39,7 @@ Future<void> backgroundRescheduleReminders() async {
         payload: '/review',
         preferredCefr: prefs.preferredCefr,
         includeIdioms: prefs.reminderIncludeIdioms,
+        includeGrammar: prefs.reminderIncludeGrammar,
         spacedRepetition: prefs.reminderSpacedRepetition,
       );
     } else {

@@ -10,6 +10,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../features/grammar/data/grammar_repository.dart';
+import '../../features/grammar/domain/grammar_models.dart';
 import '../../features/review/data/review_repository.dart';
 import '../../features/review/domain/cloze_helper.dart';
 import '../../features/review/domain/fsrs_scheduler.dart';
@@ -124,19 +126,113 @@ enum NotificationCardStyle {
   spotCheck,
 }
 
-/// Parsed payload attached to vocabulary/phrase notifications.
+/// Builds 3 distinct A/B/C choices for a fill-blank grammar exercise.
+NotificationQuizOptions? buildGrammarNotificationQuizOptions(
+  GrammarExercise exercise, {
+  Random? random,
+}) {
+  if (exercise.type != GrammarExerciseType.fillBlank) return null;
+  final correct = exercise.correctAnswer?.trim() ?? '';
+  if (correct.isEmpty) return null;
+  final rng = random ?? Random();
+  final wrong = exercise.options
+      .map((o) => o.trim())
+      .where((o) => o.isNotEmpty && o != correct)
+      .toSet()
+      .toList()
+    ..shuffle(rng);
+  if (wrong.length < 2) return null;
+  final options = [correct, wrong[0], wrong[1]]..shuffle(rng);
+  return NotificationQuizOptions(
+    options: options,
+    correctIndex: options.indexOf(correct),
+  );
+}
+
+/// Grammar notification card: either a quick teaching tip (formula + signal
+/// words + example) or an interactive 3-option A/B/C grammar quiz.
+class NotificationGrammarItem {
+  final GrammarLesson lesson;
+  final GrammarExercise? exercise;
+  final NotificationQuizOptions? quiz;
+
+  const NotificationGrammarItem({
+    required this.lesson,
+    this.exercise,
+    this.quiz,
+  });
+
+  bool get isQuiz => exercise != null && quiz != null;
+
+  String buildNotificationTitle() {
+    final prefix = isQuiz ? '📐 Ôn ngữ pháp' : '📐 Học ngữ pháp';
+    return '$prefix [${lesson.cefrLevel}]: ${lesson.title}';
+  }
+
+  String buildNotificationBody() {
+    if (isQuiz) {
+      final sentence = exercise!.sentence?.trim() ?? exercise!.prompt;
+      return '$sentence — Chọn A / B / C bên dưới:';
+    }
+    if (lesson.formulas.isNotEmpty) {
+      return '${lesson.formulas.first} · Chạm để học bài tương tác';
+    }
+    return lesson.summary;
+  }
+
+  String buildExpandedBigText() {
+    final lines = <String>[];
+    if (isQuiz) {
+      lines.add(exercise!.sentence?.trim() ?? exercise!.prompt);
+      for (var i = 0; i < quiz!.options.length; i++) {
+        final letter = String.fromCharCode(65 + i);
+        lines.add('$letter. ${quiz!.options[i]}');
+      }
+      lines.add('💡 Gợi ý: ${exercise!.buildRuleHint(lesson)}');
+    } else {
+      lines.add(lesson.summary);
+      if (lesson.formulas.isNotEmpty) {
+        lines.add('Công thức: ${lesson.formulas.first}');
+      }
+      if (lesson.signalWords.isNotEmpty) {
+        lines.add('Dấu hiệu: ${lesson.signalWords.take(4).join(', ')}');
+      }
+      if (lesson.examples.isNotEmpty) {
+        lines.add('Ví dụ: "${lesson.examples.first.en}"');
+        lines.add(lesson.examples.first.vi);
+      }
+      lines.add('👉 Chạm để mở bài giảng tương tác & làm bài tập!');
+    }
+    return lines.join('\n');
+  }
+
+  String buildPayload() {
+    if (isQuiz) {
+      return 'grammar:${lesson.id}|ex:${exercise!.id}|mode:quiz|ans:${quiz!.correctIndex}';
+    }
+    return 'grammar:${lesson.id}|mode:teach';
+  }
+}
+
+/// Parsed payload attached to vocabulary, phrase, or grammar notifications.
 class NotificationPayload {
   final bool isPhrase;
+  final bool isGrammar;
+  final bool isGrammarTeach;
   final String targetId;
   final String? studyItemId;
+  final String? grammarExerciseId;
   final bool isRecall;
   final bool isSpotCheck;
   final int? correctChoiceIndex;
 
   const NotificationPayload({
     required this.isPhrase,
+    this.isGrammar = false,
+    this.isGrammarTeach = false,
     required this.targetId,
     this.studyItemId,
+    this.grammarExerciseId,
     this.isRecall = false,
     this.isSpotCheck = false,
     this.correctChoiceIndex,
@@ -147,31 +243,40 @@ class NotificationPayload {
     final parts = raw.split('|');
     final head = parts.first;
 
-    bool isPhrase;
+    bool isPhrase = false;
+    bool isGrammar = false;
     String targetId;
     if (head.startsWith('vocabulary:')) {
-      isPhrase = false;
       targetId = head.substring('vocabulary:'.length);
     } else if (head.startsWith('phrase:')) {
       isPhrase = true;
       targetId = head.substring('phrase:'.length);
+    } else if (head.startsWith('grammar:')) {
+      isGrammar = true;
+      targetId = head.substring('grammar:'.length);
     } else {
       return null;
     }
     if (targetId.isEmpty) return null;
 
     String? studyItemId;
+    String? grammarExerciseId;
     var isRecall = false;
     var isSpotCheck = false;
+    var isGrammarTeach = false;
     int? correctChoiceIndex;
     for (final segment in parts.skip(1)) {
       if (segment.startsWith('item:')) {
         final v = segment.substring('item:'.length);
         if (v.isNotEmpty) studyItemId = v;
+      } else if (segment.startsWith('ex:')) {
+        final v = segment.substring('ex:'.length);
+        if (v.isNotEmpty) grammarExerciseId = v;
       } else if (segment.startsWith('mode:')) {
         final mode = segment.substring('mode:'.length);
         isSpotCheck = mode == 'spot';
         isRecall = mode == 'recall' || mode == 'spot';
+        isGrammarTeach = mode == 'teach';
       } else if (segment.startsWith('ans:')) {
         correctChoiceIndex = int.tryParse(segment.substring('ans:'.length));
       }
@@ -179,8 +284,11 @@ class NotificationPayload {
 
     return NotificationPayload(
       isPhrase: isPhrase,
+      isGrammar: isGrammar,
+      isGrammarTeach: isGrammarTeach,
       targetId: targetId,
       studyItemId: studyItemId,
+      grammarExerciseId: grammarExerciseId,
       isRecall: isRecall,
       isSpotCheck: isSpotCheck,
       correctChoiceIndex: correctChoiceIndex,
@@ -542,9 +650,10 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
   final AppDatabase? db;
+  final String? rawGrammarLessonsJson;
   final List<Timer> _desktopTimers = [];
 
-  NotificationService({this.db});
+  NotificationService({this.db, this.rawGrammarLessonsJson});
 
   int get defaultOccurrencesCount {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
@@ -709,7 +818,57 @@ class NotificationService {
     final database = db;
     if (database == null) return false;
     final parsed = NotificationPayload.parse(payload);
-    final studyItemId = parsed?.studyItemId;
+    if (parsed == null) return false;
+
+    if (parsed.isGrammar) {
+      final pickedChoice = choiceIndexForAction(actionId);
+      final expectedChoice = parsed.correctChoiceIndex;
+      if (pickedChoice == null || expectedChoice == null) return false;
+      final isCorrect = pickedChoice == expectedChoice;
+      final grammarRepo = GrammarRepository(
+        database,
+        rawLessonsJson: rawGrammarLessonsJson,
+      );
+      await grammarRepo.recordSingleExerciseOutcome(
+        lessonId: parsed.targetId,
+        exerciseId: parsed.grammarExerciseId ?? '',
+        isCorrect: isCorrect,
+      );
+      if (showFeedback) {
+        String? answerText;
+        String? explanationText;
+        try {
+          final lesson = await grammarRepo.getLessonById(parsed.targetId);
+          if (lesson != null) {
+            for (final ex in lesson.exercises) {
+              if (ex.id == parsed.grammarExerciseId) {
+                answerText = ex.canonicalAnswer;
+                explanationText = ex.explanation;
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+        final detailParts = <String>[
+          if (answerText != null && answerText.isNotEmpty)
+            'Đáp án: $answerText',
+          if (explanationText != null && explanationText.isNotEmpty)
+            explanationText,
+          if (!isCorrect) 'Đã lưu vào mục Câu hay sai để bạn ôn lại.',
+        ];
+        await _showFeedbackNotification(
+          id: notificationId ?? 9997,
+          correct: isCorrect,
+          word: '(Ngữ pháp)',
+          meaning: detailParts.join(' · '),
+          isSpotCheck: false,
+          tapPayload: 'grammar:${parsed.targetId}|mode:teach',
+        );
+      }
+      return true;
+    }
+
+    final studyItemId = parsed.studyItemId;
     if (studyItemId == null || studyItemId.isEmpty) return false;
 
     final repo = ReviewRepository(database);
@@ -741,7 +900,7 @@ class NotificationService {
     }
 
     Future<void> recordCorrect() async {
-      if (parsed!.isSpotCheck) {
+      if (parsed.isSpotCheck) {
         await recordSpotCheckPass();
       } else {
         await repo.submitReviewResult(
@@ -758,7 +917,7 @@ class NotificationService {
       await repo.submitReviewResult(
         studyItemId: studyItemId,
         quality: 1,
-        studyMode: parsed!.isSpotCheck ? 'spot_check' : 'notification',
+        studyMode: parsed.isSpotCheck ? 'spot_check' : 'notification',
         isCorrect: 0,
         learningStep: const Value(2),
         spotCheckAtMs: parsed.isSpotCheck ? now : null,
@@ -771,7 +930,7 @@ class NotificationService {
       final meaning = (candidate?.meaningVi?.trim().isNotEmpty == true)
           ? candidate!.meaningVi!.trim()
           : candidate?.definitionEn.trim();
-      final tapPayload = parsed!.isPhrase
+      final tapPayload = parsed.isPhrase
           ? 'phrase:${parsed.targetId}'
           : 'vocabulary:${parsed.targetId}';
       await _showFeedbackNotification(
@@ -786,7 +945,7 @@ class NotificationService {
 
     final pickedChoice = choiceIndexForAction(actionId);
     if (pickedChoice != null) {
-      final expectedChoice = parsed!.correctChoiceIndex;
+      final expectedChoice = parsed.correctChoiceIndex;
       if (expectedChoice == null) return false;
       final isCorrect = pickedChoice == expectedChoice;
       if (isCorrect) {
@@ -1028,9 +1187,11 @@ class NotificationService {
               preferredCefr: const <String>[],
               preferredTags: const <String>[],
               includeIdioms: true,
+              includeGrammar: true,
               spacedRepetition: true,
               activeRecall: true,
               pauseOnGoalReached: false,
+              studyFocusMode: 'balanced',
             );
       final vocabulary = await _getRandomDueVocabulary();
       NotificationCardStyle? style;
@@ -1094,15 +1255,199 @@ class NotificationService {
     }
   }
 
+  /// Sends an immediate grammar test notification (interactive A/B/C quiz if
+  /// active recall is enabled, or teaching tip) so the learner can verify
+  /// grammar reminders right away.
+  Future<void> sendTestGrammarNotification() async {
+    try {
+      final database = db;
+      final prefs = database != null
+          ? await _loadNotificationPrefs(database)
+          : (
+              dailyGoal: 10,
+              preferredCefr: const <String>[],
+              preferredTags: const <String>[],
+              includeIdioms: true,
+              includeGrammar: true,
+              spacedRepetition: true,
+              activeRecall: true,
+              pauseOnGoalReached: false,
+              studyFocusMode: 'balanced',
+            );
+      final items = await selectGrammarItemsForNotification(
+        limit: 2,
+        preferredCefr: prefs.preferredCefr,
+        activeRecall: prefs.activeRecall,
+        preferQuizForTest: prefs.activeRecall,
+      );
+      if (items.isEmpty) {
+        await _plugin.show(
+          id: 9996,
+          title: '📐 Nhắc học Ngữ pháp (Thử nghiệm)',
+          body: 'Dành 3 phút ôn lại 1 chủ điểm ngữ pháp theo lộ trình hôm nay nhé!',
+          notificationDetails: _buildNotificationDetails(),
+          payload: '/review',
+        );
+        return;
+      }
+      final item = items.first;
+      await _plugin.show(
+        id: 9996,
+        title: item.buildNotificationTitle(),
+        body: item.buildNotificationBody(),
+        notificationDetails: _buildNotificationDetails(
+          bigText: item.buildExpandedBigText(),
+          quizOptions: item.quiz,
+        ),
+        payload: item.buildPayload(),
+      );
+    } catch (e) {
+      debugPrint('NotificationService sendTestGrammarNotification failed: $e');
+    }
+  }
+
+  /// Selects grammar lessons/exercises for notification reminders:
+  /// 1) Lessons with saved mistakes or due for FSRS review -> A/B/C quiz
+  /// 2) Next unlearned lessons in easy-to-hard order -> teaching tip card
+  /// 3) Active lessons -> A/B/C quiz or tip card
+  Future<List<NotificationGrammarItem>> selectGrammarItemsForNotification({
+    int limit = 6,
+    List<String>? preferredCefr,
+    bool activeRecall = true,
+    bool preferQuizForTest = false,
+  }) async {
+    final database = db;
+    if (database == null || limit <= 0) return const [];
+
+    try {
+      final repo = GrammarRepository(
+        database,
+        rawLessonsJson: rawGrammarLessonsJson,
+      );
+      final lessons = await repo.getLessons();
+      if (lessons.isEmpty) return const [];
+      final progressMap = await repo.getProgressMap();
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      final cefrSet = _normalizeCefrList(preferredCefr ?? const []).toSet();
+      final rng = Random();
+
+      NotificationGrammarItem buildForLesson(
+        GrammarLesson lesson, {
+        required bool wantQuiz,
+        Set<String> priorityExerciseIds = const {},
+      }) {
+        if (wantQuiz) {
+          final fillBlanks = lesson.exercises
+              .where((e) => e.type == GrammarExerciseType.fillBlank)
+              .toList();
+          if (fillBlanks.isNotEmpty) {
+            final priorityMatches = fillBlanks
+                .where((e) => priorityExerciseIds.contains(e.id))
+                .toList();
+            final pool = priorityMatches.isNotEmpty
+                ? priorityMatches
+                : fillBlanks;
+            final ex = pool[rng.nextInt(pool.length)];
+            final quiz = buildGrammarNotificationQuizOptions(ex, random: rng);
+            if (quiz != null) {
+              return NotificationGrammarItem(
+                lesson: lesson,
+                exercise: ex,
+                quiz: quiz,
+              );
+            }
+          }
+        }
+        return NotificationGrammarItem(lesson: lesson);
+      }
+
+      final results = <NotificationGrammarItem>[];
+      final seenLessonIds = <String>{};
+
+      // 1. Lessons with missed exercises or due for FSRS review (highest priority)
+      final dueOrWeak = lessons.where((l) {
+        final p = progressMap[l.id];
+        if (p == null) return false;
+        return p.missedExerciseIds.isNotEmpty || p.isDueAt(nowMs);
+      }).toList()
+        ..sort((a, b) {
+          final pa = progressMap[a.id]!;
+          final pb = progressMap[b.id]!;
+          final mCmp = pb.missedExerciseIds.length.compareTo(
+            pa.missedExerciseIds.length,
+          );
+          if (mCmp != 0) return mCmp;
+          return (pa.dueAtMs ?? 0).compareTo(pb.dueAtMs ?? 0);
+        });
+
+      for (final lesson in dueOrWeak) {
+        if (results.length >= limit) break;
+        if (!seenLessonIds.add(lesson.id)) continue;
+        final missed = progressMap[lesson.id]?.missedExerciseIds.toSet() ?? {};
+        results.add(
+          buildForLesson(
+            lesson,
+            wantQuiz: activeRecall,
+            priorityExerciseIds: missed,
+          ),
+        );
+      }
+
+      // 2. Next unlearned lessons along the easy-to-hard roadmap.
+      // When in consolidate mode and weak/due lessons already exist, stay focused
+      // on those weak topics rather than introducing brand-new grammar.
+      final prefs = await _loadNotificationPrefs(database);
+      final skipNewGrammar =
+          prefs.studyFocusMode == 'consolidate' && dueOrWeak.isNotEmpty;
+
+      List<GrammarLesson> filterByCefr(List<GrammarLesson> source) {
+        if (cefrSet.isEmpty) return source;
+        final matched = source
+            .where((l) => cefrSet.contains(l.cefrLevel.toUpperCase()))
+            .toList();
+        return matched.isNotEmpty ? matched : source;
+      }
+
+      if (!skipNewGrammar) {
+        final unlearned = filterByCefr(
+          lessons.where((l) => !progressMap.containsKey(l.id)).toList(),
+        );
+        for (final lesson in unlearned) {
+          if (results.length >= limit) break;
+          if (!seenLessonIds.add(lesson.id)) continue;
+          results.add(
+            buildForLesson(lesson, wantQuiz: preferQuizForTest && activeRecall),
+          );
+        }
+      }
+
+      // 3. Remaining lessons for quiz rotation
+      final remaining = filterByCefr(lessons);
+      for (final lesson in remaining) {
+        if (results.length >= limit) break;
+        if (!seenLessonIds.add(lesson.id)) continue;
+        results.add(buildForLesson(lesson, wantQuiz: activeRecall));
+      }
+
+      return results;
+    } catch (e) {
+      // Asset bundle unavailable in isolated DB-only tests: fail gracefully.
+      debugPrint('NotificationService selectGrammarItemsForNotification: $e');
+      return const [];
+    }
+  }
+
   Future<
     ({
       int dailyGoal,
       List<String> preferredCefr,
       List<String> preferredTags,
       bool includeIdioms,
+      bool includeGrammar,
       bool spacedRepetition,
       bool activeRecall,
       bool pauseOnGoalReached,
+      String studyFocusMode,
     })
   >
   _loadNotificationPrefs(AppDatabase database) async {
@@ -1111,9 +1456,11 @@ class NotificationService {
       preferredCefr: <String>[],
       preferredTags: <String>[],
       includeIdioms: true,
+      includeGrammar: true,
       spacedRepetition: true,
       activeRecall: true,
       pauseOnGoalReached: false,
+      studyFocusMode: 'balanced',
     );
     try {
       final row = await (database.select(
@@ -1135,10 +1482,12 @@ class NotificationService {
         preferredCefr: cefr,
         preferredTags: tags,
         includeIdioms: decoded['reminderIncludeIdioms'] as bool? ?? true,
+        includeGrammar: decoded['reminderIncludeGrammar'] as bool? ?? true,
         spacedRepetition: decoded['reminderSpacedRepetition'] as bool? ?? true,
         activeRecall: decoded['reminderActiveRecall'] as bool? ?? true,
         pauseOnGoalReached:
             decoded['reminderPauseOnGoalReached'] as bool? ?? false,
+        studyFocusMode: decoded['studyFocusMode'] as String? ?? 'balanced',
       );
     } catch (e) {
       debugPrint('NotificationService _loadNotificationPrefs failed: $e');
@@ -1250,12 +1599,22 @@ class NotificationService {
     return query.get();
   }
 
-  /// Collects items in priority order (~60% actively studied, ~40% new),
-  /// filling any shortfall from remaining active or unstarted rows, and falling
-  /// back across all CEFR levels only when [cefrFilter] yields zero matches.
+  double _activeRatioForFocusMode(String focusMode) {
+    return switch (focusMode) {
+      'consolidate' => 0.8,
+      'expand' => 0.45,
+      _ => 0.6,
+    };
+  }
+
+  /// Collects items in priority order (actively studied vs new, scaled by
+  /// [activeRatio]), filling any shortfall from remaining active or unstarted
+  /// rows, and falling back across all CEFR levels only when [cefrFilter]
+  /// yields zero matches.
   Future<void> _collectBucketsWithFallback({
     required int limit,
     required List<String> cefrFilter,
+    double activeRatio = 0.6,
     required Future<List<TypedResult>> Function(
       _NotificationQueryBucket bucket,
       List<String> cefr,
@@ -1264,7 +1623,9 @@ class NotificationService {
     required void Function(List<TypedResult> rows, int maxCount) collectRows,
     required int Function() currentCount,
   }) async {
-    final activeQuota = limit == 1 ? 1 : (limit * 0.6).round().clamp(1, limit);
+    final activeQuota = limit == 1
+        ? 1
+        : (limit * activeRatio).round().clamp(1, limit);
 
     Future<void> runForCefr(List<String> cefr) async {
       final activeRows = await queryRows(
@@ -1445,6 +1806,7 @@ class NotificationService {
       await _collectBucketsWithFallback(
         limit: limit,
         cefrFilter: cefrFilter,
+        activeRatio: _activeRatioForFocusMode(prefs.studyFocusMode),
         queryRows: (bucket, cefr) async {
           if (bucket == _NotificationQueryBucket.newItems &&
               tagIds.isNotEmpty) {
@@ -1705,6 +2067,7 @@ class NotificationService {
       await _collectBucketsWithFallback(
         limit: limit,
         cefrFilter: cefrFilter,
+        activeRatio: _activeRatioForFocusMode(prefs.studyFocusMode),
         queryRows: (bucket, cefr) => _queryPhraseRows(
           database: database,
           bucket: bucket,
@@ -1913,6 +2276,7 @@ class NotificationService {
     String? payload,
     List<String>? preferredCefr,
     bool? includeIdioms,
+    bool? includeGrammar,
     bool? spacedRepetition,
   }) async {
     final targetCount = defaultOccurrencesCount;
@@ -1937,6 +2301,7 @@ class NotificationService {
       payload: payload,
       preferredCefr: preferredCefr,
       includeIdioms: includeIdioms,
+      includeGrammar: includeGrammar,
       spacedRepetition: spacedRepetition,
     );
   }
@@ -1950,6 +2315,7 @@ class NotificationService {
     String? payload,
     List<String>? preferredCefr,
     bool? includeIdioms,
+    bool? includeGrammar,
     bool? spacedRepetition,
   }) async {
     try {
@@ -1976,11 +2342,14 @@ class NotificationService {
               preferredCefr: const <String>[],
               preferredTags: const <String>[],
               includeIdioms: true,
+              includeGrammar: true,
               spacedRepetition: true,
               activeRecall: true,
               pauseOnGoalReached: false,
+              studyFocusMode: 'balanced',
             );
       final useIdioms = includeIdioms ?? storedPrefs.includeIdioms;
+      final useGrammar = includeGrammar ?? storedPrefs.includeGrammar;
       final useSpaced = spacedRepetition ?? storedPrefs.spacedRepetition;
       final useActiveRecall = storedPrefs.activeRecall;
       final cefr = preferredCefr ?? storedPrefs.preferredCefr;
@@ -2040,6 +2409,15 @@ class NotificationService {
         limit: 80,
       );
 
+      final grammarItems = (useGrammar && effectiveUpcoming.length >= 2)
+          ? await selectGrammarItemsForNotification(
+              limit: (effectiveUpcoming.length / 5).ceil().clamp(1, 10),
+              preferredCefr: cefr,
+              activeRecall: useActiveRecall,
+            )
+          : const <NotificationGrammarItem>[];
+      var grammarCursor = 0;
+
       int scheduledCount = 0;
       final isDesktop = _isDesktop;
       final scheduledEntries = <({String studyItemId, int scheduledAtMs})>[];
@@ -2048,31 +2426,43 @@ class NotificationService {
         final targetDt = effectiveUpcoming[i];
         final notifId = 100 + i;
 
+        // Interleave grammar reminders on ~20% of slots (every 5th slot, starting
+        // at slot 2 when >= 3 slots exist, or slot 1 if 2 slots).
+        final isGrammarSlot =
+            grammarItems.isNotEmpty &&
+            ((effectiveUpcoming.length >= 3 && i % 5 == 2) ||
+                (effectiveUpcoming.length == 2 && i == 1));
+        final grammarItem = isGrammarSlot
+            ? grammarItems[grammarCursor++ % grammarItems.length]
+            : null;
+
         NotificationVocabulary? vocabulary;
         int? exposureNumber;
         int? totalExposures;
 
-        if (useSpaced && i < spacedSlots.length) {
-          final slot = spacedSlots[i];
-          vocabulary = slot.item;
-          exposureNumber = slot.exposureNumber;
-          totalExposures = slot.totalExposures;
-        } else if (flatPool.isNotEmpty) {
-          if (flatPool.length >= effectiveUpcoming.length) {
-            vocabulary = flatPool[i];
-          } else {
-            final idx = i % flatPool.length;
-            if (i > 0 && idx == 0) {
-              flatPool.shuffle(random);
-              if (flatPool.length > 1 &&
-                  flatPool.first.headwordId == lastHeadwordId) {
-                final swap = flatPool[0];
-                flatPool[0] = flatPool[1];
-                flatPool[1] = swap;
+        if (grammarItem == null) {
+          if (useSpaced && i < spacedSlots.length) {
+            final slot = spacedSlots[i];
+            vocabulary = slot.item;
+            exposureNumber = slot.exposureNumber;
+            totalExposures = slot.totalExposures;
+          } else if (flatPool.isNotEmpty) {
+            if (flatPool.length >= effectiveUpcoming.length) {
+              vocabulary = flatPool[i];
+            } else {
+              final idx = i % flatPool.length;
+              if (i > 0 && idx == 0) {
+                flatPool.shuffle(random);
+                if (flatPool.length > 1 &&
+                    flatPool.first.headwordId == lastHeadwordId) {
+                  final swap = flatPool[0];
+                  flatPool[0] = flatPool[1];
+                  flatPool[1] = swap;
+                }
               }
+              vocabulary = flatPool[idx];
+              lastHeadwordId = vocabulary.headwordId;
             }
-            vocabulary = flatPool[idx];
-            lastHeadwordId = vocabulary.headwordId;
           }
         }
 
@@ -2085,43 +2475,52 @@ class NotificationService {
                       resolvedStyle != NotificationCardStyle.spotCheck
                   ? NotificationCardStyle.intro
                   : resolvedStyle);
-        final quiz =
-            (vocabulary != null &&
-                vocabulary.studyItemId != null &&
-                style != null &&
-                style != NotificationCardStyle.intro)
-            ? buildNotificationQuizOptions(
-                item: vocabulary,
-                style: style,
-                distractors: distractors,
-                random: random,
-              )
-            : null;
-        final notificationTitle = vocabulary == null
-            ? title
-            : vocabulary.buildNotificationTitle(style: style);
-        final notificationBody = vocabulary == null
-            ? body
-            : vocabulary.buildNotificationBody(
-                exposureNumber: exposureNumber,
-                totalExposures: totalExposures,
-                style: style,
-                quiz: quiz,
-              );
-        final expandedBody = vocabulary == null
-            ? body
-            : vocabulary.buildExpandedBigText(
-                exposureNumber: exposureNumber,
-                totalExposures: totalExposures,
-                style: style,
-                quiz: quiz,
-              );
-        final notificationPayload = vocabulary == null
-            ? payload
-            : vocabulary.buildPayload(
-                style: style,
-                correctChoiceIndex: quiz?.correctIndex,
-              );
+        final quiz = grammarItem != null
+            ? grammarItem.quiz
+            : (vocabulary != null &&
+                      vocabulary.studyItemId != null &&
+                      style != null &&
+                      style != NotificationCardStyle.intro
+                  ? buildNotificationQuizOptions(
+                      item: vocabulary,
+                      style: style,
+                      distractors: distractors,
+                      random: random,
+                    )
+                  : null);
+        final notificationTitle = grammarItem != null
+            ? grammarItem.buildNotificationTitle()
+            : (vocabulary == null
+                  ? title
+                  : vocabulary.buildNotificationTitle(style: style));
+        final notificationBody = grammarItem != null
+            ? grammarItem.buildNotificationBody()
+            : (vocabulary == null
+                  ? body
+                  : vocabulary.buildNotificationBody(
+                      exposureNumber: exposureNumber,
+                      totalExposures: totalExposures,
+                      style: style,
+                      quiz: quiz,
+                    ));
+        final expandedBody = grammarItem != null
+            ? grammarItem.buildExpandedBigText()
+            : (vocabulary == null
+                  ? body
+                  : vocabulary.buildExpandedBigText(
+                      exposureNumber: exposureNumber,
+                      totalExposures: totalExposures,
+                      style: style,
+                      quiz: quiz,
+                    ));
+        final notificationPayload = grammarItem != null
+            ? grammarItem.buildPayload()
+            : (vocabulary == null
+                  ? payload
+                  : vocabulary.buildPayload(
+                      style: style,
+                      correctChoiceIndex: quiz?.correctIndex,
+                    ));
 
         var slotScheduled = false;
         if (isDesktop) {

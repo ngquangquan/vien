@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/notifications/notification_service.dart';
+import '../../settings/data/settings_repository.dart';
 import '../domain/fsrs_scheduler.dart';
 import '../domain/learning_session_engine.dart';
 
@@ -111,6 +112,13 @@ class SessionPlan {
   final List<DistractorEntry> distractors;
   final String? focusStudyItemId;
 
+  /// Adaptive load-balancing telemetry for transparent UI messaging.
+  final int weakVocabCount;
+  final int weakGrammarCount;
+  final bool newWordsThrottled;
+  final bool newWordsPaused;
+  final StudyFocusMode focusMode;
+
   const SessionPlan({
     this.resumeLearning = const [],
     this.newWords = const [],
@@ -118,6 +126,11 @@ class SessionPlan {
     this.spotChecks = const [],
     this.distractors = const [],
     this.focusStudyItemId,
+    this.weakVocabCount = 0,
+    this.weakGrammarCount = 0,
+    this.newWordsThrottled = false,
+    this.newWordsPaused = false,
+    this.focusMode = StudyFocusMode.balanced,
   });
 
   bool get isEmpty =>
@@ -193,6 +206,60 @@ class ReviewRepository {
               ..where(_isStartedDue(nowMs)))
             .getSingle();
     return row.read(count) ?? 0;
+  }
+
+  /// Counts started vocabulary/phrase items that are not yet solidly learned:
+  /// currently `learning`, due for FSRS review, flagged as leeches, or having
+  /// repeated lapses (>= 2).
+  Future<int> _countWeakVocabLoad(int nowMs) async {
+    final lp = db.learningProgress;
+    final count = lp.studyItemId.count();
+    final whereExpr =
+        lp.status.isNotValue('new') &
+        (lp.status.equals('learning') |
+            lp.isLeech.equals(1) |
+            lp.lapses.isBiggerOrEqualValue(2) |
+            (lp.dueAtMs.isNotNull() & lp.dueAtMs.isSmallerOrEqualValue(nowMs)));
+    final row =
+        await (db.selectOnly(lp)
+              ..addColumns([count])
+              ..where(whereExpr))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
+  /// Loads extra weak items (leeches / learning / high lapses) not yet due so
+  /// consolidation-heavy sessions reinforce shaky vocabulary instead of dumping
+  /// more new words.
+  Future<List<ReviewItemCandidate>> _getWeakReinforcementItems({
+    required int limit,
+    required int nowMs,
+    List<String> preferredCefr = const [],
+    Set<String> preferredTagItems = const {},
+  }) async {
+    if (limit <= 0) return const [];
+    final lp = db.learningProgress;
+    final candidates = await _loadCandidates(
+      progressFilter:
+          lp.status.isNotValue('new') &
+          lp.learningStep.isNull() &
+          (lp.status.equals('learning') |
+              lp.isLeech.equals(1) |
+              lp.lapses.isBiggerOrEqualValue(2)),
+      nowMs: nowMs,
+      preferredCefr: preferredCefr,
+      preferredTagItems: preferredTagItems,
+    );
+    candidates.sort((a, b) {
+      final leechCmp = b.progress.isLeech.compareTo(a.progress.isLeech);
+      if (leechCmp != 0) return leechCmp;
+      final lapseCmp = b.progress.lapses.compareTo(a.progress.lapses);
+      if (lapseCmp != 0) return lapseCmp;
+      return b.priorityScore.compareTo(a.priorityScore);
+    });
+    final top = candidates.take(limit).toList();
+    await _hydrateDetails(top);
+    return top;
   }
 
   /// Loads words and phrases whose progress matches [progressFilter].
@@ -919,17 +986,24 @@ class ReviewRepository {
     List<String> preferredCefr = const [],
     List<String> preferredTags = const [],
     String? focusStudyItemId,
+    StudyFocusMode focusMode = StudyFocusMode.balanced,
+    int weakGrammarCount = 0,
     DateTime? now,
     Random? random,
   }) async {
     final goal = dailyGoal > 0 ? dailyGoal : 10;
     final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final weakVocabCount = await _countWeakVocabLoad(nowMs);
+    final dueCount = await _countStartedDue(nowMs);
 
     if (mode == ReviewSessionMode.leeches) {
       final leeches = await getLeechItems(limit: 20);
       return SessionPlan(
         reviews: leeches,
         distractors: await getDistractorPool(preferredCefr: preferredCefr),
+        weakVocabCount: weakVocabCount,
+        weakGrammarCount: weakGrammarCount,
+        focusMode: focusMode,
       );
     }
 
@@ -985,7 +1059,11 @@ class ReviewRepository {
 
       final reviewLimit = isQuick
           ? 5
-          : (mode == ReviewSessionMode.dueReview ? 30 : goal.clamp(10, 30));
+          : (mode == ReviewSessionMode.dueReview
+                ? 30
+                : (focusMode == StudyFocusMode.consolidate
+                      ? (goal + 4).clamp(12, 30)
+                      : goal.clamp(10, 30)));
       final due = await getStartedDueReviewItems(
         limit: reviewLimit,
         preferredCefr: preferredCefr,
@@ -994,6 +1072,23 @@ class ReviewRepository {
       for (final c in due) {
         if (reviews.length >= reviewLimit) break;
         if (seen.add(c.studyItem.id)) reviews.add(c);
+      }
+
+      // In consolidation mode or when weak vocabulary has piled up, reinforce
+      // additional shaky/leech items even if their exact due time hasn't passed.
+      if (mode == ReviewSessionMode.smartMix &&
+          reviews.length < reviewLimit &&
+          (focusMode == StudyFocusMode.consolidate || weakVocabCount >= 12)) {
+        final extraWeak = await _getWeakReinforcementItems(
+          limit: (reviewLimit - reviews.length).clamp(0, 6),
+          nowMs: nowMs,
+          preferredCefr: preferredCefr,
+          preferredTagItems: await _preferredTagItems(preferredTags),
+        );
+        for (final c in extraWeak) {
+          if (reviews.length >= reviewLimit) break;
+          if (seen.add(c.studyItem.id)) reviews.add(c);
+        }
       }
     }
 
@@ -1016,20 +1111,54 @@ class ReviewRepository {
     }
 
     final newWords = <ReviewItemCandidate>[];
+    var newWordsThrottled = false;
+    var newWordsPaused = false;
     if (mode != ReviewSessionMode.dueReview) {
-      var quota = isQuick
-          ? max(0, 8 - resume.length - reviews.length - spotChecks.length)
-                .clamp(0, 3)
-          : (mode == ReviewSessionMode.learnNew
-                ? goal.clamp(3, 20)
-                : (goal ~/ 2).clamp(3, 10));
+      int baseQuota;
+      if (isQuick) {
+        baseQuota = max(
+          0,
+          8 - resume.length - reviews.length - spotChecks.length,
+        ).clamp(0, focusMode == StudyFocusMode.consolidate ? 1 : 3);
+      } else if (mode == ReviewSessionMode.learnNew) {
+        baseQuota = goal.clamp(3, 20);
+      } else {
+        baseQuota = switch (focusMode) {
+          StudyFocusMode.consolidate => (goal * 0.25).round().clamp(1, 3),
+          StudyFocusMode.balanced => (goal * 0.45).round().clamp(3, 6),
+          StudyFocusMode.expand => (goal * 0.65).round().clamp(4, 10),
+        };
+      }
+
+      var quota = baseQuota;
       if (mode == ReviewSessionMode.smartMix) {
-        // Keep the review pile manageable before adding more new words.
-        final dueCount = await _countStartedDue(nowMs);
-        if (dueCount > goal * 4) {
-          quota = 0;
-        } else if (dueCount > goal * 2) {
-          quota = quota ~/ 2;
+        // Adaptively throttle new words based on weak vocab + weak grammar load
+        // and the learner's chosen focus mode.
+        switch (focusMode) {
+          case StudyFocusMode.consolidate:
+            if (weakVocabCount >= 12 || weakGrammarCount >= 3) {
+              quota = 0;
+            } else if (weakVocabCount >= 6 || weakGrammarCount >= 2) {
+              quota = quota ~/ 2;
+            }
+          case StudyFocusMode.balanced:
+            if (weakVocabCount >= max(25, goal * 3) || dueCount > goal * 4) {
+              quota = 0;
+            } else if (weakVocabCount >= 12 ||
+                dueCount > (goal * 1.5).round() ||
+                weakGrammarCount >= 3) {
+              quota = quota ~/ 2;
+            }
+          case StudyFocusMode.expand:
+            if (dueCount > goal * 5) {
+              quota = 0;
+            } else if (dueCount > (goal * 2.5).round()) {
+              quota = quota ~/ 2;
+            }
+        }
+        if (quota < baseQuota) {
+          newWordsThrottled = true;
+          newWordsPaused = quota == 0;
         }
       }
       quota = max(0, quota - resumeNewCount);
@@ -1093,6 +1222,11 @@ class ReviewRepository {
       reviews: reviews,
       spotChecks: spotChecks,
       focusStudyItemId: focusStudyItemId,
+      weakVocabCount: weakVocabCount,
+      weakGrammarCount: weakGrammarCount,
+      newWordsThrottled: newWordsThrottled,
+      newWordsPaused: newWordsPaused,
+      focusMode: focusMode,
     );
     if (plan.isEmpty) return plan;
     return SessionPlan(
@@ -1102,6 +1236,11 @@ class ReviewRepository {
       spotChecks: spotChecks,
       distractors: await getDistractorPool(preferredCefr: preferredCefr),
       focusStudyItemId: focusStudyItemId,
+      weakVocabCount: weakVocabCount,
+      weakGrammarCount: weakGrammarCount,
+      newWordsThrottled: newWordsThrottled,
+      newWordsPaused: newWordsPaused,
+      focusMode: focusMode,
     );
   }
 

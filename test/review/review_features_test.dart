@@ -1126,6 +1126,9 @@ void main() {
       }
 
       final settingsRepo = SettingsRepository(db);
+      await settingsRepo.savePreferences(
+        const UserPreferences(reviewAudioPrompted: true),
+      );
       await tester.pumpWidget(
         MaterialApp(
           home: ReviewScreen(
