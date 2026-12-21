@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
 import 'package:vien/features/grammar/data/grammar_repository.dart';
 import 'package:vien/features/grammar/domain/grammar_models.dart';
+import 'package:vien/features/grammar/presentation/grammar_assessment_screen.dart';
 import 'package:vien/features/grammar/presentation/grammar_guided_lesson_screen.dart';
+import 'package:vien/features/grammar/presentation/grammar_passage_screen.dart';
 import 'package:vien/features/grammar/presentation/grammar_practice_screen.dart';
 import 'package:vien/features/grammar/presentation/grammar_reference_screen.dart';
 import 'package:vien/features/review/presentation/inline_grammar_card.dart';
@@ -19,7 +21,14 @@ void main() {
   setUp(() async {
     db = AppDatabase(NativeDatabase.memory());
     final raw = await File('assets/seed/grammar/lessons.json').readAsString();
-    repo = GrammarRepository(db, rawLessonsJson: raw);
+    final rawPassages = await File(
+      'assets/seed/grammar/passages.json',
+    ).readAsString();
+    repo = GrammarRepository(
+      db,
+      rawLessonsJson: raw,
+      rawPassagesJson: rawPassages,
+    );
     lesson = (await repo.getLessonById('gram-a1-be-sentence-basics'))!;
   });
 
@@ -160,5 +169,99 @@ void main() {
     await tester.tap(find.text('Học kỹ từng bước trước'));
     await tester.pumpAndSettle();
     expect(openedGuided, isTrue);
+  });
+
+  testWidgets('Contrastive mode hides lesson title until checked and reveals it after checking', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final psLesson = (await repo.getLessonById('gram-a1-present-simple'))!;
+    final fillEx = psLesson.exercises.firstWhere(
+      (e) => e.type == GrammarExerciseType.fillBlank,
+    );
+    final pack = GrammarContrastivePack.defaults.first;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GrammarPracticeScreen.contrastive(
+          pack: pack,
+          entries: [GrammarMistakeEntry(lesson: psLesson, exercise: fillEx)],
+          grammarRepo: repo,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Before checking: shows contrastive header, does NOT leak individual lesson title
+    expect(find.text('Phân biệt (1/1)'), findsOneWidget);
+    expect(find.textContaining('Chủ điểm áp dụng:'), findsNothing);
+
+    await tester.tap(find.text(fillEx.correctAnswer!));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Kiểm tra'));
+    await tester.tap(find.text('Kiểm tra'));
+    await tester.pumpAndSettle();
+
+    // After checking: reveals which lesson/tense applied
+    expect(find.textContaining('Chủ điểm áp dụng: ${psLesson.title}'), findsOneWidget);
+  });
+
+  testWidgets('GrammarPassageScreen fills 5 blanks, grades passage, and saves best score', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final passage = (await repo.getPassages()).first;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GrammarPassageScreen(passage: passage, grammarRepo: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(passage.title), findsOneWidget);
+
+    // Tap the correct option for each of the 5 blanks (auto-advances)
+    for (final blank in passage.blanks) {
+      final optFinder = find.text(blank.correctAnswer).last;
+      await tester.ensureVisible(optFinder);
+      await tester.tap(optFinder);
+      await tester.pumpAndSettle();
+    }
+
+    final submitBtn = find.textContaining('Kiểm tra toàn đoạn');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Đạt 5 / 5 ô trống (100%)'), findsOneWidget);
+    expect(find.text('Bản dịch tiếng Việt'), findsOneWidget);
+
+    final scores = await repo.getPassageBestScores();
+    expect(scores[passage.id], 1.0);
+  });
+
+  testWidgets('GrammarAssessmentScreen.placement renders 15-question CEFR test cleanly', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GrammarAssessmentScreen.placement(grammarRepo: repo),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Xếp loại (1/15)'), findsOneWidget);
+    expect(find.text('Chế độ kiểm tra · Không gợi ý'), findsOneWidget);
   });
 }

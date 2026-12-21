@@ -360,6 +360,7 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: updated.preferredCefr,
+          preferredGrammarCefr: updated.preferredGrammarCefr,
           includeIdioms: updated.reminderIncludeIdioms,
           includeGrammar: updated.reminderIncludeGrammar,
           spacedRepetition: updated.reminderSpacedRepetition,

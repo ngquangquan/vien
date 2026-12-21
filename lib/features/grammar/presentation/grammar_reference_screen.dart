@@ -5,6 +5,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../data/grammar_repository.dart';
 import 'grammar_detail_screen.dart';
+import 'grammar_visual_widgets.dart';
 
 class _TenseRef {
   final String group;
@@ -14,6 +15,7 @@ class _TenseRef {
   final String signals;
   final String example;
   final String lessonId;
+  final String timelineKey;
 
   const _TenseRef({
     required this.group,
@@ -23,6 +25,7 @@ class _TenseRef {
     required this.signals,
     required this.example,
     required this.lessonId,
+    required this.timelineKey,
   });
 }
 
@@ -63,6 +66,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'always, usually, often, every day',
       example: 'She works at a hospital.',
       lessonId: 'gram-a1-present-simple',
+      timelineKey: 'present_simple',
     ),
     _TenseRef(
       group: 'Hiện tại (Present)',
@@ -72,6 +76,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'now, right now, at the moment, Look!',
       example: 'They are studying right now.',
       lessonId: 'gram-a1-present-continuous',
+      timelineKey: 'present_continuous',
     ),
     _TenseRef(
       group: 'Hiện tại (Present)',
@@ -81,6 +86,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'since, for, already, yet, just, ever, never',
       example: 'I have lived here since 2020.',
       lessonId: 'gram-b1-present-perfect',
+      timelineKey: 'present_perfect',
     ),
     _TenseRef(
       group: 'Hiện tại (Present)',
@@ -90,6 +96,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'for, since, all morning, lately, how long',
       example: 'He has been waiting for an hour.',
       lessonId: 'gram-b1-present-perfect-continuous',
+      timelineKey: 'present_perfect_continuous',
     ),
     // Past
     _TenseRef(
@@ -100,6 +107,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'yesterday, last week, ago, in 2019',
       example: 'We visited Da Nang last summer.',
       lessonId: 'gram-a2-past-simple',
+      timelineKey: 'past_simple',
     ),
     _TenseRef(
       group: 'Quá khứ (Past)',
@@ -109,6 +117,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'at 8 PM yesterday, while, when (cắt ngang)',
       example: 'I was cooking when he arrived.',
       lessonId: 'gram-a2-past-continuous',
+      timelineKey: 'past_continuous',
     ),
     _TenseRef(
       group: 'Quá khứ (Past)',
@@ -118,6 +127,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'before, after, by the time (trong quá khứ)',
       example: 'The train had left before we arrived.',
       lessonId: 'gram-b2-past-perfect',
+      timelineKey: 'past_perfect',
     ),
     _TenseRef(
       group: 'Quá khứ (Past)',
@@ -127,6 +137,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'for/since + trước một mốc quá khứ',
       example: 'She was tired because she had been running.',
       lessonId: 'gram-b2-past-perfect-continuous',
+      timelineKey: 'past_perfect_continuous',
     ),
     // Future
     _TenseRef(
@@ -137,6 +148,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'tomorrow, next week, soon, I think',
       example: 'I will call you tomorrow.',
       lessonId: 'gram-a2-future',
+      timelineKey: 'future_simple',
     ),
     _TenseRef(
       group: 'Tương lai (Future)',
@@ -146,6 +158,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'at this time tomorrow, at 9 PM tonight',
       example: 'At 8 PM tonight, I will be having dinner.',
       lessonId: 'gram-b2-future-continuous-perfect',
+      timelineKey: 'future_continuous',
     ),
     _TenseRef(
       group: 'Tương lai (Future)',
@@ -155,6 +168,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'by + mốc tương lai, by the time + HTĐ',
       example: 'By Friday, we will have finished the task.',
       lessonId: 'gram-b2-future-continuous-perfect',
+      timelineKey: 'future_perfect',
     ),
     _TenseRef(
       group: 'Tương lai (Future)',
@@ -164,6 +178,7 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
       signals: 'by + mốc tương lai + for (thời lượng)',
       example: 'By June, they will have been living here for 5 years.',
       lessonId: 'gram-b2-future-continuous-perfect',
+      timelineKey: 'future_perfect_continuous',
     ),
   ];
 
@@ -354,6 +369,11 @@ class _GrammarReferenceScreenState extends State<GrammarReferenceScreen> {
                                 color: AppTheme.primaryColor,
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 6),
+                          TenseTimelineWidget(
+                            timelineKey: t.timelineKey,
+                            compact: true,
                           ),
                           const SizedBox(height: 6),
                           Text(

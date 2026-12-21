@@ -6,6 +6,9 @@ import '../../../app/theme.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../../quiz/data/quiz_repository.dart';
+import '../../quiz/presentation/vocab_placement_screen.dart';
+import '../../settings/data/settings_repository.dart';
 import '../data/vocabulary_repository.dart';
 import '../domain/models/vocabulary_models.dart';
 import 'headword_detail_screen.dart';
@@ -13,8 +16,15 @@ import 'headword_form_screen.dart';
 
 class VocabularyListScreen extends StatefulWidget {
   final VocabularyRepository vocabRepo;
+  final QuizRepository? quizRepo;
+  final SettingsRepository? settingsRepo;
 
-  const VocabularyListScreen({super.key, required this.vocabRepo});
+  const VocabularyListScreen({
+    super.key,
+    required this.vocabRepo,
+    this.quizRepo,
+    this.settingsRepo,
+  });
 
   @override
   State<VocabularyListScreen> createState() => _VocabularyListScreenState();
@@ -73,8 +83,24 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Từ vựng (Vocabulary)'),
+        title: const Text('Từ vựng'),
         actions: [
+          if (widget.quizRepo != null)
+            TextButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => VocabPlacementScreen(
+                      quizRepo: widget.quizRepo!,
+                      settingsRepo: widget.settingsRepo,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.analytics_outlined, size: 18),
+              label: const Text('Xếp loại'),
+            ),
           IconButton(
             icon: Icon(
               _onlyArchived ? Icons.archive : Icons.archive_outlined,

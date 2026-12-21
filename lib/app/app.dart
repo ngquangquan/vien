@@ -15,6 +15,7 @@ import '../features/review/data/review_repository.dart';
 import '../features/quiz/data/quiz_repository.dart';
 import '../features/settings/data/settings_repository.dart';
 import '../features/speaking/data/speaking_repository.dart';
+import '../features/speaking/presentation/pronunciation_drill_screen.dart';
 import '../features/grammar/data/grammar_repository.dart';
 import '../features/grammar/presentation/grammar_detail_screen.dart';
 import '../features/grammar/presentation/grammar_practice_screen.dart';
@@ -139,6 +140,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
+          preferredGrammarCefr: prefs.preferredGrammarCefr,
           includeIdioms: prefs.reminderIncludeIdioms,
           includeGrammar: prefs.reminderIncludeGrammar,
           spacedRepetition: prefs.reminderSpacedRepetition,
@@ -150,6 +152,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
           body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
           payload: '/review',
           preferredCefr: prefs.preferredCefr,
+          preferredGrammarCefr: prefs.preferredGrammarCefr,
           includeIdioms: prefs.reminderIncludeIdioms,
           includeGrammar: prefs.reminderIncludeGrammar,
           spacedRepetition: prefs.reminderSpacedRepetition,
@@ -208,14 +211,31 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     final parsed = NotificationPayload.parse(payload);
     if (parsed == null) return;
 
+    if (parsed.isPronunciation) {
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            appBar: AppBar(title: const Text('Luyện phát âm (-ed / -s)')),
+            body: SafeArea(
+              child: PronunciationDrillView(speakingService: speakingService),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
     if (parsed.isGrammar) {
       final lesson = await grammarRepo.getLessonById(parsed.targetId);
       if (lesson == null) return;
       if (parsed.isGrammarTeach) {
         navigator.push(
           MaterialPageRoute<void>(
-            builder: (_) =>
-                GrammarDetailScreen(lesson: lesson, grammarRepo: grammarRepo),
+            builder: (_) => GrammarDetailScreen(
+              lesson: lesson,
+              grammarRepo: grammarRepo,
+              speakingService: speakingService,
+            ),
           ),
         );
       } else {
@@ -227,6 +247,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
               priorityExerciseIds: parsed.grammarExerciseId != null
                   ? [parsed.grammarExerciseId!]
                   : const [],
+              speakingService: speakingService,
             ),
           ),
         );

@@ -40,6 +40,7 @@ enum StudyFocusMode {
 class UserPreferences {
   final int dailyGoal;
   final List<String> preferredCefr;
+  final List<String> preferredGrammarCefr;
   final List<String> preferredTags;
   final bool darkTheme;
 
@@ -70,6 +71,7 @@ class UserPreferences {
   const UserPreferences({
     this.dailyGoal = 10,
     this.preferredCefr = const [],
+    this.preferredGrammarCefr = const [],
     this.preferredTags = const [],
     this.darkTheme = false,
     this.reminderEnabled = true,
@@ -99,6 +101,7 @@ class UserPreferences {
   UserPreferences copyWith({
     int? dailyGoal,
     List<String>? preferredCefr,
+    List<String>? preferredGrammarCefr,
     List<String>? preferredTags,
     bool? darkTheme,
     bool? reminderEnabled,
@@ -125,6 +128,7 @@ class UserPreferences {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
       preferredCefr: preferredCefr ?? this.preferredCefr,
+      preferredGrammarCefr: preferredGrammarCefr ?? this.preferredGrammarCefr,
       preferredTags: preferredTags ?? this.preferredTags,
       darkTheme: darkTheme ?? this.darkTheme,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
@@ -159,6 +163,7 @@ class UserPreferences {
   Map<String, dynamic> toJson() => {
     'dailyGoal': dailyGoal,
     'preferredCefr': preferredCefr,
+    'preferredGrammarCefr': preferredGrammarCefr,
     'preferredTags': preferredTags,
     'darkTheme': darkTheme,
     'reminderEnabled': reminderEnabled,
@@ -188,6 +193,9 @@ class UserPreferences {
       dailyGoal: json['dailyGoal'] as int? ?? 10,
       preferredCefr:
           (json['preferredCefr'] as List<dynamic>?)?.cast<String>() ?? const [],
+      preferredGrammarCefr:
+          (json['preferredGrammarCefr'] as List<dynamic>?)?.cast<String>() ??
+          const [],
       preferredTags:
           (json['preferredTags'] as List<dynamic>?)?.cast<String>() ?? const [],
       darkTheme: json['darkTheme'] as bool? ?? false,

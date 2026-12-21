@@ -66,16 +66,162 @@ class GrammarCategoryInfo {
   }
 }
 
+/// Curated mixed-topic drill pack contrasting commonly confused grammar rules
+/// without revealing the lesson title before answering.
+class GrammarContrastivePack {
+  final String id;
+  final String title;
+  final String subtitle;
+  final String cefrLabel;
+  final List<String> lessonIds;
+  final String focusTip;
+
+  const GrammarContrastivePack({
+    required this.id,
+    required this.title,
+    required this.subtitle,
+    required this.cefrLabel,
+    required this.lessonIds,
+    required this.focusTip,
+  });
+
+  static const List<GrammarContrastivePack> defaults = [
+    GrammarContrastivePack(
+      id: 'mix-a1-present',
+      title: 'Hiện tại đơn vs Hiện tại tiếp diễn',
+      subtitle: 'Phân biệt thói quen lặp lại với hành động đang diễn ra',
+      cefrLabel: 'A1',
+      lessonIds: ['gram-a1-present-simple', 'gram-a1-present-continuous'],
+      focusTip:
+          'Tìm dấu hiệu thói quen (every day, usually) so với hành động ngay lúc nói (now, Look!, at the moment).',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-a1-be-vs-verb',
+      title: 'To be vs Động từ thường & Chia đuôi',
+      subtitle: 'Không bao giờ viết nhầm "She is work" hay quên chia -s/-es',
+      cefrLabel: 'A1',
+      lessonIds: [
+        'gram-a1-be-sentence-basics',
+        'gram-a1-verb-conjugation-rules',
+        'gram-a1-present-simple',
+      ],
+      focusTip:
+          'Có tính từ/nghề nghiệp → dùng To be; có động từ hành động → chia trực tiếp, không kèm am/is/are.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-a2-past',
+      title: 'Quá khứ đơn vs Quá khứ tiếp diễn',
+      subtitle: 'Hành động đang diễn ra bị hành động khác cắt ngang',
+      cefrLabel: 'A2',
+      lessonIds: ['gram-a2-past-simple', 'gram-a2-past-continuous'],
+      focusTip:
+          'Hành động nền đang diễn ra dùng was/were + V-ing (While...); hành động cắt ngang hoặc xong hẳn dùng V2/-ed.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-a2-future',
+      title: 'Tương lai: Will vs Be going to vs HT tiếp diễn',
+      subtitle: 'Phân biệt quyết định tức thì, dự định sẵn và lịch cố định',
+      cefrLabel: 'A2',
+      lessonIds: ['gram-a2-future', 'gram-a1-present-continuous'],
+      focusTip:
+          'Quyết định/lời hứa ngay lúc nói → will; đã lên kế hoạch trước hoặc có dấu hiệu rõ → be going to.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-b1-past-vs-pp',
+      title: 'Quá khứ đơn vs Hiện tại hoàn thành',
+      subtitle: 'Cặp thì dễ nhầm nhất của người học tiếng Anh',
+      cefrLabel: 'B1',
+      lessonIds: [
+        'gram-a2-past-simple',
+        'gram-b1-present-perfect',
+        'gram-b1-present-perfect-continuous',
+      ],
+      focusTip:
+          'Có mốc quá khứ đã khép lại (yesterday, ago, in 2020) → QKĐ; nối tới hiện tại (since, for, yet, already) → HTHT.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-b1-verbs-passive',
+      title: 'V-ing vs to-V, Used to & Bị động',
+      subtitle: 'Luyện phản xạ chọn đúng dạng động từ trong câu phức',
+      cefrLabel: 'B1',
+      lessonIds: [
+        'gram-b1-gerund-infinitive',
+        'gram-b1-used-to',
+        'gram-b1-passive-voice',
+      ],
+      focusTip:
+          'Xác định chủ ngữ tự thực hiện hành động (chủ động) hay bị tác động (be + V3), và chú ý động từ đi trước.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-b2-all-past',
+      title: 'Tổng hợp 4 thì Quá khứ (QKĐ · QKTD · QKHT · QKHTTD)',
+      subtitle: 'Xác định thứ tự trước – sau và thời lượng trong quá khứ',
+      cefrLabel: 'B2',
+      lessonIds: [
+        'gram-a2-past-simple',
+        'gram-a2-past-continuous',
+        'gram-b2-past-perfect',
+        'gram-b2-past-perfect-continuous',
+      ],
+      focusTip:
+          'Xảy ra TRƯỚC một mốc quá khứ khác → had + V3 (kết quả) hoặc had been + V-ing (nhấn mạnh thời lượng).',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-b2-conditionals',
+      title: 'Câu điều kiện Loại 1, 2, 3, Hỗn hợp & Wish',
+      subtitle: 'Phân biệt tình huống có thật, giả định hiện tại và tiếc nuối quá khứ',
+      cefrLabel: 'B1–B2',
+      lessonIds: [
+        'gram-b1-conditionals-1-2',
+        'gram-b2-conditionals-3-mixed',
+        'gram-b2-wish-if-only',
+      ],
+      focusTip:
+          'Loại 1: có thể xảy ra (HTĐ → will); Loại 2: trái hiện tại (QKĐ → would); Loại 3: trái quá khứ (had V3 → would have V3).',
+    ),
+  ];
+}
+
+/// A color-coded syntactic chunk inside an example sentence.
+class GrammarBreakdownToken {
+  final String text;
+
+  /// One of: `S`, `aux`, `V`, `O`, `signal`, `other`.
+  final String role;
+
+  const GrammarBreakdownToken({required this.text, required this.role});
+
+  factory GrammarBreakdownToken.fromJson(Map<String, dynamic> json) {
+    return GrammarBreakdownToken(
+      text: json['text'] as String? ?? '',
+      role: json['role'] as String? ?? 'other',
+    );
+  }
+}
+
 class GrammarExample {
   final String en;
   final String vi;
+  final List<GrammarBreakdownToken> breakdown;
 
-  const GrammarExample({required this.en, required this.vi});
+  const GrammarExample({
+    required this.en,
+    required this.vi,
+    this.breakdown = const [],
+  });
 
   factory GrammarExample.fromJson(Map<String, dynamic> json) {
     return GrammarExample(
       en: json['en'] as String? ?? '',
       vi: json['vi'] as String? ?? '',
+      breakdown:
+          (json['breakdown'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    GrammarBreakdownToken.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
     );
   }
 }
@@ -149,7 +295,14 @@ class GrammarTeachingStep {
   }
 }
 
-enum GrammarExerciseType { wordOrder, fillBlank, errorSpot, conjugation }
+enum GrammarExerciseType {
+  wordOrder,
+  fillBlank,
+  errorSpot,
+  conjugation,
+  sentenceTransform,
+  viToEn,
+}
 
 class GrammarExercise {
   final String id;
@@ -158,16 +311,18 @@ class GrammarExercise {
   final String explanation;
   final String? hint;
 
-  // wordOrder
+  // wordOrder, sentenceTransform & viToEn
   final List<String> words;
   final String? correctSentence;
+  final String? sourceSentence;
+  final List<String> keywords;
 
   // fillBlank & conjugation
   final String? sentence;
   final List<String> options;
   final String? correctAnswer;
 
-  // conjugation
+  // conjugation, sentenceTransform & viToEn
   final String? baseVerb;
   final List<String> acceptedAnswers;
 
@@ -184,6 +339,8 @@ class GrammarExercise {
     this.hint,
     this.words = const [],
     this.correctSentence,
+    this.sourceSentence,
+    this.keywords = const [],
     this.sentence,
     this.options = const [],
     this.correctAnswer,
@@ -194,12 +351,18 @@ class GrammarExercise {
     this.correction,
   });
 
+  bool get isDeepProduction =>
+      type == GrammarExerciseType.sentenceTransform ||
+      type == GrammarExerciseType.viToEn;
+
   factory GrammarExercise.fromJson(Map<String, dynamic> json) {
     final rawType = json['type'] as String? ?? 'fill_blank';
     final type = switch (rawType) {
       'word_order' => GrammarExerciseType.wordOrder,
       'error_spot' => GrammarExerciseType.errorSpot,
       'conjugation' => GrammarExerciseType.conjugation,
+      'sentence_transform' => GrammarExerciseType.sentenceTransform,
+      'vi_to_en' => GrammarExerciseType.viToEn,
       _ => GrammarExerciseType.fillBlank,
     };
 
@@ -211,6 +374,9 @@ class GrammarExercise {
       hint: json['hint'] as String?,
       words: (json['words'] as List<dynamic>?)?.cast<String>() ?? const [],
       correctSentence: json['correctSentence'] as String?,
+      sourceSentence: json['sourceSentence'] as String?,
+      keywords:
+          (json['keywords'] as List<dynamic>?)?.cast<String>() ?? const [],
       sentence: json['sentence'] as String?,
       options: (json['options'] as List<dynamic>?)?.cast<String>() ?? const [],
       correctAnswer: json['correctAnswer'] as String?,
@@ -235,13 +401,80 @@ class GrammarExercise {
         .toLowerCase();
   }
 
+  static const Map<String, String> _contractionExpansions = {
+    "don't": 'do not',
+    "doesn't": 'does not',
+    "didn't": 'did not',
+    "isn't": 'is not',
+    "aren't": 'are not',
+    "wasn't": 'was not',
+    "weren't": 'were not',
+    "haven't": 'have not',
+    "hasn't": 'has not',
+    "hadn't": 'had not',
+    "won't": 'will not',
+    "can't": 'can not',
+    'cannot': 'can not',
+    "couldn't": 'could not',
+    "shouldn't": 'should not',
+    "wouldn't": 'would not',
+    "mustn't": 'must not',
+    "i'm": 'i am',
+    "you're": 'you are',
+    "we're": 'we are',
+    "they're": 'they are',
+    "i've": 'i have',
+    "you've": 'you have',
+    "we've": 'we have',
+    "they've": 'they have',
+    "i'll": 'i will',
+    "you'll": 'you will',
+    "he'll": 'he will',
+    "she'll": 'she will',
+    "it'll": 'it will',
+    "we'll": 'we will',
+    "they'll": 'they will',
+    "that's": 'that is',
+    "there's": 'there is',
+    "it's": 'it is',
+  };
+
+  /// Normalizes full English sentences for `sentenceTransform` and `viToEn`
+  /// grading: case-insensitive, punctuation-tolerant, and contraction-equivalent.
+  static String normalizeSentence(String value) {
+    var s = normalizeAnswer(value);
+    s = s.replaceAll(RegExp(r'[.,!?;:"]+'), ' ');
+    final tokens = s.split(RegExp(r'\s+')).where((t) => t.isNotEmpty).map((t) {
+      return _contractionExpansions[t] ?? t;
+    });
+    return tokens.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+  }
+
   /// Evaluates a typed answer for [GrammarExerciseType.conjugation].
   bool isConjugationAnswerCorrect(String input) {
     final normalized = normalizeAnswer(input);
+    final expanded = normalizeSentence(input);
     if (normalized.isEmpty) return false;
     final candidates = <String>{
       if (correctAnswer != null) normalizeAnswer(correctAnswer!),
       for (final alt in acceptedAnswers) normalizeAnswer(alt),
+    };
+    if (candidates.contains(normalized)) return true;
+    final expandedCandidates = <String>{
+      if (correctAnswer != null) normalizeSentence(correctAnswer!),
+      for (final alt in acceptedAnswers) normalizeSentence(alt),
+    };
+    return expandedCandidates.contains(expanded);
+  }
+
+  /// Evaluates a full typed English sentence for [GrammarExerciseType.sentenceTransform]
+  /// and [GrammarExerciseType.viToEn].
+  bool isSentenceAnswerCorrect(String input) {
+    final normalized = normalizeSentence(input);
+    if (normalized.isEmpty) return false;
+    final candidates = <String>{
+      if (correctSentence != null) normalizeSentence(correctSentence!),
+      for (final alt in acceptedAnswers) normalizeSentence(alt),
     };
     return candidates.contains(normalized);
   }
@@ -250,6 +483,8 @@ class GrammarExercise {
   String get canonicalAnswer {
     switch (type) {
       case GrammarExerciseType.wordOrder:
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
         return correctSentence ?? words.join(' ');
       case GrammarExerciseType.fillBlank:
       case GrammarExerciseType.conjugation:
@@ -272,6 +507,8 @@ class GrammarExercise {
   String? get spokenReference {
     switch (type) {
       case GrammarExerciseType.wordOrder:
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
         return correctSentence;
       case GrammarExerciseType.fillBlank:
       case GrammarExerciseType.conjugation:
@@ -316,7 +553,25 @@ class GrammarExercise {
         return 'Chia động từ$base dựa vào chủ ngữ và cấu trúc bài học.$formulaHint$signalHint';
       case GrammarExerciseType.errorSpot:
         return 'So từng cụm với công thức bài học để phát hiện chỗ chia sai hoặc sai dạng từ.$formulaHint';
+      case GrammarExerciseType.sentenceTransform:
+        return 'Giữ nguyên ý nghĩa gốc nhưng đổi cấu trúc đúng công thức.$formulaHint';
+      case GrammarExerciseType.viToEn:
+        final kw = keywords.isNotEmpty
+            ? ' Từ gợi ý: ${keywords.join(' / ')}.'
+            : '';
+        return 'Xác định thì & trật tự S-V-O trước khi viết.$kw$formulaHint';
     }
+  }
+
+  /// Builds a starter skeleton (first 2–3 words + `...`) for Level 2 hints on
+  /// `sentenceTransform` and `viToEn` exercises.
+  String? buildSentenceStarterHint() {
+    final target = correctSentence?.trim();
+    if (target == null || target.isEmpty) return null;
+    final parts = target.split(RegExp(r'\s+'));
+    if (parts.length <= 2) return '${parts.first} ...';
+    final takeCount = parts.length >= 6 ? 3 : 2;
+    return '${parts.take(takeCount).join(' ')} ...';
   }
 
   /// Builds a partially masked hint for [GrammarExerciseType.conjugation], e.g. `g _ _ s`.
@@ -351,6 +606,7 @@ class GrammarLesson {
   final String title;
   final String subtitle;
   final String summary;
+  final String? timelineKey;
   final List<String> formulas;
   final List<String> signalWords;
   final List<GrammarConjugationRow> conjugationTable;
@@ -368,6 +624,7 @@ class GrammarLesson {
     required this.title,
     required this.subtitle,
     required this.summary,
+    this.timelineKey,
     required this.formulas,
     this.signalWords = const [],
     this.conjugationTable = const [],
@@ -379,6 +636,8 @@ class GrammarLesson {
   });
 
   GrammarCategoryInfo get categoryInfo => GrammarCategoryInfo.byId(category);
+
+  bool get hasDeepExercises => exercises.any((e) => e.isDeepProduction);
 
   /// Interactive step-by-step teaching cards (uses custom JSON steps when present,
   /// otherwise builds a structured 4-step walkthrough from lesson content).
@@ -455,6 +714,7 @@ class GrammarLesson {
       title: json['title'] as String,
       subtitle: json['subtitle'] as String? ?? '',
       summary: json['summary'] as String? ?? '',
+      timelineKey: json['timelineKey'] as String?,
       formulas:
           (json['formulas'] as List<dynamic>?)?.cast<String>() ?? const [],
       signalWords:
@@ -510,6 +770,7 @@ class GrammarLessonProgress {
   final bool lessonCompleted;
   final List<String> missedExerciseIds;
   final int totalAttempts;
+  final bool completedDeepDrills;
 
   const GrammarLessonProgress({
     required this.lessonId,
@@ -527,6 +788,7 @@ class GrammarLessonProgress {
     this.lessonCompleted = false,
     this.missedExerciseIds = const [],
     this.totalAttempts = 0,
+    this.completedDeepDrills = false,
   });
 
   bool isDueAt(int nowMs) => dueAtMs != null && dueAtMs! <= nowMs;
@@ -535,6 +797,26 @@ class GrammarLessonProgress {
 
   bool get needsRemediation =>
       hasMistakes || (lastPracticedAtMs != null && lastAccuracy < 0.75);
+
+  /// 3-tier mastery rating (0–3 stars):
+  /// - 1⭐: Completed theory or passed basic drill (>= 60%)
+  /// - 2⭐: Solid accuracy (>= 80%) with zero uncleared mistakes
+  /// - 3⭐: Deep mastery (>= 90% & completed sentence-transform / Vi→En drills, or FSRS mastered)
+  int get masteryStars {
+    if (!lessonCompleted && lastPracticedAtMs == null) return 0;
+    if (!hasMistakes &&
+        ((bestAccuracy >= 0.9 && completedDeepDrills) ||
+            status == 'mastered')) {
+      return 3;
+    }
+    if (!hasMistakes && bestAccuracy >= 0.8) {
+      return 2;
+    }
+    if (lessonCompleted || bestAccuracy >= 0.6) {
+      return 1;
+    }
+    return 0;
+  }
 
   GrammarLessonProgress copyWith({
     String? status,
@@ -551,6 +833,7 @@ class GrammarLessonProgress {
     bool? lessonCompleted,
     List<String>? missedExerciseIds,
     int? totalAttempts,
+    bool? completedDeepDrills,
   }) {
     return GrammarLessonProgress(
       lessonId: lessonId,
@@ -568,6 +851,7 @@ class GrammarLessonProgress {
       lessonCompleted: lessonCompleted ?? this.lessonCompleted,
       missedExerciseIds: missedExerciseIds ?? this.missedExerciseIds,
       totalAttempts: totalAttempts ?? this.totalAttempts,
+      completedDeepDrills: completedDeepDrills ?? this.completedDeepDrills,
     );
   }
 
@@ -587,6 +871,7 @@ class GrammarLessonProgress {
     'lessonCompleted': lessonCompleted,
     'missedExerciseIds': missedExerciseIds,
     'totalAttempts': totalAttempts,
+    'completedDeepDrills': completedDeepDrills,
   };
 
   factory GrammarLessonProgress.fromJson(Map<String, dynamic> json) {
@@ -608,6 +893,7 @@ class GrammarLessonProgress {
           (json['missedExerciseIds'] as List<dynamic>?)?.cast<String>() ??
           const [],
       totalAttempts: json['totalAttempts'] as int? ?? 0,
+      completedDeepDrills: json['completedDeepDrills'] as bool? ?? false,
     );
   }
 }
@@ -617,4 +903,101 @@ class GrammarMistakeEntry {
   final GrammarExercise exercise;
 
   const GrammarMistakeEntry({required this.lesson, required this.exercise});
+}
+
+/// Aggregated mastery progress across one of the 6 grammar tracks.
+class GrammarCategoryStats {
+  final GrammarCategoryInfo category;
+  final int totalLessons;
+  final int startedLessons;
+  final int earnedStars;
+  final int maxStars;
+  final int mistakeCount;
+  final GrammarLesson? weakestLesson;
+
+  const GrammarCategoryStats({
+    required this.category,
+    required this.totalLessons,
+    required this.startedLessons,
+    required this.earnedStars,
+    required this.maxStars,
+    required this.mistakeCount,
+    this.weakestLesson,
+  });
+
+  double get masteryRatio => maxStars <= 0 ? 0.0 : earnedStars / maxStars;
+}
+
+class GrammarPassageBlank {
+  final int index; // 1-based matching `___1___`
+  final List<String> options;
+  final String correctAnswer;
+  final String explanation;
+  final String grammarFocus;
+
+  const GrammarPassageBlank({
+    required this.index,
+    required this.options,
+    required this.correctAnswer,
+    required this.explanation,
+    required this.grammarFocus,
+  });
+
+  factory GrammarPassageBlank.fromJson(Map<String, dynamic> json) {
+    return GrammarPassageBlank(
+      index: json['index'] as int? ?? 1,
+      options: (json['options'] as List<dynamic>?)?.cast<String>() ?? const [],
+      correctAnswer: json['correctAnswer'] as String? ?? '',
+      explanation: json['explanation'] as String? ?? '',
+      grammarFocus: json['grammarFocus'] as String? ?? '',
+    );
+  }
+}
+
+/// Connected mini-story or dialogue with 4–6 sequential grammar blanks
+/// (Context Cloze Passage) testing multi-tense/structure coordination.
+class GrammarPassage {
+  final String id;
+  final String cefrLevel;
+  final String title;
+  final String subtitle;
+  final String text; // contains ___1___, ___2___, ...
+  final String translationVi;
+  final List<GrammarPassageBlank> blanks;
+
+  const GrammarPassage({
+    required this.id,
+    required this.cefrLevel,
+    required this.title,
+    required this.subtitle,
+    required this.text,
+    required this.translationVi,
+    required this.blanks,
+  });
+
+  String get completedEnglishText {
+    var out = text;
+    for (final b in blanks) {
+      out = out.replaceAll('___${b.index}___', b.correctAnswer);
+    }
+    return out;
+  }
+
+  factory GrammarPassage.fromJson(Map<String, dynamic> json) {
+    return GrammarPassage(
+      id: json['id'] as String,
+      cefrLevel: json['cefrLevel'] as String? ?? 'A1',
+      title: json['title'] as String? ?? '',
+      subtitle: json['subtitle'] as String? ?? '',
+      text: json['text'] as String? ?? '',
+      translationVi: json['translationVi'] as String? ?? '',
+      blanks:
+          (json['blanks'] as List<dynamic>?)
+              ?.map(
+                (e) => GrammarPassageBlank.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+    );
+  }
 }

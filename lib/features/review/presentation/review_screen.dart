@@ -23,6 +23,20 @@ import 'inline_grammar_card.dart';
 
 export '../data/review_repository.dart' show ReviewSessionMode;
 
+class _DailyGrammarItem {
+  final GrammarLesson lesson;
+  final GrammarExercise exercise;
+  final GrammarContrastivePack? contrastivePack;
+
+  const _DailyGrammarItem({
+    required this.lesson,
+    required this.exercise,
+    this.contrastivePack,
+  });
+
+  bool get isContrastiveCrossCheck => contrastivePack != null;
+}
+
 class ReviewScreen extends StatefulWidget {
   final ReviewRepository reviewRepo;
   final SettingsRepository settingsRepo;
@@ -69,15 +83,18 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   // Interleaved grammar exercises inside the unified daily session
   GrammarLesson? _grammarLesson;
-  final List<GrammarExercise> _grammarQueue = [];
+  final List<_DailyGrammarItem> _grammarQueue = [];
   final Set<String> _grammarWrongIds = {};
   final Set<String> _grammarClearedIds = {};
   final Set<String> _grammarRequeuedIds = {};
-  GrammarExercise? _activeGrammarExercise;
+  _DailyGrammarItem? _activeGrammarItem;
   bool _grammarNeedsIntro = false;
   bool _grammarIntroIsRemediation = false;
   bool _showGrammarIntro = false;
+  bool _grammarCompletedDeepDrill = false;
   int _grammarTotal = 0;
+  int _grammarPrimaryTotal = 0;
+  int _grammarPrimaryCorrect = 0;
   int _grammarCompleted = 0;
   int _grammarCorrect = 0;
   int _vocabTurnsSinceGrammar = 0;
@@ -111,31 +128,35 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _loadSession();
   }
 
+  void _bindSpeechCallbacks(SpeakingService service) {
+    service.onSpeechPartial = (partial) {
+      if (!mounted || !_isListeningSpeech) return;
+      setState(() => _spokenTranscript = partial);
+    };
+    service.onSpeechResult = (finalText) {
+      if (!mounted) return;
+      final target = _currentCard?.item.title ?? '';
+      setState(() {
+        _isListeningSpeech = false;
+        _spokenTranscript = finalText;
+        _speechEval = target.isEmpty
+            ? null
+            : evaluateSpeech(expectedSentence: target, spokenText: finalText);
+      });
+    };
+    service.onSpeechError = (_) {
+      if (!mounted) return;
+      setState(() => _isListeningSpeech = false);
+    };
+  }
+
   Future<void> _initSpeaking() async {
     final service = widget.speakingService;
     if (service == null) return;
     final caps = await service.getCapabilities();
     if (!mounted) return;
     if (caps.canRecognize) {
-      service.onSpeechPartial = (partial) {
-        if (!mounted || !_isListeningSpeech) return;
-        setState(() => _spokenTranscript = partial);
-      };
-      service.onSpeechResult = (finalText) {
-        if (!mounted) return;
-        final target = _currentCard?.item.title ?? '';
-        setState(() {
-          _isListeningSpeech = false;
-          _spokenTranscript = finalText;
-          _speechEval = target.isEmpty
-              ? null
-              : evaluateSpeech(expectedSentence: target, spokenText: finalText);
-        });
-      };
-      service.onSpeechError = (_) {
-        if (!mounted) return;
-        setState(() => _isListeningSpeech = false);
-      };
+      _bindSpeechCallbacks(service);
       setState(() => _canRecognizeSpeech = true);
     }
   }
@@ -173,6 +194,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
         body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
         payload: '/review',
         preferredCefr: prefs.preferredCefr,
+        preferredGrammarCefr: prefs.preferredGrammarCefr,
         includeIdioms: prefs.reminderIncludeIdioms,
         includeGrammar: prefs.reminderIncludeGrammar,
         spacedRepetition: prefs.reminderSpacedRepetition,
@@ -282,11 +304,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
     _grammarWrongIds.clear();
     _grammarClearedIds.clear();
     _grammarRequeuedIds.clear();
-    _activeGrammarExercise = null;
+    _activeGrammarItem = null;
     _grammarNeedsIntro = false;
     _grammarIntroIsRemediation = false;
     _showGrammarIntro = false;
+    _grammarCompletedDeepDrill = false;
     _grammarTotal = 0;
+    _grammarPrimaryTotal = 0;
+    _grammarPrimaryCorrect = 0;
     _grammarCompleted = 0;
     _grammarCorrect = 0;
     _vocabTurnsSinceGrammar = 0;
@@ -305,7 +330,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
       if (chosen == null && _sessionMode != ReviewSessionMode.dueReview) {
         final candidate = await _grammarRepo.getRecommendedNextLesson(
-          preferredCefr: prefs.preferredCefr,
+          preferredCefr: prefs.preferredGrammarCefr,
         );
         // When overloaded (new words paused), only drill grammar lessons that
         // actually need remediation — don't pile on a brand-new grammar topic.
@@ -340,14 +365,59 @@ class _ReviewScreenState extends State<ReviewScreen> {
         count = 3;
       }
 
+      // If learner already passed basics (>= 2 stars), ensure at least one deep
+      // production drill (sentenceTransform / viToEn) appears so daily review
+      // can unlock 3-star mastery.
+      final preferDeep = (prog?.masteryStars ?? 0) >= 2;
       final picked = pickSessionExercises(
         chosen.exercises,
         sessionSize: count,
         priorityIds: missedIds,
+        preferDeepDrill: preferDeep,
       );
       _grammarLesson = chosen;
-      _grammarQueue.addAll(picked);
-      _grammarTotal = picked.length;
+      for (final ex in picked) {
+        _grammarQueue.add(_DailyGrammarItem(lesson: chosen, exercise: ex));
+      }
+      _grammarPrimaryTotal = picked.length;
+
+      // Cross-check Contrastive Drill: if learner has practiced >= 2 lessons in
+      // any contrastive pack, weave 1 hidden-title contrastive question into
+      // the daily session to test real tense/structure discrimination!
+      if (_sessionMode != ReviewSessionMode.quickReview) {
+        final studiedLessonIds = progressMap.entries
+            .where((e) => e.value.lastPracticedAtMs != null)
+            .map((e) => e.key)
+            .toSet();
+        for (final pack in GrammarContrastivePack.defaults) {
+          final studiedInPack = pack.lessonIds
+              .where(studiedLessonIds.contains)
+              .length;
+          if (studiedInPack >= 2) {
+            final entries = await _grammarRepo.getContrastiveEntries(
+              pack,
+              limit: 4,
+            );
+            final existingExIds = picked.map((e) => e.id).toSet();
+            final crossPick = entries.where(
+              (e) => !existingExIds.contains(e.exercise.id),
+            );
+            if (crossPick.isNotEmpty) {
+              final chosenCross = crossPick.first;
+              _grammarQueue.add(
+                _DailyGrammarItem(
+                  lesson: chosenCross.lesson,
+                  exercise: chosenCross.exercise,
+                  contrastivePack: pack,
+                ),
+              );
+              break;
+            }
+          }
+        }
+      }
+
+      _grammarTotal = _grammarQueue.length;
 
       // Teach the rule first via InlineGrammarIntroCard when the learner has
       // not completed the lesson theory yet or scored below 60% last time.
@@ -367,7 +437,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     setState(() {
       _isLoading = true;
       _currentCard = null;
-      _activeGrammarExercise = null;
+      _activeGrammarItem = null;
       _lastOutcome = null;
     });
 
@@ -404,11 +474,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (!mounted) return;
     final engine = plan.toEngine(allowListening: _allowListening);
     final first = engine.nextCard();
-    GrammarExercise? firstGrammar;
+    _DailyGrammarItem? firstGrammar;
     var showIntroNow = false;
     if (first == null && _grammarQueue.isNotEmpty) {
       firstGrammar = _grammarQueue.removeAt(0);
-      if (_grammarNeedsIntro) {
+      if (_grammarNeedsIntro && !firstGrammar.isContrastiveCrossCheck) {
         showIntroNow = true;
         _grammarNeedsIntro = false;
       }
@@ -418,7 +488,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
       _sessionPlan = plan;
       _engine = engine;
       _currentCard = first;
-      _activeGrammarExercise = firstGrammar;
+      _activeGrammarItem = firstGrammar;
       _showGrammarIntro = showIntroNow;
       _isLoading = false;
     });
@@ -518,6 +588,8 @@ class _ReviewScreenState extends State<ReviewScreen> {
       if (!granted) return;
     }
     if (!mounted) return;
+    // Re-bind callbacks in case a nested GrammarSpeakPracticeBar overwrote them
+    _bindSpeechCallbacks(service);
     setState(() {
       _isListeningSpeech = true;
       _spokenTranscript = '';
@@ -537,11 +609,12 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (_grammarQueue.isNotEmpty && _vocabTurnsSinceGrammar >= 3) {
       final grammarNext = _grammarQueue.removeAt(0);
       _vocabTurnsSinceGrammar = 0;
-      final showIntroNow = _grammarNeedsIntro;
+      final showIntroNow =
+          _grammarNeedsIntro && !grammarNext.isContrastiveCrossCheck;
       if (showIntroNow) _grammarNeedsIntro = false;
       _resetCardUi();
       setState(() {
-        _activeGrammarExercise = grammarNext;
+        _activeGrammarItem = grammarNext;
         _showGrammarIntro = showIntroNow;
       });
       return;
@@ -550,12 +623,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
     final next = _engine?.nextCard();
     if (next == null && _grammarQueue.isNotEmpty) {
       final grammarNext = _grammarQueue.removeAt(0);
-      final showIntroNow = _grammarNeedsIntro;
+      final showIntroNow =
+          _grammarNeedsIntro && !grammarNext.isContrastiveCrossCheck;
       if (showIntroNow) _grammarNeedsIntro = false;
       _resetCardUi();
       setState(() {
         _currentCard = null;
-        _activeGrammarExercise = grammarNext;
+        _activeGrammarItem = grammarNext;
         _showGrammarIntro = showIntroNow;
       });
       return;
@@ -563,7 +637,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
     _resetCardUi();
     setState(() {
-      _activeGrammarExercise = null;
+      _activeGrammarItem = null;
       _currentCard = next;
     });
     _onCardPresented(next);
@@ -571,28 +645,44 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
   Future<void> _handleGrammarCompleted(bool isCorrect) async {
     TtsService().stop();
-    final finishedExercise = _activeGrammarExercise;
+    final finishedItem = _activeGrammarItem;
+    final finishedExercise = finishedItem?.exercise;
     final isRetryItem =
         finishedExercise != null &&
         _grammarRequeuedIds.contains(finishedExercise.id);
 
-    if (!isRetryItem) {
+    if (!isRetryItem && finishedItem != null && finishedExercise != null) {
       _grammarCompleted++;
-      if (isCorrect) {
-        _grammarCorrect++;
-        if (finishedExercise != null) {
-          _grammarClearedIds.add(finishedExercise.id);
+      if (isCorrect) _grammarCorrect++;
+
+      if (finishedItem.isContrastiveCrossCheck) {
+        // Persist contrastive cross-check against its own lesson directly.
+        try {
+          await _grammarRepo.recordSingleExerciseOutcome(
+            lessonId: finishedItem.lesson.id,
+            exerciseId: finishedExercise.id,
+            isCorrect: isCorrect,
+          );
+          _hasPersistedChanges = true;
+        } catch (_) {}
+        if (!isCorrect) {
+          _grammarRequeuedIds.add(finishedExercise.id);
+          _grammarQueue.add(finishedItem);
         }
-      } else if (finishedExercise != null) {
-        _grammarWrongIds.add(finishedExercise.id);
-        // Re-queue missed exercise once inside the same session so wrong answers
-        // are actively corrected!
-        _grammarRequeuedIds.add(finishedExercise.id);
-        _grammarQueue.add(finishedExercise);
-        if (_grammarLesson != null) {
+      } else {
+        if (isCorrect) {
+          _grammarPrimaryCorrect++;
+          _grammarClearedIds.add(finishedExercise.id);
+          if (finishedExercise.isDeepProduction) {
+            _grammarCompletedDeepDrill = true;
+          }
+        } else {
+          _grammarWrongIds.add(finishedExercise.id);
+          _grammarRequeuedIds.add(finishedExercise.id);
+          _grammarQueue.add(finishedItem);
           try {
             await _grammarRepo.addMistakeExercise(
-              lessonId: _grammarLesson!.id,
+              lessonId: finishedItem.lesson.id,
               exerciseId: finishedExercise.id,
             );
             _hasPersistedChanges = true;
@@ -604,15 +694,16 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (_grammarQueue.isEmpty &&
         _grammarLesson != null &&
         !_grammarProgressSaved &&
-        _grammarTotal > 0) {
+        _grammarPrimaryTotal > 0) {
       _grammarProgressSaved = true;
       try {
         await _grammarRepo.submitPracticeResult(
           lessonId: _grammarLesson!.id,
-          correctCount: _grammarCorrect,
-          totalCount: _grammarTotal,
+          correctCount: _grammarPrimaryCorrect,
+          totalCount: _grammarPrimaryTotal,
           wrongExerciseIds: _grammarWrongIds.toList(),
           clearedExerciseIds: _grammarClearedIds.toList(),
+          completedDeepDrill: _grammarCompletedDeepDrill,
         );
         _hasPersistedChanges = true;
       } catch (_) {}
@@ -623,7 +714,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     if (nextVocab != null) {
       _resetCardUi();
       setState(() {
-        _activeGrammarExercise = null;
+        _activeGrammarItem = null;
         _currentCard = nextVocab;
       });
       _onCardPresented(nextVocab);
@@ -632,16 +723,20 @@ class _ReviewScreenState extends State<ReviewScreen> {
 
     if (_grammarQueue.isNotEmpty) {
       final nextGrammar = _grammarQueue.removeAt(0);
+      final showIntroNow =
+          _grammarNeedsIntro && !nextGrammar.isContrastiveCrossCheck;
+      if (showIntroNow) _grammarNeedsIntro = false;
       setState(() {
         _currentCard = null;
-        _activeGrammarExercise = nextGrammar;
+        _activeGrammarItem = nextGrammar;
+        _showGrammarIntro = showIntroNow;
       });
       return;
     }
 
     setState(() {
       _currentCard = null;
-      _activeGrammarExercise = null;
+      _activeGrammarItem = null;
     });
   }
 
@@ -2248,9 +2343,10 @@ class _ReviewScreenState extends State<ReviewScreen> {
       );
     }
 
-    final activeGrammar = _activeGrammarExercise;
-    final grammarLesson = _grammarLesson;
-    if (activeGrammar != null && grammarLesson != null) {
+    final activeGrammarItem = _activeGrammarItem;
+    if (activeGrammarItem != null) {
+      final grammarLesson = activeGrammarItem.lesson;
+      final activeGrammar = activeGrammarItem.exercise;
       final cs = Theme.of(context).colorScheme;
       return Scaffold(
         appBar: AppBar(
@@ -2292,7 +2388,13 @@ class _ReviewScreenState extends State<ReviewScreen> {
                       index: _grammarCompleted + 1,
                       total: _grammarTotal,
                       allowListening: _allowListening,
+                      allowSpeaking: _allowSpeaking,
+                      speakingService: widget.speakingService,
                       isRetry: _grammarRequeuedIds.contains(activeGrammar.id),
+                      hideLessonTitle:
+                          activeGrammarItem.isContrastiveCrossCheck,
+                      contrastivePackTitle:
+                          activeGrammarItem.contrastivePack?.title,
                       onCompleted: _handleGrammarCompleted,
                     ),
             ),

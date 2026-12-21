@@ -39,6 +39,22 @@ void main() {
       expect(res.tokens[3].matched, isTrue); // every
       expect(res.tokens[4].matched, isFalse); // single
       expect(res.tokens[5].matched, isTrue); // day
+      expect(res.missedWords, ['speaking', 'single']);
+    });
+
+    test('normalizes numbers to words, p.m./a.m., and extended contractions', () {
+      final numRes = evaluateSpeech(
+        expectedSentence: 'We met at 8 p.m. and bought 3 tickets.',
+        spokenText: 'We met at eight pm and bought three tickets',
+      );
+      expect(numRes.accuracy, 1.0);
+      expect(numRes.missedWords, isEmpty);
+
+      final contrRes = evaluateSpeech(
+        expectedSentence: "They hadn't left because they'll stay until 10.",
+        spokenText: 'They had not left because they will stay until ten',
+      );
+      expect(contrRes.accuracy, 1.0);
     });
   });
 

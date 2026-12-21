@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -9,6 +10,7 @@ import '../domain/reading_models.dart';
 class ReadingRepository {
   static const String _passagesAssetPath = 'assets/seed/reading/passages.json';
   static const String _progressSettingKey = 'reading_progress_v1';
+  static const String _customPassagesKey = 'custom_reading_passages_v1';
 
   final AppDatabase db;
   final String? rawPassagesJson;
@@ -16,7 +18,10 @@ class ReadingRepository {
 
   ReadingRepository(this.db, {this.rawPassagesJson});
 
-  Future<List<ReadingPassage>> getPassages({String? cefrLevel}) async {
+  Future<List<ReadingPassage>> getPassages({
+    String? cefrLevel,
+    bool includeCustom = true,
+  }) async {
     if (_cachedPassages == null) {
       final raw =
           rawPassagesJson ?? await rootBundle.loadString(_passagesAssetPath);
@@ -27,13 +32,126 @@ class ReadingRepository {
           .toList();
     }
 
+    final custom = includeCustom
+        ? await getCustomPassages()
+        : const <ReadingPassage>[];
+    final combined = <ReadingPassage>[...custom, ..._cachedPassages!];
+
     if (cefrLevel == null || cefrLevel.trim().isEmpty) {
-      return _cachedPassages!;
+      return combined;
     }
     final target = cefrLevel.trim().toUpperCase();
-    return _cachedPassages!
+    return combined
         .where((p) => p.cefrLevel.toUpperCase() == target)
         .toList();
+  }
+
+  /// Loads user-pasted custom English articles stored in `user_settings`.
+  Future<List<ReadingPassage>> getCustomPassages() async {
+    final row = await (db.select(
+      db.userSettings,
+    )..where((s) => s.key.equals(_customPassagesKey))).getSingleOrNull();
+    if (row == null) return const [];
+    try {
+      final decoded = json.decode(row.valueJson);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map>()
+            .map(
+              (m) => ReadingPassage.fromJson(Map<String, dynamic>.from(m)),
+            )
+            .toList();
+      }
+      return const [];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _saveCustomPassages(List<ReadingPassage> list) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db
+        .into(db.userSettings)
+        .insertOnConflictUpdate(
+          UserSettingsCompanion.insert(
+            key: _customPassagesKey,
+            valueJson: json.encode([for (final p in list) p.toJson()]),
+            updatedAtMs: nowMs,
+          ),
+        );
+  }
+
+  /// Parses raw pasted English text into paragraphs and saves it as a personal
+  /// reading article that supports offline tap-to-lookup, TTS, and Listening Mode.
+  Future<ReadingPassage> saveCustomPassage({
+    String? id,
+    required String title,
+    required String rawText,
+    String cefrLevel = 'B1',
+    String topic = 'Bài tự nhập',
+  }) async {
+    final cleanedTitle = title.trim().isEmpty ? 'Bài đọc tự nhập' : title.trim();
+    final rawBlocks = rawText
+        .replaceAll('\r\n', '\n')
+        .split(RegExp(r'\n\s*\n|\n'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    final paragraphs = rawBlocks.isEmpty
+        ? const [ReadingParagraph(en: '', vi: '')]
+        : [for (final b in rawBlocks) ReadingParagraph(en: b, vi: '')];
+    final wordCount = rawText
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .length;
+    final estimatedMinutes = max(1, (wordCount / 130).ceil());
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final passageId = id != null && id.startsWith('custom-')
+        ? id
+        : 'custom-$nowMs';
+    final passage = ReadingPassage(
+      id: passageId,
+      cefrLevel: cefrLevel.trim().toUpperCase(),
+      topic: topic.trim().isEmpty ? 'Bài tự nhập' : topic.trim(),
+      title: cleanedTitle,
+      estimatedMinutes: estimatedMinutes,
+      paragraphs: paragraphs,
+      questions: const [],
+    );
+
+    final existing = await getCustomPassages();
+    final updated = <ReadingPassage>[
+      passage,
+      for (final p in existing)
+        if (p.id != passageId) p,
+    ];
+    await _saveCustomPassages(updated);
+    return passage;
+  }
+
+  Future<void> deleteCustomPassage(String id) async {
+    final existing = await getCustomPassages();
+    final updated = existing.where((p) => p.id != id).toList();
+    await _saveCustomPassages(updated);
+
+    // Also remove any orphaned progress entry for the deleted custom passage
+    final progMap = await getProgressMap();
+    if (progMap.remove(id) != null) {
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      await db
+          .into(db.userSettings)
+          .insertOnConflictUpdate(
+            UserSettingsCompanion.insert(
+              key: _progressSettingKey,
+              valueJson: json.encode({
+                for (final e in progMap.entries) e.key: e.value.toJson(),
+              }),
+              updatedAtMs: nowMs,
+            ),
+          );
+    }
   }
 
   Future<Map<String, ReadingProgress>> getProgressMap() async {

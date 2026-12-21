@@ -51,6 +51,121 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
       ? _passages
       : _passages.where((p) => p.cefrLevel == _selectedCefr).toList();
 
+  Future<void> _openPasteArticleSheet() async {
+    final titleCtrl = TextEditingController();
+    final bodyCtrl = TextEditingController();
+    var selectedLevel = 'B1';
+
+    final saved = await showModalBottomSheet<ReadingPassage>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                4,
+                20,
+                MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Dán bài tiếng Anh của riêng bạn',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Dán đoạn báo, truyện hoặc email bất kỳ để đọc, chạm từ tra từ điển offline, thêm vào nhóm học FSRS và nghe đọc TTS.',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: titleCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Tiêu đề bài đọc',
+                        hintText: 'VD: BBC News — Climate Tech',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final lvl in _levels)
+                          ChoiceChip(
+                            label: Text(lvl),
+                            selected: selectedLevel == lvl,
+                            onSelected: (_) =>
+                                setSheetState(() => selectedLevel = lvl),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: bodyCtrl,
+                      maxLines: 6,
+                      decoration: const InputDecoration(
+                        labelText: 'Nội dung tiếng Anh',
+                        hintText: 'Dán văn bản tiếng Anh vào đây...',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        final text = bodyCtrl.text.trim();
+                        if (text.isEmpty) return;
+                        final passage = await widget.readingRepo
+                            .saveCustomPassage(
+                              title: titleCtrl.text.trim(),
+                              rawText: text,
+                              cefrLevel: selectedLevel,
+                            );
+                        if (ctx.mounted) Navigator.pop(ctx, passage);
+                      },
+                      icon: const Icon(Icons.save_outlined),
+                      label: const Text('Lưu & Mở đọc ngay'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+
+    titleCtrl.dispose();
+    bodyCtrl.dispose();
+
+    if (saved != null && mounted) {
+      await _load();
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReadingDetailScreen(
+            passage: saved,
+            readingRepo: widget.readingRepo,
+            vocabRepo: widget.vocabRepo,
+          ),
+        ),
+      );
+      _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -59,7 +174,16 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         .length;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Đọc hiểu (A1–C1)')),
+      appBar: AppBar(
+        title: const Text('Đọc hiểu (A1–C1)'),
+        actions: [
+          TextButton.icon(
+            onPressed: _openPasteArticleSheet,
+            icon: const Icon(Icons.post_add_rounded, size: 20),
+            label: const Text('Dán bài'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -188,21 +312,46 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                                             vertical: 3,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: cs.surfaceContainerHighest,
+                                            color: passage.isCustom
+                                                ? AppTheme.accentColor
+                                                      .withValues(alpha: 0.14)
+                                                : cs.surfaceContainerHighest,
                                             borderRadius: BorderRadius.circular(
                                               6,
                                             ),
                                           ),
                                           child: Text(
-                                            passage.topic,
+                                            passage.isCustom
+                                                ? 'Tự nhập'
+                                                : passage.topic,
                                             style: TextStyle(
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
-                                              color: cs.onSurfaceVariant,
+                                              color: passage.isCustom
+                                                  ? AppTheme.accentColor
+                                                  : cs.onSurfaceVariant,
                                             ),
                                           ),
                                         ),
                                         const Spacer(),
+                                        if (passage.isCustom)
+                                          IconButton(
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            tooltip: 'Xóa bài tự nhập',
+                                            icon: const Icon(
+                                              Icons.delete_outline,
+                                              size: 18,
+                                              color: AppTheme.redColor,
+                                            ),
+                                            onPressed: () async {
+                                              await widget.readingRepo
+                                                  .deleteCustomPassage(
+                                                    passage.id,
+                                                  );
+                                              _load();
+                                            },
+                                          ),
                                         Icon(
                                           Icons.schedule,
                                           size: 14,
@@ -241,7 +390,9 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                                     Row(
                                       children: [
                                         Text(
-                                          '${passage.questions.length} câu hỏi hiểu bài',
+                                          passage.questions.isEmpty
+                                              ? 'Chạm từ tra offline & Nghe TTS'
+                                              : '${passage.questions.length} câu hỏi hiểu bài',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: cs.onSurfaceVariant,

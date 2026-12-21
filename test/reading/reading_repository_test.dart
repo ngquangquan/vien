@@ -194,6 +194,33 @@ void main() {
       expect(p2.completedCount, 2);
       expect(p2.bestAccuracy, 1.0);
     });
+
+    test('Custom Reader saves, lists at top of getPassages, and deletes pasted articles', () async {
+      final saved = await readingRepo.saveCustomPassage(
+        title: 'My Tech Article',
+        rawText: 'Paragraph one explains AI.\n\nParagraph two discusses design.',
+        cefrLevel: 'B2',
+      );
+      expect(saved.isCustom, isTrue);
+      expect(saved.paragraphs, hasLength(2));
+      expect(saved.cefrLevel, 'B2');
+
+      final all = await readingRepo.getPassages();
+      expect(all.first.id, saved.id);
+      expect(all.length, 21);
+
+      await readingRepo.savePassageResult(
+        passageId: saved.id,
+        correctCount: 1,
+        totalCount: 1,
+      );
+      expect((await readingRepo.getProgressMap()).containsKey(saved.id), isTrue);
+
+      await readingRepo.deleteCustomPassage(saved.id);
+      expect(await readingRepo.getCustomPassages(), isEmpty);
+      expect((await readingRepo.getPassages()).length, 20);
+      expect((await readingRepo.getProgressMap()).containsKey(saved.id), isFalse);
+    });
   });
 
   group('Vocabulary status filter & new phrase seed files', () {

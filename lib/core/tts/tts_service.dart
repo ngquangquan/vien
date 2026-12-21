@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -88,12 +89,14 @@ class TtsService {
     }
   }
 
-  /// Speaks [text] and awaits completion (with a safety timeout).
+  /// Speaks [text] and awaits completion (with an adaptive safety timeout
+  /// scaled to text length so longer paragraphs don't terminate prematurely).
   Future<void> speakAndWait(
     String text, {
     TtsAccent accent = TtsAccent.us,
     double? customRate,
     String? languageOverride,
+    Duration? timeout,
   }) async {
     final cleanText = text.trim();
     if (cleanText.isEmpty) return;
@@ -101,6 +104,12 @@ class TtsService {
     if (!_isInitialized) {
       await initialize();
     }
+
+    final effectiveTimeout =
+        timeout ??
+        Duration(
+          seconds: math.max(20, (cleanText.length / 5).ceil()).clamp(20, 90),
+        );
 
     try {
       await _flutterTts.stop();
@@ -111,7 +120,7 @@ class TtsService {
       );
       await _flutterTts
           .speak(cleanText)
-          .timeout(const Duration(seconds: 20), onTimeout: () => 0);
+          .timeout(effectiveTimeout, onTimeout: () => 0);
     } catch (e) {
       debugPrint('TTS speakAndWait error: $e');
     } finally {

@@ -4,6 +4,8 @@ class ReadingParagraph {
 
   const ReadingParagraph({required this.en, required this.vi});
 
+  Map<String, dynamic> toJson() => {'en': en, 'vi': vi};
+
   factory ReadingParagraph.fromJson(Map<String, dynamic> json) {
     return ReadingParagraph(
       en: json['en'] as String? ?? '',
@@ -84,6 +86,28 @@ class ReadingPassage {
           const [],
     );
   }
+
+  bool get isCustom => id.startsWith('custom-');
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'cefrLevel': cefrLevel,
+    'topic': topic,
+    'title': title,
+    'estimatedMinutes': estimatedMinutes,
+    'keyWords': keyWords,
+    'paragraphs': [for (final p in paragraphs) p.toJson()],
+    'questions': [
+      for (final q in questions)
+        {
+          'id': q.id,
+          'question': q.question,
+          'options': q.options,
+          'correctIndex': q.correctIndex,
+          'explanation': q.explanation,
+        },
+    ],
+  };
 
   String get fullEnglishText => paragraphs.map((p) => p.en).join('\n\n');
 }

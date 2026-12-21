@@ -14,6 +14,7 @@ import '../data/speaking_repository.dart';
 import '../domain/dialogue_models.dart';
 import '../domain/speech_evaluator.dart';
 import 'dialogue_practice_screen.dart';
+import 'pronunciation_drill_screen.dart';
 
 class SpeakingHubScreen extends StatefulWidget {
   final SpeakingRepository speakingRepo;
@@ -42,6 +43,8 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   List<SpeakingPracticeItem> _items = [];
   List<SpeakingDialogue> _dialogues = [];
+  SpeakingListeningProgress _progress = SpeakingListeningProgress.empty;
+  bool _isWeakShadowingMode = false;
   bool _isLoading = true;
   bool _isDialoguesLoading = true;
   String? _selectedCefr;
@@ -101,17 +104,29 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     };
     _speakingService.onSpeechResult = (finalText) {
       if (!mounted || _isDisposed) return;
+      SpeechEvaluation? eval;
+      SpeakingPracticeItem? currentItem;
+      if (_items.isNotEmpty) {
+        currentItem = _items[_index];
+        eval = evaluateSpeech(
+          expectedSentence: currentItem.sentenceEn,
+          spokenText: finalText,
+        );
+      }
       setState(() {
         _isListeningStt = false;
         _sttText = finalText;
         _sttError = null;
-        if (_items.isNotEmpty) {
-          _evaluation = evaluateSpeech(
-            expectedSentence: _items[_index].sentenceEn,
-            spokenText: finalText,
-          );
-        }
+        _evaluation = eval;
       });
+      if (currentItem != null && eval != null) {
+        widget.speakingRepo
+            .recordShadowingResult(item: currentItem, accuracy: eval.accuracy)
+            .then((updated) {
+              if (!mounted || _isDisposed) return;
+              setState(() => _progress = updated);
+            });
+      }
     };
     _speakingService.onSpeechError = (code) {
       if (!mounted || _isDisposed) return;
@@ -138,24 +153,32 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     await _loadSentences();
   }
 
-  Future<void> _loadSentences() async {
+  Future<void> _loadSentences({bool weakOnly = false}) async {
     _stopAllAudio();
     setState(() {
       _isLoading = true;
       _isDialoguesLoading = true;
+      _isWeakShadowingMode = weakOnly;
     });
     final cefrFilter = _selectedCefr != null
         ? <String>[_selectedCefr!]
         : const <String>[];
-    final items = await widget.speakingRepo.getPracticeSentences(
-      limit: 25,
-      preferredCefr: cefrFilter,
-    );
+    final progress = await widget.speakingRepo.getProgress();
+    final items = weakOnly
+        ? progress
+              .missedBySource('shadowing')
+              .map((m) => m.toPracticeItem())
+              .toList()
+        : await widget.speakingRepo.getPracticeSentences(
+            limit: 25,
+            preferredCefr: cefrFilter,
+          );
     final dialogues = await _dialogueRepo.getDialogues(
       cefrLevel: _selectedCefr,
     );
     if (!mounted || _isDisposed) return;
     setState(() {
+      _progress = progress;
       _items = items;
       _dialogues = dialogues;
       _index = 0;
@@ -283,6 +306,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       setState(() => _isPlayingRecording = false);
       return;
     }
+    _bindSpeakingCallbacks();
     final started = await _speakingService.playRecording();
     if (!mounted || _isDisposed) return;
     setState(() => _isPlayingRecording = started);
@@ -296,6 +320,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       return;
     }
     if (!await _ensureMicPermission()) return;
+    _bindSpeakingCallbacks();
     setState(() {
       _sttError = null;
       _sttText = '';
@@ -516,6 +541,9 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   Widget _buildShadowingTab(SpeakingPracticeItem item) {
     final cs = Theme.of(context).colorScheme;
+    final weakShadow = _progress.missedBySource('shadowing');
+    final avgPct = (_progress.avgShadowingAccuracy * 100).round();
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -524,6 +552,50 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_progress.totalShadowingAttempts > 0 ||
+                  weakShadow.isNotEmpty) ...[
+                Card(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.07),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.insights_rounded,
+                          size: 18,
+                          color: AppTheme.primaryColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _isWeakShadowingMode
+                                ? 'Đang luyện lại ${weakShadow.length} câu đọc chưa đạt'
+                                : 'Đã luyện ${_progress.totalShadowingAttempts} lượt · Điểm TB $avgPct%',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        if (weakShadow.isNotEmpty && !_isWeakShadowingMode)
+                          TextButton(
+                            onPressed: () => _loadSentences(weakOnly: true),
+                            child: Text('Ôn ${weakShadow.length} câu yếu'),
+                          )
+                        else if (_isWeakShadowingMode)
+                          TextButton(
+                            onPressed: () => _loadSentences(weakOnly: false),
+                            child: const Text('Luyện chung'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -1109,106 +1181,174 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final dlg in _dialogues)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () async {
-                      _stopAllAudio();
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DialoguePracticeScreen(
-                            dialogue: dlg,
-                            speakingService: _speakingService,
-                            initialAccent: _accent,
+              Card(
+                color: const Color(0xFF10B981).withValues(alpha: 0.09),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.forum_rounded,
+                        color: Color(0xFF10B981),
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Đã đóng vai hoàn thành ${_progress.completedDialoguesCount} / ${_dialogues.length} hội thoại',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13.5,
                           ),
                         ),
-                      );
-                      if (mounted) {
-                        _bindSpeakingCallbacks();
-                      }
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              for (final dlg in _dialogues)
+                Builder(
+                  builder: (_) {
+                    final rec = _progress.dialogueProgress[dlg.id];
+                    final bestPct = rec == null
+                        ? null
+                        : (rec.bestAccuracy * 100).round();
+                    return Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () async {
+                          _stopAllAudio();
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => DialoguePracticeScreen(
+                                dialogue: dlg,
+                                speakingService: _speakingService,
+                                speakingRepo: widget.speakingRepo,
+                                initialAccent: _accent,
+                              ),
+                            ),
+                          );
+                          if (mounted) {
+                            _bindSpeakingCallbacks();
+                            final refreshed = await widget.speakingRepo
+                                .getProgress();
+                            if (mounted) {
+                              setState(() => _progress = refreshed);
+                            }
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CefrBadge(level: dlg.cefrLevel),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryColor.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  dlg.topic,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppTheme.primaryColor,
-                                  ),
-                                ),
-                              ),
-                              const Spacer(),
-                              Text(
-                                '${dlg.lines.length} lượt',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Colors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            dlg.titleVi,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            dlg.title,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (dlg.keyExpressions.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: dlg.keyExpressions
-                                  .map(
-                                    (e) => Chip(
-                                      visualDensity: VisualDensity.compact,
-                                      label: Text(
-                                        e,
-                                        style: const TextStyle(fontSize: 11),
+                              Row(
+                                children: [
+                                  CefrBadge(level: dlg.cefrLevel),
+                                  const SizedBox(width: 8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryColor.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      dlg.topic,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.primaryColor,
                                       ),
                                     ),
-                                  )
-                                  .toList(),
-                            ),
-                          ],
-                        ],
+                                  ),
+                                  const Spacer(),
+                                  if (bestPct != null) ...[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.greenColor.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Text(
+                                        '✓ $bestPct%',
+                                        style: const TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.bold,
+                                          color: AppTheme.greenColor,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Text(
+                                    '${dlg.lines.length} lượt',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                dlg.titleVi,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                dlg.title,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (dlg.keyExpressions.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: dlg.keyExpressions
+                                      .map(
+                                        (e) => Chip(
+                                          visualDensity: VisualDensity.compact,
+                                          label: Text(
+                                            e,
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                            ),
+                                          ),
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
             ],
           ),
@@ -1236,7 +1376,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Luyện nói & Phản xạ'),
@@ -1254,6 +1394,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               Tab(icon: Icon(Icons.bolt), text: 'Phản xạ nói'),
               Tab(icon: Icon(Icons.headphones), text: 'Nghe rảnh tay'),
               Tab(icon: Icon(Icons.forum_outlined), text: 'Hội thoại'),
+              Tab(icon: Icon(Icons.hearing_rounded), text: 'Phát âm'),
             ],
           ),
         ),
@@ -1283,6 +1424,10 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                     else
                       _buildAudioLoopTab(_items[_index]),
                     _buildDialoguesTab(),
+                    PronunciationDrillView(
+                      speakingService: _speakingService,
+                      accent: _accent,
+                    ),
                   ],
                 ),
               ),

@@ -7,8 +7,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
 import 'package:vien/core/notifications/notification_service.dart';
+import 'package:vien/features/grammar/domain/grammar_models.dart';
 import 'package:vien/features/review/domain/learning_session_engine.dart';
 import 'package:vien/features/settings/data/settings_repository.dart';
+import 'package:vien/features/speaking/domain/pronunciation_drills.dart';
 
 void main() {
   late AppDatabase db;
@@ -804,6 +806,109 @@ void main() {
       final decoded = UserPreferences.fromJson(prefJson);
       expect(decoded.reminderActiveRecall, isFalse);
       expect(decoded.reminderPauseOnGoalReached, isTrue);
+    });
+
+    test('supports reverseRecall (Vi->En), errorSpot, hidden-title Contrastive, and pronunciation ending notifications', () async {
+      // 1. Reverse Recall (Vi -> En) builds 3 English choices
+      const vocab = NotificationVocabulary(
+        headwordId: 'hw-rev',
+        studyItemId: 'si-rev',
+        spelling: 'resilient',
+        ipa: '/rɪˈzɪliənt/',
+        meaning: 'Kiên cường, bền bỉ',
+        cefrLevel: 'B2',
+        status: 'review',
+      );
+      expect(
+        vocab.resolveCardStyle(exposureNumber: 4),
+        NotificationCardStyle.reverseRecall,
+      );
+      final revQuiz = buildNotificationQuizOptions(
+        item: vocab,
+        style: NotificationCardStyle.reverseRecall,
+        distractors: const [
+          DistractorEntry(
+            id: 'd1',
+            title: 'reluctant',
+            partOfSpeech: 'adjective',
+            meaningVi: 'Miễn cưỡng',
+            definitionEn: 'Unwilling',
+            cefrLevel: 'B2',
+          ),
+          DistractorEntry(
+            id: 'd2',
+            title: 'relevant',
+            partOfSpeech: 'adjective',
+            meaningVi: 'Liên quan',
+            definitionEn: 'Connected',
+            cefrLevel: 'B2',
+          ),
+        ],
+        random: Random(3),
+      );
+      expect(revQuiz, isNotNull);
+      expect(revQuiz!.options, containsAll(['resilient', 'reluctant', 'relevant']));
+      expect(revQuiz.options[revQuiz.correctIndex], 'resilient');
+      expect(
+        vocab.buildNotificationTitle(style: NotificationCardStyle.reverseRecall),
+        contains('Chọn đúng từ tiếng Anh'),
+      );
+
+      // 2. Grammar errorSpot & hidden-title Contrastive mode
+      const errEx = GrammarExercise(
+        id: 'ex-err-1',
+        type: GrammarExerciseType.errorSpot,
+        prompt: 'Tìm cụm sai:',
+        explanation: 'Ngôi 3 số ít dùng doesn\'t.',
+        segments: ['She', "don't", 'like', 'coffee.'],
+        errorIndex: 1,
+        correction: "doesn't",
+      );
+      final errQuiz = buildGrammarNotificationQuizOptions(errEx, random: Random(5));
+      expect(errQuiz, isNotNull);
+      expect(errQuiz!.options, hasLength(3));
+      expect(errQuiz.options[errQuiz.correctIndex], "don't");
+
+      const dummyLesson = GrammarLesson(
+        id: 'gram-a1-present-simple',
+        cefrLevel: 'A1',
+        title: 'Hiện tại đơn',
+        subtitle: '',
+        summary: '',
+        formulas: ['S + V(s/es)'],
+        usages: [],
+        commonMistakes: [],
+        examples: [],
+        exercises: [errEx],
+      );
+      final hiddenItem = NotificationGrammarItem(
+        lesson: dummyLesson,
+        exercise: errEx,
+        quiz: errQuiz,
+        hideLessonTitle: true,
+      );
+      expect(hiddenItem.buildNotificationTitle(), isNot(contains('Hiện tại đơn')));
+      expect(hiddenItem.buildNotificationTitle(), contains('Tìm lỗi sai ngữ pháp'));
+
+      // 3. Pronunciation ending-sound notification (-ed & -s/-es)
+      final pronCard = NotificationPronunciationItem.fromEnding(
+        EndingSoundItem.edItems.firstWhere((e) => e.inflectedWord == 'watched'),
+      );
+      expect(pronCard.quiz.options, const ['/t/', '/d/', '/ɪd/']);
+      expect(pronCard.quiz.correctIndex, 0);
+      final pronPayload = pronCard.buildPayload();
+      final parsedPron = NotificationPayload.parse(pronPayload);
+      expect(parsedPron, isNotNull);
+      expect(parsedPron!.isPronunciation, isTrue);
+      expect(parsedPron.targetId, 'watched');
+      expect(parsedPron.correctChoiceIndex, 0);
+
+      final handledPron = await notifService.handleNotificationAction(
+        actionId: NotificationService.choiceActionIds[0],
+        payload: pronPayload,
+        showFeedback: false,
+      );
+      expect(handledPron, isTrue);
     });
   });
 }

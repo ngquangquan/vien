@@ -5,6 +5,7 @@ import '../../../core/speaking/speaking_service.dart';
 import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
+import '../data/speaking_repository.dart';
 import '../domain/dialogue_models.dart';
 import '../domain/speech_evaluator.dart';
 
@@ -13,12 +14,14 @@ enum _DialogueMode { shadowAll, roleplay }
 class DialoguePracticeScreen extends StatefulWidget {
   final SpeakingDialogue dialogue;
   final SpeakingService speakingService;
+  final SpeakingRepository? speakingRepo;
   final TtsAccent initialAccent;
 
   const DialoguePracticeScreen({
     super.key,
     required this.dialogue,
     required this.speakingService,
+    this.speakingRepo,
     this.initialAccent = TtsAccent.us,
   });
 
@@ -216,6 +219,16 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
     }
     _stopAllAudio();
     if (_roleplayIndex + 1 >= widget.dialogue.lines.length) {
+      final avg = _turnAccuracies.isEmpty
+          ? 1.0
+          : _turnAccuracies.reduce((a, b) => a + b) / _turnAccuracies.length;
+      if (widget.speakingRepo != null) {
+        await widget.speakingRepo!.recordDialogueResult(
+          dialogueId: widget.dialogue.id,
+          accuracy: avg,
+        );
+      }
+      if (!mounted || _isDisposed) return;
       setState(() => _roleplayFinished = true);
       return;
     }
@@ -277,6 +290,7 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
       setState(() => _isPlayingRecording = false);
       return;
     }
+    _bindCallbacks();
     final started = await widget.speakingService.playRecording();
     if (!mounted || _isDisposed) return;
     setState(() => _isPlayingRecording = started);
@@ -290,6 +304,7 @@ class _DialoguePracticeScreenState extends State<DialoguePracticeScreen> {
       return;
     }
     if (!await _ensureMicPermission()) return;
+    _bindCallbacks();
     setState(() {
       _sttError = null;
       _sttText = '';

@@ -87,8 +87,16 @@ class _MainScaffoldState extends State<MainScaffold> {
         grammarRepo: _grammarRepo,
         speakingService: _speakingService,
       ),
-      VocabularyListScreen(vocabRepo: widget.vocabRepo),
-      GrammarListScreen(grammarRepo: _grammarRepo),
+      VocabularyListScreen(
+        vocabRepo: widget.vocabRepo,
+        quizRepo: widget.quizRepo,
+        settingsRepo: widget.settingsRepo,
+      ),
+      GrammarListScreen(
+        grammarRepo: _grammarRepo,
+        settingsRepo: widget.settingsRepo,
+        speakingService: _speakingService,
+      ),
       SpeakingHubScreen(
         speakingRepo: _speakingRepo,
         settingsRepo: widget.settingsRepo,

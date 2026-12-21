@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/speaking/speaking_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../review/domain/cloze_helper.dart';
@@ -10,15 +11,17 @@ import '../data/grammar_repository.dart';
 import '../domain/grammar_models.dart';
 import 'grammar_formula_sheet.dart';
 import 'grammar_guided_lesson_screen.dart';
+import 'grammar_visual_widgets.dart';
 
 /// Picks up to [sessionSize] exercises while prioritizing previously missed
-/// exercises ([priorityIds]) and guaranteeing at least one exercise from each
-/// available [GrammarExerciseType] in [all] whenever [sessionSize] allows.
+/// exercises ([priorityIds]) and guaranteeing broad coverage across available
+/// [GrammarExerciseType]s (core types + deep production drills when present).
 List<GrammarExercise> pickSessionExercises(
   List<GrammarExercise> all, {
   int sessionSize = 5,
   Random? random,
   Set<String> priorityIds = const {},
+  bool preferDeepDrill = false,
 }) {
   if (all.length <= sessionSize) {
     return List<GrammarExercise>.from(all)..shuffle(random);
@@ -28,9 +31,31 @@ List<GrammarExercise> pickSessionExercises(
   final picked = <GrammarExercise>[];
   final pickedIds = <String>{};
 
-  // 1. Guarantee coverage of each available exercise type, preferring priority
-  //    (previously missed) exercises within each type first.
-  for (final type in GrammarExerciseType.values) {
+  // 0. If learner already mastered basics (>= 2 stars), guarantee a deep
+  //    production drill (sentenceTransform / viToEn) even in shorter sessions.
+  if (preferDeepDrill) {
+    final deepPool = all.where((e) => e.isDeepProduction).toList();
+    if (deepPool.isNotEmpty) {
+      final priorityDeep = deepPool
+          .where((e) => priorityIds.contains(e.id))
+          .toList();
+      final source = priorityDeep.isNotEmpty ? priorityDeep : deepPool;
+      final chosen = source[rng.nextInt(source.length)];
+      if (pickedIds.add(chosen.id)) {
+        picked.add(chosen);
+      }
+    }
+  }
+
+  // 1. Guarantee coverage of core exercise types first (preferring priority IDs
+  //    within each type), then include a deep production drill if present.
+  const coreTypes = [
+    GrammarExerciseType.wordOrder,
+    GrammarExerciseType.fillBlank,
+    GrammarExerciseType.errorSpot,
+    GrammarExerciseType.conjugation,
+  ];
+  for (final type in coreTypes) {
     if (picked.length >= sessionSize) break;
     final ofType = all.where((e) => e.type == type).toList();
     if (ofType.isEmpty) continue;
@@ -44,7 +69,7 @@ List<GrammarExercise> pickSessionExercises(
     }
   }
 
-  // 2. Add remaining priority (previously missed) exercises next.
+  // 2. Include remaining priority (previously missed) exercises next.
   final remainingPriority = all
       .where((e) => priorityIds.contains(e.id) && !pickedIds.contains(e.id))
       .toList()
@@ -56,7 +81,21 @@ List<GrammarExercise> pickSessionExercises(
     }
   }
 
-  // 3. Fill remaining slots randomly.
+  // 3. Guarantee at least one deep production drill (sentenceTransform / viToEn)
+  //    if slots remain.
+  if (picked.length < sessionSize) {
+    final deepPool = all
+        .where((e) => e.isDeepProduction && !pickedIds.contains(e.id))
+        .toList();
+    if (deepPool.isNotEmpty) {
+      final chosen = deepPool[rng.nextInt(deepPool.length)];
+      if (pickedIds.add(chosen.id)) {
+        picked.add(chosen);
+      }
+    }
+  }
+
+  // 4. Fill remaining slots randomly.
   final remaining = all.where((e) => !pickedIds.contains(e.id)).toList()
     ..shuffle(rng);
   for (final ex in remaining) {
@@ -80,14 +119,22 @@ class GrammarPracticeScreen extends StatefulWidget {
   final GrammarRepository grammarRepo;
 
   /// Optional list of specific exercise IDs to drill (e.g. missed exercises
-  /// inside a single lesson).
+  /// or deep-only drills inside a single lesson).
   final List<String>? onlyExerciseIds;
 
   /// Optional priority exercise IDs (e.g. previously missed or from notification).
   final List<String> priorityExerciseIds;
 
-  /// Optional cross-lesson mistake entries for global "Ôn câu hay sai" mode.
+  /// Optional cross-lesson entries for global "Ôn câu hay sai" mode or
+  /// Contrastive Mixed-Drill mode.
   final List<GrammarMistakeEntry>? mistakeEntries;
+
+  /// When non-null, runs in Contrastive Mixed Mode: hides individual lesson
+  /// titles before checking so learners must rely on context & signal words!
+  final GrammarContrastivePack? contrastivePack;
+
+  /// Optional speaking service to enable post-answer speaking reflex drills.
+  final SpeakingService? speakingService;
 
   const GrammarPracticeScreen({
     super.key,
@@ -95,18 +142,37 @@ class GrammarPracticeScreen extends StatefulWidget {
     required this.grammarRepo,
     this.onlyExerciseIds,
     this.priorityExerciseIds = const [],
-  }) : mistakeEntries = null;
+    this.speakingService,
+  }) : mistakeEntries = null,
+       contrastivePack = null;
 
   const GrammarPracticeScreen.mistakes({
     super.key,
     required List<GrammarMistakeEntry> entries,
     required this.grammarRepo,
+    this.speakingService,
   }) : lesson = null,
        onlyExerciseIds = null,
        priorityExerciseIds = const [],
-       mistakeEntries = entries;
+       mistakeEntries = entries,
+       contrastivePack = null;
 
-  bool get isGlobalMistakeMode => mistakeEntries != null;
+  const GrammarPracticeScreen.contrastive({
+    super.key,
+    required GrammarContrastivePack pack,
+    required List<GrammarMistakeEntry> entries,
+    required this.grammarRepo,
+    this.speakingService,
+  }) : lesson = null,
+       onlyExerciseIds = null,
+       priorityExerciseIds = const [],
+       mistakeEntries = entries,
+       contrastivePack = pack;
+
+  bool get isContrastiveMode => contrastivePack != null;
+  bool get isGlobalMistakeMode =>
+      mistakeEntries != null && contrastivePack == null;
+  bool get isCrossLessonMode => mistakeEntries != null;
 
   @override
   State<GrammarPracticeScreen> createState() => _GrammarPracticeScreenState();
@@ -121,6 +187,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
   int _roundOneTotal = 0;
   int _firstTryCorrectCount = 0;
   int _hintsUsedCount = 0;
+  bool _completedDeepDrill = false;
   final Set<String> _wrongExerciseIds = {};
   final Set<String> _clearedExerciseIds = {};
   final Set<String> _hintedExerciseIds = {};
@@ -146,8 +213,8 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
   // error_spot state
   int? _selectedSegmentIndex;
 
-  // conjugation state
-  final TextEditingController _conjugationController = TextEditingController();
+  // conjugation, sentence_transform & vi_to_en text input state
+  final TextEditingController _textAnswerController = TextEditingController();
 
   @override
   void initState() {
@@ -157,7 +224,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
 
   @override
   void dispose() {
-    _conjugationController.dispose();
+    _textAnswerController.dispose();
     super.dispose();
   }
 
@@ -169,15 +236,17 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
     _index = 0;
     _firstTryCorrectCount = 0;
     _hintsUsedCount = 0;
+    _completedDeepDrill = false;
     _isRetryRound = false;
     _isFinished = false;
     _savedProgress = null;
 
-    if (widget.isGlobalMistakeMode) {
+    if (widget.isCrossLessonMode) {
       final entries = List<GrammarMistakeEntry>.from(widget.mistakeEntries!)
         ..shuffle(_rng);
+      final cap = widget.isContrastiveMode ? entries.length : 10;
       _queue = [
-        for (final e in entries.take(10))
+        for (final e in entries.take(cap))
           _PracticeItem(lesson: e.lesson, exercise: e.exercise),
       ];
     } else {
@@ -227,7 +296,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
     _selectedOption = null;
     _selectedSegmentIndex = null;
     _placedWords = [];
-    _conjugationController.clear();
+    _textAnswerController.clear();
     _hintLevel = autoShowHint ? 1 : 0;
     _eliminatedOptions = {};
     _eliminatedSegments = {};
@@ -252,7 +321,6 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       }
       if (_hintLevel == 0) {
         _hintLevel = 1;
-        // 50/50 elimination for fillBlank
         if (_current.type == GrammarExerciseType.fillBlank &&
             _current.options.length >= 3) {
           final wrongs = _current.options
@@ -265,7 +333,6 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
             _selectedOption = null;
           }
         }
-        // Narrow down segments for errorSpot
         if (_current.type == GrammarExerciseType.errorSpot &&
             _current.segments.length >= 4 &&
             _current.errorIndex != null) {
@@ -280,17 +347,14 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
         }
       } else if (_hintLevel == 1) {
         _hintLevel = 2;
-        // Level 2 for wordOrder: auto-place the next expected word!
         if (_current.type == GrammarExerciseType.wordOrder) {
           final expected = _current.words;
-          // Find first index where _placedWords diverges or ends
           var matchCount = 0;
           while (matchCount < _placedWords.length &&
               matchCount < expected.length &&
               _placedWords[matchCount] == expected[matchCount]) {
             matchCount++;
           }
-          // Return divergent placed words back to available pool
           while (_placedWords.length > matchCount) {
             _availableWords.add(_placedWords.removeLast());
           }
@@ -313,7 +377,9 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       case GrammarExerciseType.fillBlank:
         return _selectedOption ?? '';
       case GrammarExerciseType.conjugation:
-        return _conjugationController.text.trim();
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
+        return _textAnswerController.text.trim();
       case GrammarExerciseType.errorSpot:
         final idx = _selectedSegmentIndex;
         if (idx != null && idx >= 0 && idx < _current.segments.length) {
@@ -336,7 +402,10 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       case GrammarExerciseType.errorSpot:
         ok = _selectedSegmentIndex == _current.errorIndex;
       case GrammarExerciseType.conjugation:
-        ok = _current.isConjugationAnswerCorrect(_conjugationController.text);
+        ok = _current.isConjugationAnswerCorrect(_textAnswerController.text);
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
+        ok = _current.isSentenceAnswerCorrect(_textAnswerController.text);
     }
 
     setState(() {
@@ -347,13 +416,15 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
           _firstTryCorrectCount++;
           if (!_hintedExerciseIds.contains(_current.id)) {
             _clearedExerciseIds.add(_current.id);
+            if (_current.isDeepProduction) {
+              _completedDeepDrill = true;
+            }
           }
         } else {
           _wrongExerciseIds.add(_current.id);
           _retryQueue.add(_currentItem);
         }
       } else if (!ok) {
-        // Still wrong during retry round → must retry again until correct!
         _retryQueue.add(_currentItem);
       }
     });
@@ -368,7 +439,6 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       return;
     }
 
-    // If there are missed questions waiting to be fixed, enter / continue retry round!
     if (_retryQueue.isNotEmpty) {
       final nextBatch = List<_PracticeItem>.from(_retryQueue);
       _retryQueue.clear();
@@ -381,8 +451,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       return;
     }
 
-    // Persist outcomes
-    if (widget.isGlobalMistakeMode) {
+    if (widget.isCrossLessonMode) {
       final processed = <String>{};
       for (final entry in widget.mistakeEntries!) {
         final exId = entry.exercise.id;
@@ -411,6 +480,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       wrongExerciseIds: _wrongExerciseIds.toList(),
       clearedExerciseIds: _clearedExerciseIds.toList(),
       hintsUsed: _hintsUsedCount,
+      completedDeepDrill: _completedDeepDrill,
     );
     if (!mounted) return;
     setState(() {
@@ -428,7 +498,9 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       case GrammarExerciseType.errorSpot:
         return _selectedSegmentIndex != null;
       case GrammarExerciseType.conjugation:
-        return _conjugationController.text.trim().isNotEmpty;
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
+        return _textAnswerController.text.trim().isNotEmpty;
     }
   }
 
@@ -438,6 +510,8 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
       GrammarExerciseType.fillBlank => 'Điền chỗ trống',
       GrammarExerciseType.errorSpot => 'Tìm lỗi sai',
       GrammarExerciseType.conjugation => 'Chia động từ',
+      GrammarExerciseType.sentenceTransform => 'Chuyển đổi câu ⭐',
+      GrammarExerciseType.viToEn => 'Đặt câu Việt → Anh ⭐',
     };
   }
 
@@ -622,7 +696,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
 
   Widget _buildConjugationBody(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final typed = _conjugationController.text.trim();
+    final typed = _textAnswerController.text.trim();
     final previewSentence = (_current.sentence ?? '').replaceAll(
       RegExp(r'_{2,}'),
       typed.isEmpty ? '_____' : '[ $typed ]',
@@ -674,7 +748,7 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
         ),
         const SizedBox(height: 12),
         TextField(
-          controller: _conjugationController,
+          controller: _textAnswerController,
           enabled: !_checked,
           autocorrect: false,
           textInputAction: TextInputAction.done,
@@ -693,6 +767,107 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                   ? AppTheme.amberColor
                   : cs.onSurfaceVariant,
               fontWeight: _hintLevel >= 1
+                  ? FontWeight.bold
+                  : FontWeight.normal,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDeepSentenceBody(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isViToEn = _current.type == GrammarExerciseType.viToEn;
+    final starterHint = _current.buildSentenceStarterHint();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          color: (isViToEn ? const Color(0xFFEC4899) : AppTheme.primaryColor)
+              .withValues(alpha: 0.07),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isViToEn ? 'Câu tiếng Việt cần diễn đạt:' : 'Câu gốc:',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  _current.sourceSentence ?? '',
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    height: 1.4,
+                  ),
+                ),
+                if (_current.keywords.isNotEmpty &&
+                    (isViToEn || _hintLevel >= 1)) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final kw in _current.keywords)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.surface,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Text(
+                            kw,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _textAnswerController,
+          enabled: !_checked,
+          autocorrect: false,
+          minLines: 2,
+          maxLines: 3,
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (_canSubmit && !_checked) _checkAnswer();
+          },
+          decoration: InputDecoration(
+            hintText: isViToEn
+                ? 'Viết câu tiếng Anh hoàn chỉnh...'
+                : 'Viết lại câu sau khi chuyển đổi...',
+            prefixIcon: const Icon(Icons.translate_rounded),
+            helperText: (_hintLevel >= 2 && starterHint != null)
+                ? 'Gợi ý mở đầu: $starterHint'
+                : 'Tự động chấp nhận dạng viết tắt (don\'t / do not) và không khắt khe dấu chấm cuối.',
+            helperMaxLines: 2,
+            helperStyle: TextStyle(
+              color: _hintLevel >= 2
+                  ? AppTheme.amberColor
+                  : cs.onSurfaceVariant,
+              fontWeight: _hintLevel >= 2
                   ? FontWeight.bold
                   : FontWeight.normal,
             ),
@@ -807,7 +982,9 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
     final String verdictTitle = failed
         ? 'Chưa đạt — Cần xem lại lý thuyết!'
         : (passed
-              ? 'Đạt yêu cầu! Nắm bài rất tốt'
+              ? (widget.isContrastiveMode
+                    ? 'Phân biệt rất chuẩn!'
+                    : 'Đạt yêu cầu! Nắm bài rất tốt')
               : 'Cần củng cố thêm (Mục tiêu ≥ 80%)');
 
     return Scaffold(
@@ -867,14 +1044,14 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                   if (_hintsUsedCount > 0) ...[
                     const SizedBox(height: 4),
                     Text(
-                      widget.isGlobalMistakeMode
+                      widget.isCrossLessonMode
                           ? 'Số câu có dùng gợi ý: $_hintsUsedCount (giữ lại để bạn tự làm lại không cần gợi ý).'
                           : 'Số câu có dùng gợi ý: $_hintsUsedCount',
                       style: const TextStyle(fontSize: 13, color: Colors.grey),
                       textAlign: TextAlign.center,
                     ),
                   ],
-                  if (!widget.isGlobalMistakeMode) ...[
+                  if (!widget.isCrossLessonMode) ...[
                     const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -918,7 +1095,13 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                           icon: const Icon(Icons.menu_book_rounded),
                           label: const Text('Học lại bài giảng'),
                         ),
-                      if (!widget.isGlobalMistakeMode &&
+                      if (widget.isContrastiveMode)
+                        ElevatedButton.icon(
+                          onPressed: () => setState(_startNewSession),
+                          icon: const Icon(Icons.shuffle),
+                          label: const Text('Luyện lại bộ phân biệt này'),
+                        )
+                      else if (!widget.isGlobalMistakeMode &&
                           widget.lesson != null &&
                           widget.lesson!.exercises.length > total)
                         ElevatedButton.icon(
@@ -954,29 +1137,37 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
     final cs = Theme.of(context).colorScheme;
     final canUpgradeHint =
         _hintLevel == 0 ||
-        (_hintLevel == 1 && _current.type == GrammarExerciseType.wordOrder);
+        (_hintLevel == 1 &&
+            (_current.type == GrammarExerciseType.wordOrder ||
+                _current.isDeepProduction));
+    final hideLessonTitle = widget.isContrastiveMode && !_checked;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(
           _isRetryRound
               ? 'Sửa lại câu sai (${_index + 1}/$total)'
-              : (widget.isGlobalMistakeMode
-                    ? 'Ôn câu hay sai (${_index + 1}/$total)'
-                    : '${_currentLesson.title} (${_index + 1}/$total)'),
+              : (widget.isContrastiveMode
+                    ? 'Phân biệt (${_index + 1}/$total)'
+                    : (widget.isGlobalMistakeMode
+                          ? 'Ôn câu hay sai (${_index + 1}/$total)'
+                          : '${_currentLesson.title} (${_index + 1}/$total)')),
         ),
         actions: [
-          TextButton.icon(
-            onPressed: () => showGrammarFormulaSheet(context, _currentLesson),
-            icon: const Icon(Icons.menu_book_outlined, size: 18),
-            label: const Text('Công thức'),
-          ),
+          if (!hideLessonTitle)
+            TextButton.icon(
+              onPressed: () => showGrammarFormulaSheet(context, _currentLesson),
+              icon: const Icon(Icons.menu_book_outlined, size: 18),
+              label: const Text('Công thức'),
+            ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
             value: (_index + 1) / total,
-            color: _isRetryRound ? AppTheme.amberColor : null,
+            color: _isRetryRound
+                ? AppTheme.amberColor
+                : (widget.isContrastiveMode ? const Color(0xFF7C3AED) : null),
           ),
         ),
       ),
@@ -989,6 +1180,43 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.isContrastiveMode && !_isRetryRound) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF7C3AED).withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF7C3AED,
+                          ).withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.compare_arrows_rounded,
+                            size: 18,
+                            color: Color(0xFF7C3AED),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${widget.contrastivePack!.title} — Tự đọc ngữ cảnh & dấu hiệu để chọn đúng thì/cấu trúc!',
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   if (_isRetryRound) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -1072,7 +1300,9 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                                 : (_current.type ==
                                           GrammarExerciseType.wordOrder
                                       ? 'Gợi ý thêm từ'
-                                      : 'Đã hiện gợi ý'),
+                                      : (_current.isDeepProduction
+                                            ? 'Gợi ý mở đầu'
+                                            : 'Đã hiện gợi ý')),
                           ),
                         ),
                     ],
@@ -1107,7 +1337,9 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              _current.buildRuleHint(_currentLesson),
+                              widget.isContrastiveMode
+                                  ? widget.contrastivePack!.focusTip
+                                  : _current.buildRuleHint(_currentLesson),
                               style: const TextStyle(
                                 fontSize: 13.5,
                                 height: 1.4,
@@ -1130,6 +1362,10 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                       context,
                     ),
                     GrammarExerciseType.conjugation => _buildConjugationBody(
+                      context,
+                    ),
+                    GrammarExerciseType.sentenceTransform ||
+                    GrammarExerciseType.viToEn => _buildDeepSentenceBody(
                       context,
                     ),
                   },
@@ -1189,6 +1425,29 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                                 SpeakButton(text: spokenRef, iconSize: 20),
                             ],
                           ),
+                          if (widget.isContrastiveMode) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                'Chủ điểm áp dụng: ${_currentLesson.title}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ),
+                          ],
                           if (!_isCorrect) ...[
                             const SizedBox(height: 8),
                             Text(
@@ -1223,6 +1482,13 @@ class _GrammarPracticeScreenState extends State<GrammarPracticeScreen> {
                             _current.explanation,
                             style: const TextStyle(height: 1.4),
                           ),
+                          if (spokenRef != null &&
+                              widget.speakingService != null)
+                            GrammarSpeakPracticeBar(
+                              expectedSentence: spokenRef,
+                              speakingService: widget.speakingService,
+                              focusTarget: _current.correctAnswer,
+                            ),
                           if (!_isCorrect) ...[
                             const SizedBox(height: 8),
                             Row(

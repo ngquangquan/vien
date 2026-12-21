@@ -92,12 +92,22 @@ void main() {
       expect(actualIds.containsAll(requiredIds), isTrue);
 
       var conjugationCount = 0;
+      var deepTransformCount = 0;
+      var deepViToEnCount = 0;
+      var timelineCount = 0;
+      var breakdownCount = 0;
       for (final lesson in lessons) {
         expect(lesson.title, isNotEmpty);
         expect(lesson.formulas, isNotEmpty);
         expect(lesson.examples, isNotEmpty);
         expect(lesson.effectiveTeachingSteps, isNotEmpty);
         expect(lesson.exercises.length, greaterThanOrEqualTo(8));
+        if (lesson.timelineKey != null && lesson.timelineKey!.isNotEmpty) {
+          timelineCount++;
+        }
+        if (lesson.examples.any((e) => e.breakdown.isNotEmpty)) {
+          breakdownCount++;
+        }
 
         final types = lesson.exercises.map((e) => e.type).toSet();
         expect(
@@ -135,10 +145,24 @@ void main() {
               expect(ex.baseVerb, isNotEmpty);
               expect(ex.correctAnswer, isNotEmpty);
               expect(ex.isConjugationAnswerCorrect(ex.correctAnswer!), isTrue);
+            case GrammarExerciseType.sentenceTransform:
+              deepTransformCount++;
+              expect(ex.sourceSentence, isNotEmpty);
+              expect(ex.correctSentence, isNotEmpty);
+              expect(ex.isSentenceAnswerCorrect(ex.correctSentence!), isTrue);
+            case GrammarExerciseType.viToEn:
+              deepViToEnCount++;
+              expect(ex.sourceSentence, isNotEmpty);
+              expect(ex.correctSentence, isNotEmpty);
+              expect(ex.isSentenceAnswerCorrect(ex.correctSentence!), isTrue);
           }
         }
       }
       expect(conjugationCount, greaterThanOrEqualTo(25));
+      expect(deepTransformCount, 46);
+      expect(deepViToEnCount, 46);
+      expect(timelineCount, 10);
+      expect(breakdownCount, 46);
     });
 
     test('filters lessons by CEFR level and category', () async {
@@ -391,6 +415,161 @@ void main() {
         now: now,
       );
       expect(await repo.getWeakLessonCount(now: now), 3);
+    });
+
+    test('preferredGrammarCefr is independent from preferredCefr and filters notifications', () async {
+      final settingsRepo = SettingsRepository(db);
+      await settingsRepo.savePreferences(
+        const UserPreferences(
+          preferredCefr: ['B2'],
+          preferredGrammarCefr: ['A1'],
+        ),
+      );
+      final loaded = await settingsRepo.getPreferences();
+      expect(loaded.preferredCefr, ['B2']);
+      expect(loaded.preferredGrammarCefr, ['A1']);
+
+      final notifService = NotificationService(
+        db: db,
+        rawGrammarLessonsJson: rawLessonsJson,
+      );
+      // Should pick A1 grammar lesson from preferredGrammarCefr, NOT B2!
+      final items = await notifService.selectGrammarItemsForNotification(limit: 2);
+      expect(items, isNotEmpty);
+      expect(items.every((i) => i.lesson.cefrLevel == 'A1'), isTrue);
+    });
+
+    test('sentenceTransform / viToEn normalize contractions and unlock 3-star mastery', () async {
+      final lesson = (await repo.getLessonById('gram-a1-present-simple'))!;
+      final transform = lesson.exercises.firstWhere(
+        (e) => e.type == GrammarExerciseType.sentenceTransform,
+      );
+      expect(
+        transform.isSentenceAnswerCorrect("she doesn't drink coffee every morning"),
+        isTrue,
+      );
+      expect(
+        transform.isSentenceAnswerCorrect('She does not drink coffee every morning.'),
+        isTrue,
+      );
+
+      final t0 = DateTime(2026, 12, 20, 8, 0);
+      final p1 = await repo.markLessonCompleted(lesson.id, now: t0);
+      expect(p1.masteryStars, 1);
+
+      final p2 = await repo.submitPracticeResult(
+        lessonId: lesson.id,
+        correctCount: 4,
+        totalCount: 5,
+        now: t0.add(const Duration(minutes: 5)),
+      );
+      expect(p2.masteryStars, 2);
+
+      final p3 = await repo.submitPracticeResult(
+        lessonId: lesson.id,
+        correctCount: 5,
+        totalCount: 5,
+        completedDeepDrill: true,
+        now: t0.add(const Duration(minutes: 10)),
+      );
+      expect(p3.masteryStars, 3);
+    });
+
+    test('getContrastiveEntries mixes multiple lessons from a contrastive pack', () async {
+      final pack = GrammarContrastivePack.defaults.first;
+      final entries = await repo.getContrastiveEntries(
+        pack,
+        limit: 6,
+        random: Random(7),
+      );
+      expect(entries, hasLength(6));
+      final lessonIds = entries.map((e) => e.lesson.id).toSet();
+      expect(lessonIds, containsAll(pack.lessonIds));
+    });
+
+    test('passages.json has 20 valid passages across A1-C1 and persists best scores', () async {
+      final rawPassages = await File('assets/seed/grammar/passages.json').readAsString();
+      final pRepo = GrammarRepository(
+        db,
+        rawLessonsJson: rawLessonsJson,
+        rawPassagesJson: rawPassages,
+      );
+      final passages = await pRepo.getPassages();
+      expect(passages, hasLength(20));
+      expect(passages.map((p) => p.cefrLevel).toSet(), {'A1', 'A2', 'B1', 'B2', 'C1'});
+      for (final lvl in ['A1', 'A2', 'B1', 'B2', 'C1']) {
+        expect(passages.where((p) => p.cefrLevel == lvl), hasLength(4));
+      }
+
+      for (final p in passages) {
+        expect(p.title, isNotEmpty);
+        expect(p.translationVi, isNotEmpty);
+        expect(p.blanks, hasLength(5));
+        for (final b in p.blanks) {
+          expect(p.text, contains('___${b.index}___'));
+          expect(b.options, contains(b.correctAnswer));
+          expect(b.explanation, isNotEmpty);
+          expect(b.grammarFocus, isNotEmpty);
+        }
+        expect(p.completedEnglishText, isNot(contains('___')));
+      }
+
+      await pRepo.savePassageScore(passages.first.id, 0.8);
+      await pRepo.savePassageScore(passages.first.id, 0.6); // should keep best 0.8
+      final scores = await pRepo.getPassageBestScores();
+      expect(scores[passages.first.id], 0.8);
+    });
+
+    test('placement test, level exam, passed levels, category stats, and preferDeepDrill work', () async {
+      final placement = await repo.buildPlacementTest(random: Random(11));
+      expect(placement, hasLength(15));
+      expect(placement.map((e) => e.lesson.cefrLevel).toSet(), {
+        'A1',
+        'A2',
+        'B1',
+        'B2',
+        'C1',
+      });
+
+      final a1Exam = await repo.buildLevelExam('A1', random: Random(11));
+      expect(a1Exam, hasLength(12));
+      expect(a1Exam.every((e) => e.lesson.cefrLevel == 'A1'), isTrue);
+
+      await repo.markLevelPassed('A1');
+      await repo.markLevelPassed('a2');
+      final passed = await repo.getPassedLevels();
+      expect(passed, containsAll({'A1', 'A2'}));
+
+      // Category mastery stats cover all 6 tracks and reflect earned stars & mistakes
+      await repo.submitPracticeResult(
+        lessonId: 'gram-a1-present-simple',
+        correctCount: 5,
+        totalCount: 5,
+        completedDeepDrill: true,
+      );
+      await repo.addMistakeExercise(
+        lessonId: 'gram-a1-be-sentence-basics',
+        exerciseId: 'ex-a1-be-1',
+      );
+      final stats = await repo.getCategoryMasteryStats();
+      expect(stats, hasLength(6));
+      final tenseStat = stats.firstWhere((s) => s.category.id == 'tenses');
+      expect(tenseStat.earnedStars, 3);
+      final basicsStat = stats.firstWhere(
+        (s) => s.category.id == 'sentence_basics',
+      );
+      expect(basicsStat.mistakeCount, 1);
+
+      // preferDeepDrill guarantees a deep production item when lesson has them
+      final psLesson = (await repo.getLessonById('gram-a1-present-simple'))!;
+      final deepPicked = pickSessionExercises(
+        psLesson.exercises,
+        sessionSize: 3,
+        preferDeepDrill: true,
+        random: Random(3),
+      );
+      expect(deepPicked, hasLength(3));
+      expect(deepPicked.any((e) => e.isDeepProduction), isTrue);
     });
   });
 }

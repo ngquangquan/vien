@@ -84,6 +84,10 @@ class StudyAnalytics {
   /// Number of items due on each day starting today (`[0]` includes overdue).
   final List<int> next7DaysDue;
 
+  /// Completed review/quiz events over the past 7 days (`[0]` = 6 days ago,
+  /// `[6]` = today).
+  final List<int> past7DaysReviews;
+
   /// Empirical recall accuracy in `[0.0, 1.0]` over the past 30 days, or
   /// `null` if no review events exist yet.
   final double? retentionRate30d;
@@ -91,12 +95,14 @@ class StudyAnalytics {
 
   const StudyAnalytics({
     required this.next7DaysDue,
+    this.past7DaysReviews = const [0, 0, 0, 0, 0, 0, 0],
     required this.retentionRate30d,
     required this.totalReviews30d,
   });
 
   static const empty = StudyAnalytics(
     next7DaysDue: [0, 0, 0, 0, 0, 0, 0],
+    past7DaysReviews: [0, 0, 0, 0, 0, 0, 0],
     retentionRate30d: null,
     totalReviews30d: 0,
   );
@@ -1558,12 +1564,15 @@ class ReviewRepository {
     final ev = db.reviewEvents;
     final eventRows =
         await (db.selectOnly(ev)
-              ..addColumns([ev.isCorrect, ev.studyMode])
+              ..addColumns([ev.isCorrect, ev.studyMode, ev.answeredAtMs])
               ..where(
                 ev.answeredAtMs.isBiggerOrEqualValue(cutoff30dMs) &
                     ev.isCorrect.isNotNull(),
               ))
             .get();
+
+    final past7Start = startOfToday.subtract(const Duration(days: 6));
+    final past7Buckets = List<int>.filled(7, 0);
 
     var total = 0;
     var correct = 0;
@@ -1576,10 +1585,21 @@ class ReviewRepository {
       }
       total++;
       if (row.read(ev.isCorrect) == 1) correct++;
+
+      final answeredMs = row.read(ev.answeredAtMs);
+      if (answeredMs != null) {
+        final dt = DateTime.fromMillisecondsSinceEpoch(answeredMs);
+        final day = DateTime(dt.year, dt.month, dt.day);
+        final diff = day.difference(past7Start).inDays;
+        if (diff >= 0 && diff < 7) {
+          past7Buckets[diff]++;
+        }
+      }
     }
 
     return StudyAnalytics(
       next7DaysDue: buckets,
+      past7DaysReviews: past7Buckets,
       retentionRate30d: total == 0 ? null : correct / total,
       totalReviews30d: total,
     );

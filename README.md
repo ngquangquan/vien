@@ -1,6 +1,6 @@
 # VIEN — English Learning App
 
-> **Ứng dụng học tiếng Anh offline** với từ điển CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, thông báo trắc nghiệm gợi nhớ chủ động (A/B/C), luyện ngữ pháp, luyện nói / shadowing và quản lý cụm từ / thành ngữ.
+> **Ứng dụng học tiếng Anh 6 kỹ năng 100% offline** với từ điển Oxford CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, lộ trình ngữ pháp 46 bài có bài giảng tương tác & 20 đoạn văn ngữ cảnh, luyện nghe chép chính tả (Dictation), luyện nói / phát âm Minimal Pairs & âm cuối `-ed/-s`, đọc hiểu + tự dán bài đọc, luyện viết chủ động theo từ vựng vừa học, và thông báo trắc nghiệm chủ động (A/B/C).
 
 ---
 
@@ -8,17 +8,19 @@
 
 | Tính năng | Mô tả |
 |-----------|-------|
-| 📖 Từ điển CEFR | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, lọc trạng thái học (*Chưa học / Đang học / Từ khó / Đã thuộc*) & đưa thẳng vào nhóm học |
-| 📚 Đọc hiểu (A1–C1) | 20 bài đọc phân cấp theo chủ đề, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS, dịch song ngữ & câu hỏi hiểu bài |
-| 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** (tự trộn từ đơn, phrasal verbs, collocations & idioms) qua các bậc khó dần + chế độ **Ôn nhanh (~8 thẻ)** + tự chấm điểm |
-| 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) từng từ & từng bài ngữ pháp, tự chống dồn bài ôn |
+| 📖 Từ điển CEFR & Xếp loại | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, lọc trạng thái học, **Kiểm tra xếp loại Từ vựng (15 câu A1→C1)** & đưa thẳng vào nhóm học |
+| 📝 Ngữ pháp chuyên sâu (A1–C1) | **46 bài học / 6 chặng dễ → khó** (**479 bài tập** đủ 6 dạng kể cả Chuyển đổi câu & Việt→Anh, **46/46 sơ đồ màu S-V-O**, trục thời gian 12 thì, bài giảng tương tác, sổ tay 12 thì & động từ bất quy tắc, **8 bộ Phân biệt cặp dễ nhầm**, **20 đoạn văn ngữ cảnh Cloze**, **Xếp loại & Thi vượt mốc CEFR**, chấm sao 1–3⭐, tách riêng trình độ `preferredGrammarCefr` & tích hợp sâu vào Ôn tập hôm nay) |
+| 🎧 Luyện Nghe (Listening) | **Chép chính tả (Dictation)** 2 chế độ (*Gõ phím* / *Ghép từ*), chọn giọng US/UK & tốc độ chậm, gợi ý 2 cấp, chấm từng từ LCS, lưu câu yếu; cùng **Nghe hiểu ẩn văn bản** cho 20 bài đọc |
+| 📚 Đọc hiểu & Custom Reader | **20 bài đọc hiểu A1–C1** + **Dán bài tiếng Anh bất kỳ**, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS từng đoạn, chế độ *Nghe ẩn chữ → mở Transcript*, dịch song ngữ & câu hỏi hiểu bài |
+| 🗣️ Luyện nói, Hội thoại & Phát âm | **24 hội thoại đóng vai** + Shadowing + Phản xạ nói + Nghe rảnh tay + **Luyện phát âm cho người Việt** (*30 cặp âm dễ nhầm Minimal Pairs* `/ɪ/-/iː/`, `/θ/-/s/`, `/ʃ/-/s/`, `/æ/-/e/`, `/l/-/n,r/` + *24 bài phân loại âm cuối `-ed` & `-s/-es`*); chấm phát âm từng từ (hỗ trợ số ↔ chữ, rút gọn), lưu điểm TB & câu yếu |
+| ✍️ Luyện Viết & Nhật ký | Tự gợi ý **2–3 từ vựng vừa học FSRS** + **1 cấu trúc ngữ pháp** để viết đoạn ngắn; nhận diện trực tiếp cả dạng chia (`inflections`), nghe lại đoạn tự viết bằng TTS & lưu vào **Sổ câu tự viết** |
+| 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** kết hợp ngữ pháp & phân biệt dễ nhầm + chế độ **Ôn nhanh (~8 thẻ)** + tự điều tiết từ mới theo 3 mức ưu tiên ôn yếu (`Củng cố` / `Cân bằng` / `Mở rộng`) |
+| 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) cho cả từ vựng & ngữ pháp (kèm hậu quả ôn lại sau 6 giờ khi làm sai) |
 | 🔍 Kiểm tra chéo & Từ khó | Chèn ~10% kiểm tra ngẫu nhiên từ đã thuộc; tự gắn cờ **Từ khó (Leech)** sau ≥ 4 lần quên kèm ghi chú **Mẹo nhớ (Mnemonic)** |
-| 🔔 Thông báo trắc nghiệm | Ưu tiên 4 tầng, câu hỏi **trắc nghiệm 3 đáp án A / B / C** ngay trên thông báo (chọn nghĩa hoặc điền từ vào chỗ trống) kèm phản hồi đúng/sai tức thì (cả khi app đóng) và tùy chọn tạm nghỉ khi đạt mục tiêu ngày |
-| 📊 Dự báo & Thống kê | Biểu đồ dự báo số từ cần ôn trong **7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** trên màn hình chính |
-| 🗣️ Luyện nói & Shadowing | Nghe mẫu, nhận diện giọng nói đánh giá phát âm từng từ, tích hợp tập nói ngay trên thẻ ôn tập |
-| 📝 Ngữ pháp (A1–C1) | **40 bài học** & **320 bài tập** (điền từ, sắp xếp câu, tìm lỗi sai) theo lịch ôn FSRS |
-| 💬 Cụm từ, Phrasal Verbs & Quiz | **529 idioms**, **239 phrasal verbs**, **150 collocations** (A2–C1) cùng ngân hàng quiz trắc nghiệm CEFR |
-| 💾 Backup / Restore | Xuất nhập JSON offline (tương thích ngược schema v1/v2/v3), chế độ merge hoặc replace |
+| 💬 Cụm từ & Quiz đa chế độ | **529 idioms**, **239 phrasal verbs**, **150 collocations** (A2–C1) + **5.469 câu Quiz** với 4 chế độ (*Từ vựng · Nghe chọn · Điền vào câu · Cụm từ & Idioms*) và **vòng sửa câu sai cuối phiên** |
+| 🔔 Thông báo trắc nghiệm đa dạng | Trắc nghiệm **3 đáp án A / B / C** ngay trên thanh thông báo (cả khi app đóng): từ vựng (*Anh→Việt · Việt→Anh · Điền vào câu*), ngữ pháp (*Điền từ · Tìm lỗi sai · Phân biệt cặp dễ nhầm ẩn tên thì*), và **Phát âm đuôi `-ed` / `-s/-es`** (`/t/-/d/-/ɪd/`, `/s/-/z/-/ɪz/`), phản hồi tức thì & đồng bộ FSRS |
+| 📊 Bản đồ 6 kỹ năng & Hoạt động tuần | **Bản đồ tiến độ 6 kỹ năng** (*Từ vựng · Ngữ pháp · Nghe · Nói · Đọc · Viết*), biểu đồ **Hoạt động 7 ngày qua**, **Dự báo ôn 7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** trên Trang chủ |
+| 💾 Backup / Restore | Xuất nhập JSON offline đầy đủ (tương thích ngược v1/v2/v3, tự động bao gồm tiến độ ngữ pháp, nghe–nói, bài đọc tự nhập & sổ viết), chế độ merge hoặc replace |
 | 🌙 Dark mode | Material 3 tự động theo giao diện hệ thống, hỗ trợ cả mobile và màn hình rộng |
 
 ---
@@ -60,9 +62,11 @@ lib/
     │   ├── data/                # ReviewRepository (session planner, FSRS persistence, analytics)
     │   ├── domain/              # LearningSessionEngine, AutoGrader, FsrsScheduler, ClozeHelper
     │   └── presentation/        # ReviewScreen (working set, choices, cloze, dictation, mnemonic, speaking)
-    ├── grammar/                 # Grammar lessons & sentence ordering practice
-    ├── speaking/                # Shadowing & dialogue practice + SpeechEvaluator
-    ├── quiz/                    # Multiple-choice quiz
+    ├── grammar/                 # 46 lessons, guided teaching, 6 exercise types, passages, placement/gate exams, 6-track map
+    ├── listening/               # Dictation (typing & word bank) + Listening Comprehension hub
+    ├── speaking/                # Shadowing, reflex, audio loop, 24 dialogues, pronunciation drills (Minimal Pairs + -ed/-s), progress & SpeechEvaluator
+    ├── writing/                 # Active Writing Studio (inflection-aware target matching) & persistent Journal
+    ├── quiz/                    # Multi-mode quiz (vocab, listening, cloze, phrases) + mistake retry + VocabPlacementScreen
     ├── tags/                    # Tag management
     └── settings/                # User preferences, reminder settings, backup UI
 ```
@@ -118,13 +122,14 @@ assets/seed/
 │   ├── phrasal_verbs.json     ← 239 cụm động từ (A2–C1)
 │   └── collocations.json      ← 150 cụm từ cố định (A2–C1)
 ├── grammar/
-│   └── lessons.json           ← 40 bài học ngữ pháp A1–C1 (load trực tiếp qua rootBundle)
+│   ├── lessons.json           ← 46 bài học ngữ pháp A1–C1 (479 bài tập, load qua rootBundle)
+│   └── passages.json          ← 20 đoạn văn ngữ cảnh Cloze A1–C1 (100 ô trống)
 ├── reading/
 │   └── passages.json          ← 20 bài đọc hiểu A1–C1 (load trực tiếp qua rootBundle)
 ├── speaking/
-│   └── dialogues.json         ← Hội thoại luyện nói (load trực tiếp qua rootBundle)
+│   └── dialogues.json         ← 24 hội thoại luyện nói (load trực tiếp qua rootBundle)
 └── questions/
-    └── general.json           ← Câu hỏi quiz
+    └── general.json           ← 5.469 câu hỏi quiz từ vựng
 ```
 
 ### Cách thêm từ mới
@@ -241,7 +246,7 @@ Bộ test bao gồm:
 - **Database & Migrations** — Schema v1 → v2 → v3, foreign keys, idempotent seeding
 - **Learning Engine & FSRS** — Working set cuốn chiếu, AutoGrader, FSRS stability/difficulty/retrievability, Cloze + inflections, Damerau–Levenshtein typo tolerance, mnemonic, 7-day forecast & retention analytics
 - **Notifications** — Cron parser, chọn từ 4 tầng ưu tiên, active-recall formatting, xử lý nút **Nhớ rồi / Quên** trực tiếp trên DB
-- **Repositories, Grammar, Speaking & Backup** — Round-trip backup/restore v1–v3, speech evaluation, widget flow tests
+- **Repositories, Grammar, Listening, Speaking, Writing & Backup** — Round-trip backup/restore v1–v3, speech evaluation, dictation, pronunciation drills, custom reader, vocab/grammar placement tests, writing journal & widget flow tests (116+ tests)
 
 ---
 

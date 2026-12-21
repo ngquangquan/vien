@@ -38,6 +38,7 @@ Future<void> backgroundRescheduleReminders() async {
         body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
         payload: '/review',
         preferredCefr: prefs.preferredCefr,
+        preferredGrammarCefr: prefs.preferredGrammarCefr,
         includeIdioms: prefs.reminderIncludeIdioms,
         includeGrammar: prefs.reminderIncludeGrammar,
         spacedRepetition: prefs.reminderSpacedRepetition,

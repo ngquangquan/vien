@@ -15,12 +15,14 @@ class ReadingDetailScreen extends StatefulWidget {
   final ReadingPassage passage;
   final ReadingRepository readingRepo;
   final VocabularyRepository vocabRepo;
+  final bool initialListeningMode;
 
   const ReadingDetailScreen({
     super.key,
     required this.passage,
     required this.readingRepo,
     required this.vocabRepo,
+    this.initialListeningMode = false,
   });
 
   @override
@@ -36,6 +38,9 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
   bool _showVietnamese = false;
   bool _slowAudio = false;
   bool _isSpeakingPassage = false;
+  int _speakRunId = 0;
+  late bool _hideTextForListening;
+  TtsAccent _accent = TtsAccent.us;
 
   // Comprehension quiz state
   final Map<String, int> _selectedAnswers = {};
@@ -44,11 +49,13 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _hideTextForListening = widget.initialListeningMode;
     _loadHighlights();
   }
 
   @override
   void dispose() {
+    _speakRunId++;
     _disposeRecognizers();
     TtsService().stop();
     super.dispose();
@@ -67,18 +74,59 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
     setState(() => _highlights = map);
   }
 
+  List<String> _buildSpeakableChunks() {
+    final chunks = <String>[];
+    for (final p in widget.passage.paragraphs) {
+      final text = p.en.trim();
+      if (text.isEmpty) continue;
+      if (text.length <= 1200) {
+        chunks.add(text);
+        continue;
+      }
+      // Split very long pasted paragraphs by sentence so Android TTS buffer
+      // limits (~4000 chars) are never hit and Stop responds quickly.
+      final sentences = text.split(RegExp(r'(?<=[.!?])\s+'));
+      final buf = StringBuffer();
+      for (final s in sentences) {
+        if (buf.length + s.length > 900 && buf.isNotEmpty) {
+          chunks.add(buf.toString().trim());
+          buf.clear();
+        }
+        buf.write(s);
+        buf.write(' ');
+      }
+      if (buf.isNotEmpty) chunks.add(buf.toString().trim());
+    }
+    return chunks;
+  }
+
   Future<void> _toggleSpeakPassage() async {
     if (_isSpeakingPassage) {
+      _speakRunId++;
       await TtsService().stop();
       if (mounted) setState(() => _isSpeakingPassage = false);
       return;
     }
+    final runId = ++_speakRunId;
+    final chunks = _buildSpeakableChunks();
+    if (chunks.isEmpty) return;
+
     setState(() => _isSpeakingPassage = true);
-    await TtsService().speakAndWait(
-      widget.passage.fullEnglishText,
-      customRate: _slowAudio ? 0.38 : 0.5,
-    );
-    if (mounted) setState(() => _isSpeakingPassage = false);
+    for (var i = 0; i < chunks.length; i++) {
+      if (!mounted || _speakRunId != runId) return;
+      await TtsService().speakAndWait(
+        chunks[i],
+        accent: _accent,
+        customRate: _slowAudio ? 0.38 : 0.5,
+      );
+      if (!mounted || _speakRunId != runId) return;
+      if (i + 1 < chunks.length) {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+      }
+    }
+    if (mounted && _speakRunId == runId) {
+      setState(() => _isSpeakingPassage = false);
+    }
   }
 
   Future<void> _onTapWord(String token) async {
@@ -347,7 +395,10 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
       totalCount: questions.length,
     );
     if (!mounted) return;
-    setState(() => _quizSubmitted = true);
+    setState(() {
+      _quizSubmitted = true;
+      _hideTextForListening = false; // Auto-reveal transcript after submitting
+    });
   }
 
   @override
@@ -366,6 +417,19 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
       appBar: AppBar(
         title: Text(passage.topic),
         actions: [
+          IconButton(
+            onPressed: () =>
+                setState(() => _hideTextForListening = !_hideTextForListening),
+            tooltip: _hideTextForListening
+                ? 'Hiện văn bản (Transcript)'
+                : 'Chế độ Nghe hiểu (Ẩn chữ)',
+            icon: Icon(
+              _hideTextForListening
+                  ? Icons.visibility_outlined
+                  : Icons.headphones_rounded,
+              color: _hideTextForListening ? AppTheme.primaryColor : null,
+            ),
+          ),
           IconButton(
             onPressed: () => setState(() => _showVietnamese = !_showVietnamese),
             tooltip: _showVietnamese ? 'Ẩn bản dịch' : 'Hiện bản dịch tiếng Việt',
@@ -427,119 +491,233 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                     selected: _slowAudio,
                     onSelected: (v) => setState(() => _slowAudio = v),
                   ),
+                  FilterChip(
+                    label: Text(_accent == TtsAccent.us ? 'Giọng US' : 'Giọng UK'),
+                    selected: _accent == TtsAccent.uk,
+                    onSelected: (v) => setState(
+                      () => _accent = v ? TtsAccent.uk : TtsAccent.us,
+                    ),
+                  ),
+                  FilterChip(
+                    label: Text(
+                      _hideTextForListening ? 'Đang ẩn chữ' : 'Nghe ẩn chữ',
+                    ),
+                    selected: _hideTextForListening,
+                    onSelected: (v) =>
+                        setState(() => _hideTextForListening = v),
+                  ),
                 ],
               ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                children: [
-                  _legendDot(AppTheme.primaryColor, 'Từ đang học'),
-                  _legendDot(AppTheme.redColor, 'Từ khó'),
-                  _legendDot(AppTheme.greenColor, 'Đã thuộc'),
-                  _legendDot(AppTheme.amberColor, 'Từ khóa bài'),
-                ],
-              ),
+              if (!_hideTextForListening) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    _legendDot(AppTheme.primaryColor, 'Từ đang học'),
+                    _legendDot(AppTheme.redColor, 'Từ khó'),
+                    _legendDot(AppTheme.greenColor, 'Đã thuộc'),
+                    _legendDot(AppTheme.amberColor, 'Từ khóa bài'),
+                  ],
+                ),
+              ],
               const SizedBox(height: 14),
 
-              // Interactive paragraphs
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var i = 0; i < passage.paragraphs.length; i++) ...[
-                        Text.rich(
-                          _buildInteractiveParagraph(
-                            context,
-                            passage.paragraphs[i].en,
-                          ),
+              // Interactive paragraphs OR Listening-first hidden transcript card
+              if (_hideTextForListening)
+                Card(
+                  color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.headphones_rounded,
+                          size: 46,
+                          color: AppTheme.primaryColor,
                         ),
-                        if (_showVietnamese) ...[
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: cs.surfaceContainerHighest.withValues(
-                                alpha: 0.45,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              passage.paragraphs[i].vi,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: cs.onSurfaceVariant,
-                                height: 1.5,
-                              ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Chế độ Nghe hiểu · Văn bản đang ẩn',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Hãy bấm "Nghe toàn bài" ở trên và trả lời các câu hỏi bên dưới. Sau khi nộp bài, toàn bộ văn bản (Transcript) sẽ tự mở để bạn đối chiếu!',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: cs.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 14),
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              setState(() => _hideTextForListening = false),
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: const Text('Mở văn bản (Transcript) ngay'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < passage.paragraphs.length; i++) ...[
+                          Text.rich(
+                            _buildInteractiveParagraph(
+                              context,
+                              passage.paragraphs[i].en,
                             ),
                           ),
+                          if (_showVietnamese &&
+                              passage.paragraphs[i].vi.trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: cs.surfaceContainerHighest.withValues(
+                                  alpha: 0.45,
+                                ),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                passage.paragraphs[i].vi,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: cs.onSurfaceVariant,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (i < passage.paragraphs.length - 1)
+                            const SizedBox(height: 16),
                         ],
-                        if (i < passage.paragraphs.length - 1)
-                          const SizedBox(height: 16),
                       ],
-                    ],
+                    ),
                   ),
                 ),
-              ),
 
               const SizedBox(height: 24),
-              const Text(
-                'Câu hỏi đọc hiểu',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 12),
-
-              for (var qi = 0; qi < passage.questions.length; qi++) ...[
-                _buildQuestionCard(context, qi, passage.questions[qi]),
-                const SizedBox(height: 12),
-              ],
-
-              if (_quizSubmitted) ...[
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.greenColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.greenColor),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.emoji_events_outlined,
-                        color: AppTheme.greenColor,
-                        size: 28,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Kết quả: $correctCount/${passage.questions.length} câu đúng (${((correctCount / passage.questions.length) * 100).round()}%)',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
+              if (passage.questions.isEmpty) ...[
+                if (_quizSubmitted)
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.greenColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.greenColor),
+                    ),
+                    child: const Row(
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          color: AppTheme.greenColor,
+                          size: 26,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Đã ghi nhận hoàn thành bài đọc tự nhập!',
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() {
-                          _selectedAnswers.clear();
-                          _quizSubmitted = false;
-                        }),
-                        child: const Text('Làm lại'),
-                      ),
-                    ],
+                      ],
+                    ),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        await widget.readingRepo.savePassageResult(
+                          passageId: passage.id,
+                          correctCount: 1,
+                          totalCount: 1,
+                        );
+                        if (!mounted) return;
+                        setState(() {
+                          _quizSubmitted = true;
+                          _hideTextForListening = false;
+                        });
+                      },
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Đánh dấu đã đọc xong bài này'),
+                    ),
                   ),
-                ),
               ] else ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: answeredAll ? _submitQuiz : null,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: const Text('Nộp bài & Xem giải thích'),
-                  ),
+                const Text(
+                  'Câu hỏi đọc hiểu',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
+                const SizedBox(height: 12),
+
+                for (var qi = 0; qi < passage.questions.length; qi++) ...[
+                  _buildQuestionCard(context, qi, passage.questions[qi]),
+                  const SizedBox(height: 12),
+                ],
+
+                if (_quizSubmitted) ...[
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.greenColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppTheme.greenColor),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.emoji_events_outlined,
+                          color: AppTheme.greenColor,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Kết quả: $correctCount/${passage.questions.length} câu đúng (${((correctCount / passage.questions.length) * 100).round()}%)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() {
+                            _selectedAnswers.clear();
+                            _quizSubmitted = false;
+                          }),
+                          child: const Text('Làm lại'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: answeredAll ? _submitQuiz : null,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Nộp bài & Xem giải thích'),
+                    ),
+                  ),
+                ],
               ],
             ],
           ),

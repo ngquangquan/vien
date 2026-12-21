@@ -35,6 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isLoading = true;
 
   final List<String> _cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  final List<String> _grammarCefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
   @override
   void initState() {
@@ -72,6 +73,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
         payload: '/review',
         preferredCefr: updated.preferredCefr,
+        preferredGrammarCefr: updated.preferredGrammarCefr,
         includeIdioms: updated.reminderIncludeIdioms,
         includeGrammar: updated.reminderIncludeGrammar,
         spacedRepetition: updated.reminderSpacedRepetition,
@@ -100,6 +102,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
         payload: '/review',
         preferredCefr: updated.preferredCefr,
+        preferredGrammarCefr: updated.preferredGrammarCefr,
+        includeIdioms: updated.reminderIncludeIdioms,
+        includeGrammar: updated.reminderIncludeGrammar,
+        spacedRepetition: updated.reminderSpacedRepetition,
+      );
+    }
+  }
+
+  Future<void> _toggleGrammarCefr(String level) async {
+    final list = List<String>.from(_prefs.preferredGrammarCefr);
+    if (list.contains(level)) {
+      list.remove(level);
+    } else {
+      list.add(level);
+    }
+
+    final updated = _prefs.copyWith(preferredGrammarCefr: list);
+    await widget.settingsRepo.savePreferences(updated);
+    if (!mounted) return;
+    setState(() => _prefs = updated);
+
+    if (updated.reminderEnabled) {
+      await widget.notifService.scheduleFromCron(
+        cronExpression: updated.reminderCronExpression,
+        title: 'Đã đến giờ ôn tập tiếng Anh!',
+        body:
+            'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
+        payload: '/review',
+        preferredCefr: updated.preferredCefr,
+        preferredGrammarCefr: updated.preferredGrammarCefr,
         includeIdioms: updated.reminderIncludeIdioms,
         includeGrammar: updated.reminderIncludeGrammar,
         spacedRepetition: updated.reminderSpacedRepetition,
@@ -244,20 +276,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const Text(
-                            'Cấp độ CEFR ưu tiên ôn tập',
+                            'Trình độ Từ vựng (CEFR)',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           const Text(
-                            'Áp dụng cho ôn tập FSRS, ngữ pháp và thông báo nhắc nhở:',
+                            'Áp dụng cho từ vựng, cụm từ, quiz và thông báo từ vựng (để trống = tất cả):',
                             style: TextStyle(color: Colors.grey, fontSize: 12),
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
+                            runSpacing: 4,
                             children: _cefrOptions.map((c) {
                               final isSelected =
                                   _prefs.preferredCefr.contains(c);
@@ -267,6 +300,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 selectedColor: AppTheme.getCefrColor(c)
                                     .withValues(alpha: 0.2),
                                 onSelected: (_) => _toggleCefr(c),
+                              );
+                            }).toList(),
+                          ),
+                          const Divider(height: 24),
+                          const Text(
+                            'Trình độ Ngữ pháp (CEFR — tách riêng)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Độc lập với từ vựng — áp dụng cho lộ trình ngữ pháp, phiên ôn và thông báo ngữ pháp (để trống = học tuần tự A1 → C1):',
+                            style: TextStyle(color: Colors.grey, fontSize: 12),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: _grammarCefrOptions.map((c) {
+                              final isSelected =
+                                  _prefs.preferredGrammarCefr.contains(c);
+                              return FilterChip(
+                                label: Text(c),
+                                selected: isSelected,
+                                selectedColor: const Color(
+                                  0xFFEC4899,
+                                ).withValues(alpha: 0.18),
+                                onSelected: (_) => _toggleGrammarCefr(c),
                               );
                             }).toList(),
                           ),
@@ -310,6 +373,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
                                 payload: '/review',
                                 preferredCefr: updated.preferredCefr,
+                                preferredGrammarCefr:
+                                    updated.preferredGrammarCefr,
                                 includeIdioms: updated.reminderIncludeIdioms,
                                 includeGrammar: updated.reminderIncludeGrammar,
                                 spacedRepetition:

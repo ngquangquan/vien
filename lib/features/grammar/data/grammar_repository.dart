@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/services.dart' show rootBundle;
 
@@ -8,14 +9,18 @@ import '../domain/grammar_models.dart';
 
 class GrammarRepository {
   static const String _lessonsAssetPath = 'assets/seed/grammar/lessons.json';
+  static const String _passagesAssetPath = 'assets/seed/grammar/passages.json';
   static const String _progressSettingKey = 'grammar_progress_v1';
+  static const String _metaSettingKey = 'grammar_meta_v1';
   static const int _remediationDelayMs = 6 * 60 * 60 * 1000; // 6 hours
 
   final AppDatabase db;
   final String? rawLessonsJson;
+  final String? rawPassagesJson;
   List<GrammarLesson>? _cachedLessons;
+  List<GrammarPassage>? _cachedPassages;
 
-  GrammarRepository(this.db, {this.rawLessonsJson});
+  GrammarRepository(this.db, {this.rawLessonsJson, this.rawPassagesJson});
 
   Future<List<GrammarLesson>> getLessons({
     String? cefrLevel,
@@ -115,6 +120,57 @@ class GrammarRepository {
       return (pa.dueAtMs ?? 0).compareTo(pb.dueAtMs ?? 0);
     });
     return due;
+  }
+
+  /// Builds a balanced, shuffled mixed-drill set across all lessons in [pack],
+  /// prioritizing previously missed exercises and deep-thinking items (fill_blank,
+  /// conjugation, error_spot, sentence_transform, vi_to_en).
+  Future<List<GrammarMistakeEntry>> getContrastiveEntries(
+    GrammarContrastivePack pack, {
+    int limit = 8,
+    Random? random,
+  }) async {
+    final rng = random ?? Random();
+    final lessons = await getLessons();
+    final progressMap = await getProgressMap();
+    final byId = {for (final l in lessons) l.id: l};
+
+    final packLessons = [
+      for (final id in pack.lessonIds)
+        if (byId.containsKey(id)) byId[id]!,
+    ];
+    if (packLessons.isEmpty) return const [];
+
+    final perLessonQuota = max(2, (limit / packLessons.length).ceil());
+    final picked = <GrammarMistakeEntry>[];
+    final seenExIds = <String>{};
+
+    for (final lesson in packLessons) {
+      final missedSet =
+          progressMap[lesson.id]?.missedExerciseIds.toSet() ?? const <String>{};
+      final candidates = List<GrammarExercise>.from(lesson.exercises)
+        ..shuffle(rng);
+      // Prioritize missed exercises first, then fill_blank / conjugation / deep production
+      candidates.sort((a, b) {
+        final aMissed = missedSet.contains(a.id) ? 0 : 1;
+        final bMissed = missedSet.contains(b.id) ? 0 : 1;
+        if (aMissed != bMissed) return aMissed.compareTo(bMissed);
+        final aScore = a.type == GrammarExerciseType.wordOrder ? 1 : 0;
+        final bScore = b.type == GrammarExerciseType.wordOrder ? 1 : 0;
+        return aScore.compareTo(bScore);
+      });
+      var taken = 0;
+      for (final ex in candidates) {
+        if (taken >= perLessonQuota) break;
+        if (seenExIds.add(ex.id)) {
+          picked.add(GrammarMistakeEntry(lesson: lesson, exercise: ex));
+          taken++;
+        }
+      }
+    }
+
+    picked.shuffle(rng);
+    return picked.take(limit).toList();
   }
 
   /// Counts grammar lessons currently needing remediation (has missed exercises,
@@ -277,6 +333,7 @@ class GrammarRepository {
     List<String> wrongExerciseIds = const [],
     List<String> clearedExerciseIds = const [],
     int hintsUsed = 0,
+    bool completedDeepDrill = false,
     DateTime? now,
   }) async {
     final nowMs = (now ?? DateTime.now()).millisecondsSinceEpoch;
@@ -362,6 +419,8 @@ class GrammarRepository {
       lessonCompleted: prev?.lessonCompleted ?? false,
       missedExerciseIds: mergedMissed,
       totalAttempts: (prev?.totalAttempts ?? 0) + 1,
+      completedDeepDrills:
+          (prev?.completedDeepDrills ?? false) || completedDeepDrill,
     );
 
     map[lessonId] = updated;
@@ -424,10 +483,241 @@ class GrammarRepository {
       lessonCompleted: prev?.lessonCompleted ?? false,
       missedExerciseIds: existingMissed,
       totalAttempts: (prev?.totalAttempts ?? 0) + 1,
+      completedDeepDrills: prev?.completedDeepDrills ?? false,
     );
 
     map[lessonId] = updated;
     await _saveProgressMap(map, nowMs);
     return updated;
+  }
+
+  /// Computes per-category mastery stats across all 6 grammar tracks so the UI
+  /// can display a 6-track Skill Mastery Map highlighting the weakest area.
+  Future<List<GrammarCategoryStats>> getCategoryMasteryStats() async {
+    final lessons = await getLessons();
+    final progressMap = await getProgressMap();
+    final stats = <GrammarCategoryStats>[];
+
+    for (final cat in GrammarCategoryInfo.all) {
+      final catLessons = lessons.where((l) => l.category == cat.id).toList();
+      var started = 0;
+      var stars = 0;
+      var mistakes = 0;
+      GrammarLesson? weakest;
+      var weakestScore = 999.0;
+
+      for (final l in catLessons) {
+        final p = progressMap[l.id];
+        if (p != null) {
+          if (p.lessonCompleted || p.lastPracticedAtMs != null) started++;
+          stars += p.masteryStars;
+          mistakes += p.missedExerciseIds.length;
+          final score = p.lastAccuracy - (p.missedExerciseIds.length * 0.2);
+          if (score < weakestScore) {
+            weakestScore = score;
+            weakest = l;
+          }
+        } else {
+          weakest ??= l;
+        }
+      }
+
+      stats.add(
+        GrammarCategoryStats(
+          category: cat,
+          totalLessons: catLessons.length,
+          startedLessons: started,
+          earnedStars: stars,
+          maxStars: catLessons.length * 3,
+          mistakeCount: mistakes,
+          weakestLesson: weakest,
+        ),
+      );
+    }
+    return stats;
+  }
+
+  /// Builds a 15-question Placement Test (3 questions per CEFR level A1–C1)
+  /// prioritizing fillBlank, conjugation, and errorSpot items for quick diagnosis.
+  Future<List<GrammarMistakeEntry>> buildPlacementTest({
+    int perLevel = 3,
+    Random? random,
+  }) async {
+    final rng = random ?? Random();
+    final lessons = await getLessons();
+    final results = <GrammarMistakeEntry>[];
+    const levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
+
+    for (final level in levels) {
+      final pool = lessons.where((l) => l.cefrLevel == level).toList()
+        ..shuffle(rng);
+      var pickedForLevel = 0;
+      for (final lesson in pool) {
+        if (pickedForLevel >= perLevel) break;
+        final candidates = lesson.exercises
+            .where(
+              (e) =>
+                  e.type == GrammarExerciseType.fillBlank ||
+                  e.type == GrammarExerciseType.conjugation ||
+                  e.type == GrammarExerciseType.errorSpot,
+            )
+            .toList();
+        if (candidates.isEmpty) continue;
+        final chosen = candidates[rng.nextInt(candidates.length)];
+        results.add(GrammarMistakeEntry(lesson: lesson, exercise: chosen));
+        pickedForLevel++;
+      }
+    }
+    return results;
+  }
+
+  /// Builds a comprehensive Level-Up Gate Exam (12 questions mixed across all
+  /// lessons of [cefrLevel], including deep production drills).
+  Future<List<GrammarMistakeEntry>> buildLevelExam(
+    String cefrLevel, {
+    int totalQuestions = 12,
+    Random? random,
+  }) async {
+    final rng = random ?? Random();
+    final levelLessons = await getLessons(cefrLevel: cefrLevel);
+    if (levelLessons.isEmpty) return const [];
+    final shuffledLessons = List<GrammarLesson>.from(levelLessons)
+      ..shuffle(rng);
+
+    final picked = <GrammarMistakeEntry>[];
+    final seenIds = <String>{};
+
+    // Pass 1: pick 1 exercise from each lesson in the level
+    for (final lesson in shuffledLessons) {
+      if (picked.length >= totalQuestions) break;
+      final candidates = List<GrammarExercise>.from(lesson.exercises)
+        ..shuffle(rng);
+      for (final ex in candidates) {
+        if (seenIds.add(ex.id)) {
+          picked.add(GrammarMistakeEntry(lesson: lesson, exercise: ex));
+          break;
+        }
+      }
+    }
+
+    // Pass 2: fill up to totalQuestions, preferring deep production / conjugation
+    final allRemaining = <GrammarMistakeEntry>[
+      for (final l in shuffledLessons)
+        for (final ex in l.exercises)
+          if (!seenIds.contains(ex.id))
+            GrammarMistakeEntry(lesson: l, exercise: ex),
+    ]..shuffle(rng);
+    allRemaining.sort((a, b) {
+      final aDeep = a.exercise.isDeepProduction ||
+              a.exercise.type == GrammarExerciseType.conjugation
+          ? 0
+          : 1;
+      final bDeep = b.exercise.isDeepProduction ||
+              b.exercise.type == GrammarExerciseType.conjugation
+          ? 0
+          : 1;
+      return aDeep.compareTo(bDeep);
+    });
+    for (final item in allRemaining) {
+      if (picked.length >= totalQuestions) break;
+      if (seenIds.add(item.exercise.id)) {
+        picked.add(item);
+      }
+    }
+
+    picked.shuffle(rng);
+    return picked;
+  }
+
+  Future<Map<String, dynamic>> _loadMetaMap() async {
+    final row = await (db.select(
+      db.userSettings,
+    )..where((s) => s.key.equals(_metaSettingKey))).getSingleOrNull();
+    if (row == null) return {};
+    try {
+      final decoded = json.decode(row.valueJson);
+      return decoded is Map<String, dynamic>
+          ? Map<String, dynamic>.from(decoded)
+          : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<void> _saveMetaMap(Map<String, dynamic> meta) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    await db
+        .into(db.userSettings)
+        .insertOnConflictUpdate(
+          UserSettingsCompanion.insert(
+            key: _metaSettingKey,
+            valueJson: json.encode(meta),
+            updatedAtMs: nowMs,
+          ),
+        );
+  }
+
+  Future<Set<String>> getPassedLevels() async {
+    final meta = await _loadMetaMap();
+    final raw = meta['passedLevels'];
+    if (raw is List) {
+      return raw.whereType<String>().map((e) => e.toUpperCase()).toSet();
+    }
+    return {};
+  }
+
+  Future<void> markLevelPassed(String cefrLevel) async {
+    final meta = await _loadMetaMap();
+    final existing = (meta['passedLevels'] is List)
+        ? (meta['passedLevels'] as List).whereType<String>().toSet()
+        : <String>{};
+    existing.add(cefrLevel.trim().toUpperCase());
+    meta['passedLevels'] = existing.toList();
+    await _saveMetaMap(meta);
+  }
+
+  /// Loads Context Cloze Passages (connected stories/dialogues with 4–6 blanks).
+  Future<List<GrammarPassage>> getPassages({String? cefrLevel}) async {
+    if (_cachedPassages == null) {
+      final raw =
+          rawPassagesJson ?? await rootBundle.loadString(_passagesAssetPath);
+      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final list = (decoded['passages'] as List<dynamic>? ?? const []);
+      _cachedPassages = list
+          .map((e) => GrammarPassage.fromJson(e as Map<String, dynamic>))
+          .toList();
+    }
+    if (cefrLevel == null || cefrLevel.trim().isEmpty) {
+      return _cachedPassages!;
+    }
+    final target = cefrLevel.trim().toUpperCase();
+    return _cachedPassages!
+        .where((p) => p.cefrLevel.toUpperCase() == target)
+        .toList();
+  }
+
+  Future<Map<String, double>> getPassageBestScores() async {
+    final meta = await _loadMetaMap();
+    final raw = meta['passageScores'];
+    if (raw is Map) {
+      return {
+        for (final entry in raw.entries)
+          entry.key.toString(): (entry.value as num?)?.toDouble() ?? 0.0,
+      };
+    }
+    return {};
+  }
+
+  Future<void> savePassageScore(String passageId, double accuracy) async {
+    final meta = await _loadMetaMap();
+    final scores = (meta['passageScores'] is Map)
+        ? Map<String, dynamic>.from(meta['passageScores'] as Map)
+        : <String, dynamic>{};
+    final prev = (scores[passageId] as num?)?.toDouble() ?? 0.0;
+    if (accuracy >= prev) {
+      scores[passageId] = accuracy;
+    }
+    meta['passageScores'] = scores;
+    await _saveMetaMap(meta);
   }
 }

@@ -3,10 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/speaking/speaking_service.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../grammar/domain/grammar_models.dart';
 import '../../grammar/presentation/grammar_formula_sheet.dart';
+import '../../grammar/presentation/grammar_visual_widgets.dart';
 import '../domain/cloze_helper.dart';
 
 /// Quick-teach grammar intro card shown inside [ReviewScreen] right before the
@@ -135,6 +137,14 @@ class InlineGrammarIntroCard extends StatelessWidget {
                       lesson.summary,
                       style: const TextStyle(fontSize: 14.5, height: 1.5),
                     ),
+                    if (lesson.timelineKey != null &&
+                        lesson.timelineKey!.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      TenseTimelineWidget(
+                        timelineKey: lesson.timelineKey!,
+                        compact: true,
+                      ),
+                    ],
                     if (lesson.formulas.isNotEmpty) ...[
                       const SizedBox(height: 14),
                       Container(
@@ -280,6 +290,12 @@ class InlineGrammarIntroCard extends StatelessWidget {
                                   ],
                                 ),
                               ),
+                            if (lesson.examples.first.breakdown.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              SentenceBreakdownWidget(
+                                tokens: lesson.examples.first.breakdown,
+                              ),
+                            ],
                           ],
                         ),
                       ),
@@ -368,7 +384,11 @@ class InlineGrammarCard extends StatefulWidget {
   final int index;
   final int total;
   final bool allowListening;
+  final bool allowSpeaking;
+  final SpeakingService? speakingService;
   final bool isRetry;
+  final bool hideLessonTitle;
+  final String? contrastivePackTitle;
   final void Function(bool isCorrect) onCompleted;
 
   const InlineGrammarCard({
@@ -378,7 +398,11 @@ class InlineGrammarCard extends StatefulWidget {
     required this.index,
     required this.total,
     required this.allowListening,
+    this.allowSpeaking = true,
+    this.speakingService,
     this.isRetry = false,
+    this.hideLessonTitle = false,
+    this.contrastivePackTitle,
     required this.onCompleted,
   });
 
@@ -468,6 +492,8 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
       case GrammarExerciseType.errorSpot:
         return _selectedSegmentIndex != null;
       case GrammarExerciseType.conjugation:
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
         return _conjugationController.text.trim().isNotEmpty;
     }
   }
@@ -479,6 +505,8 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
       case GrammarExerciseType.fillBlank:
         return _selectedOption ?? '';
       case GrammarExerciseType.conjugation:
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
         return _conjugationController.text.trim();
       case GrammarExerciseType.errorSpot:
         final idx = _selectedSegmentIndex;
@@ -508,6 +536,11 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
         ok = widget.exercise.isConjugationAnswerCorrect(
           _conjugationController.text,
         );
+      case GrammarExerciseType.sentenceTransform:
+      case GrammarExerciseType.viToEn:
+        ok = widget.exercise.isSentenceAnswerCorrect(
+          _conjugationController.text,
+        );
     }
     setState(() {
       _checked = true;
@@ -525,6 +558,10 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
         return 'Tìm lỗi sai';
       case GrammarExerciseType.conjugation:
         return 'Chia động từ';
+      case GrammarExerciseType.sentenceTransform:
+        return 'Chuyển đổi câu';
+      case GrammarExerciseType.viToEn:
+        return 'Đặt câu Việt → Anh';
     }
   }
 
@@ -715,6 +752,91 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
     );
   }
 
+  Widget _buildDeepSentenceBody(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final ex = widget.exercise;
+    final isViToEn = ex.type == GrammarExerciseType.viToEn;
+    final starter = ex.buildSentenceStarterHint();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (ex.sourceSentence != null && ex.sourceSentence!.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  ex.sourceSentence!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.4,
+                  ),
+                ),
+                if (ex.keywords.isNotEmpty && (isViToEn || _showHint)) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final kw in ex.keywords)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: cs.surface,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Text(
+                            kw,
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        TextField(
+          controller: _conjugationController,
+          enabled: !_checked,
+          autocorrect: false,
+          minLines: 2,
+          maxLines: 3,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) {
+            if (_canSubmit && !_checked) _checkAnswer();
+          },
+          decoration: InputDecoration(
+            hintText: isViToEn
+                ? 'Viết câu tiếng Anh hoàn chỉnh...'
+                : 'Viết lại câu đã chuyển đổi...',
+            prefixIcon: const Icon(Icons.translate_rounded),
+            helperText: (_showHint && starter != null)
+                ? 'Gợi ý mở đầu: $starter'
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildErrorSpotBody(BuildContext context) {
     final ex = widget.exercise;
     return Column(
@@ -892,12 +1014,16 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      widget.lesson.title,
+                      (widget.hideLessonTitle && !_checked)
+                          ? 'Phân biệt: ${widget.contrastivePackTitle ?? 'Chọn đúng thì & cấu trúc'}'
+                          : widget.lesson.title,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: cs.onSurfaceVariant,
+                        color: (widget.hideLessonTitle && !_checked)
+                            ? const Color(0xFF7C3AED)
+                            : cs.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -914,18 +1040,19 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
                             ),
                             label: Text(_showHint ? 'Đã hiện gợi ý' : 'Gợi ý'),
                           ),
-                        TextButton.icon(
-                          onPressed: () => showGrammarFormulaSheet(
-                            context,
-                            widget.lesson,
-                            allowAudio: widget.allowListening,
+                        if (!widget.hideLessonTitle || _checked)
+                          TextButton.icon(
+                            onPressed: () => showGrammarFormulaSheet(
+                              context,
+                              widget.lesson,
+                              allowAudio: widget.allowListening,
+                            ),
+                            icon: const Icon(
+                              Icons.menu_book_outlined,
+                              size: 16,
+                            ),
+                            label: const Text('Xem công thức'),
                           ),
-                          icon: const Icon(
-                            Icons.menu_book_outlined,
-                            size: 16,
-                          ),
-                          label: const Text('Xem công thức'),
-                        ),
                       ],
                     ),
                     if (_showHint && !_checked) ...[
@@ -978,6 +1105,10 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
                         context,
                       ),
                       GrammarExerciseType.conjugation => _buildConjugationBody(
+                        context,
+                      ),
+                      GrammarExerciseType.sentenceTransform ||
+                      GrammarExerciseType.viToEn => _buildDeepSentenceBody(
                         context,
                       ),
                     },
@@ -1065,6 +1196,25 @@ class _InlineGrammarCardState extends State<InlineGrammarCard> {
                                 style: const TextStyle(fontSize: 14),
                               ),
                             ],
+                            if (widget.hideLessonTitle) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Chủ điểm áp dụng: ${widget.lesson.title}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                            ],
+                            if (widget.allowSpeaking &&
+                                widget.speakingService != null &&
+                                speechText != null)
+                              GrammarSpeakPracticeBar(
+                                expectedSentence: speechText,
+                                speakingService: widget.speakingService,
+                                focusTarget: ex.correctAnswer,
+                              ),
                             if (!_isCorrect) ...[
                               const SizedBox(height: 6),
                               const Text(

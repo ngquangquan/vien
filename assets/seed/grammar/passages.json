@@ -1,0 +1,905 @@
+{
+  "version": 2,
+  "passages": [
+    {
+      "id": "pass-a1-morning-routine",
+      "cefrLevel": "A1",
+      "title": "Buổi sáng bận rộn của Minh",
+      "subtitle": "Phối hợp To be, Hiện tại đơn & Hiện tại tiếp diễn",
+      "text": "Minh ___1___ a graphic designer in Hanoi. Every weekday, he ___2___ up at 6:30 a.m. and makes a cup of black coffee. He ___3___ to the office by motorbike because there ___4___ always heavy traffic near his street. Right now, it is 9 a.m. and he ___5___ a new logo for a local bakery.",
+      "translationVi": "Minh là một nhà thiết kế đồ họa ở Hà Nội. Mỗi ngày trong tuần, anh ấy thức dậy lúc 6:30 sáng và pha một ly cà phê đen. Anh ấy đi làm bằng xe máy vì luôn có giao thông đông đúc gần phố anh ấy. Ngay lúc này đã 9 giờ sáng và anh ấy đang thiết kế một logo mới cho một tiệm bánh địa phương.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["am", "is", "are", "be"],
+          "correctAnswer": "is",
+          "grammarFocus": "Động từ To be",
+          "explanation": "Chủ ngữ số ít 'Minh' đi với 'is' để giới thiệu nghề nghiệp."
+        },
+        {
+          "index": 2,
+          "options": ["wake", "wakes", "waking", "is wake"],
+          "correctAnswer": "wakes",
+          "grammarFocus": "Hiện tại đơn (ngôi 3 số ít)",
+          "explanation": "Có dấu hiệu thói quen 'Every weekday' và chủ ngữ 'he' → chia 'wakes'."
+        },
+        {
+          "index": 3,
+          "options": ["go", "goes", "going", "is going"],
+          "correctAnswer": "goes",
+          "grammarFocus": "Quy tắc thêm -es",
+          "explanation": "Thói quen hằng ngày với 'he'; 'go' tận cùng -o nên thêm -es thành 'goes'."
+        },
+        {
+          "index": 4,
+          "options": ["is", "are", "have", "has"],
+          "correctAnswer": "is",
+          "grammarFocus": "There is / There are",
+          "explanation": "'traffic' là danh từ không đếm được nên dùng 'there is'."
+        },
+        {
+          "index": 5,
+          "options": ["designs", "designed", "is designing", "are designing"],
+          "correctAnswer": "is designing",
+          "grammarFocus": "Hiện tại tiếp diễn",
+          "explanation": "Có dấu hiệu 'Right now' (ngay lúc này) + chủ ngữ 'he' → 'is designing'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a1-cafe-chat",
+      "cefrLevel": "A1",
+      "title": "Cuộc trò chuyện ở quán cà phê",
+      "subtitle": "Phối hợp Mạo từ, Đại từ sở hữu, Giới từ & Câu hỏi Wh-",
+      "text": "Anna: Excuse me, is this seat free? ___1___ you waiting for anyone?\nLan: No, please sit down! I am just reading ___2___ interesting book about travel.\nAnna: That sounds nice. Where ___3___ you usually buy English books?\nLan: There is a small bookstore ___4___ the corner of my street. By the way, is that blue notebook ___5___?",
+      "translationVi": "Anna: Xin lỗi, ghế này còn trống không? Bạn có đang đợi ai không?\nLan: Không, mời ngồi! Mình chỉ đang đọc một cuốn sách thú vị về du lịch thôi.\nAnna: Nghe hay quá. Bạn thường mua sách tiếng Anh ở đâu?\nLan: Có một hiệu sách nhỏ ở góc phố nhà mình. Nhân tiện, cuốn sổ màu xanh kia có phải của bạn không?",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["Do", "Does", "Are", "Is"],
+          "correctAnswer": "Are",
+          "grammarFocus": "Câu hỏi Hiện tại tiếp diễn",
+          "explanation": "Trước 'you waiting' cần trợ động từ To be 'Are'."
+        },
+        {
+          "index": 2,
+          "options": ["a", "an", "the", "any"],
+          "correctAnswer": "an",
+          "grammarFocus": "Mạo từ a / an",
+          "explanation": "'interesting' bắt đầu bằng âm nguyên âm /ɪ/ nên dùng 'an'."
+        },
+        {
+          "index": 3,
+          "options": ["do", "does", "are", "is"],
+          "correctAnswer": "do",
+          "grammarFocus": "Câu hỏi Wh- (Hiện tại đơn)",
+          "explanation": "Động từ thường 'buy' với chủ ngữ 'you' mượn trợ động từ 'do'."
+        },
+        {
+          "index": 4,
+          "options": ["in", "on", "at", "to"],
+          "correctAnswer": "on",
+          "grammarFocus": "Giới từ nơi chốn",
+          "explanation": "Cụm chuẩn chỉ vị trí góc phố ngoài trời: 'on the corner of the street' (hoặc 'at the corner')."
+        },
+        {
+          "index": 5,
+          "options": ["you", "your", "yours", "yourself"],
+          "correctAnswer": "yours",
+          "grammarFocus": "Đại từ sở hữu",
+          "explanation": "Đứng độc lập cuối câu không có danh từ theo sau → dùng đại từ sở hữu 'yours'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a2-dalat-trip",
+      "cefrLevel": "A2",
+      "title": "Chuyến đi Đà Lạt cuối tuần qua",
+      "subtitle": "Phối hợp Quá khứ đơn, Quá khứ tiếp diễn, Bất quy tắc & Tương lai",
+      "text": "Last Saturday, my friends and I ___1___ a night bus to Da Lat. When we arrived at 6 a.m., the sun ___2___ slowly over the pine hills. We ___3___ warm coats because the air was much ___4___ than in Ho Chi Minh City. We had such a great time that we ___5___ back there next winter.",
+      "translationVi": "Thứ Bảy tuần trước, tôi và nhóm bạn đã bắt xe buýt đêm lên Đà Lạt. Khi chúng tôi đến lúc 6 giờ sáng, mặt trời đang từ từ mọc qua những đồi thông. Chúng tôi đã mặc áo khoác ấm vì không khí lạnh hơn nhiều so với TP.HCM. Chúng tôi vui đến mức sẽ quay lại đó vào mùa đông tới.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["take", "took", "taken", "were taking"],
+          "correctAnswer": "took",
+          "grammarFocus": "Quá khứ đơn (Động từ bất quy tắc)",
+          "explanation": "Có mốc quá khứ 'Last Saturday' → dùng V2 của 'take' là 'took'."
+        },
+        {
+          "index": 2,
+          "options": ["rose", "rises", "was rising", "were rising"],
+          "correctAnswer": "was rising",
+          "grammarFocus": "Quá khứ tiếp diễn (bối cảnh)",
+          "explanation": "Mô tả khung cảnh đang diễn ra lúc 'we arrived' với chủ ngữ số ít 'the sun' → 'was rising'."
+        },
+        {
+          "index": 3,
+          "options": ["wear", "wore", "worn", "weared"],
+          "correctAnswer": "wore",
+          "grammarFocus": "Động từ bất quy tắc V2",
+          "explanation": "wear – wore – worn; câu kể chuyện quá khứ dùng V2 'wore'."
+        },
+        {
+          "index": 4,
+          "options": ["cold", "colder", "coldest", "more cold"],
+          "correctAnswer": "colder",
+          "grammarFocus": "So sánh hơn",
+          "explanation": "Có 'than' và tính từ ngắn 'cold' → thêm -er thành 'colder'."
+        },
+        {
+          "index": 5,
+          "options": ["go", "went", "are going to go", "were going"],
+          "correctAnswer": "are going to go",
+          "grammarFocus": "Tương lai gần (be going to)",
+          "explanation": "Diễn tả dự định/kế hoạch trong tương lai ('next winter') → 'are going to go'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a2-healthy-habits",
+      "cefrLevel": "A2",
+      "title": "Xây dựng thói quen sống khỏe",
+      "subtitle": "Phối hợp Hòa hợp S-V, Động từ khuyết thiếu, Lượng từ & Too/Enough",
+      "text": "Everyone in our office ___1___ to stay healthy, yet many people feel too busy ___2___ regularly. Actually, you ___3___ spend two hours at the gym every day. Walking for just twenty minutes gives you ___4___ energy to stay focused. Also, remember to drink plenty of water and avoid ___5___ sugary drinks late at night.",
+      "translationVi": "Mọi người trong văn phòng tôi đều muốn giữ sức khỏe, nhưng nhiều người thấy quá bận để tập luyện đều đặn. Thực ra bạn không cần dành hai tiếng ở phòng gym mỗi ngày. Đi bộ chỉ hai mươi phút cũng cho bạn đủ năng lượng để tập trung. Ngoài ra, hãy nhớ uống nhiều nước và tránh uống quá nhiều đồ uống có đường vào tối muộn.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["want", "wants", "wanting", "are wanting"],
+          "correctAnswer": "wants",
+          "grammarFocus": "Hòa hợp Chủ ngữ – Động từ",
+          "explanation": "'Everyone' luôn là chủ ngữ số ít → động từ thêm -s thành 'wants'."
+        },
+        {
+          "index": 2,
+          "options": ["exercise", "exercising", "to exercise", "exercised"],
+          "correctAnswer": "to exercise",
+          "grammarFocus": "Cấu trúc Too ... to-V",
+          "explanation": "Công thức: too + adj + to-V ('too busy to exercise')."
+        },
+        {
+          "index": 3,
+          "options": ["mustn't", "don't have to", "cannot", "shouldn't to"],
+          "correctAnswer": "don't have to",
+          "grammarFocus": "Động từ khuyết thiếu",
+          "explanation": "'don't have to' nghĩa là 'không cần thiết phải' (khác 'mustn't' = bị cấm)."
+        },
+        {
+          "index": 4,
+          "options": ["too", "many", "enough", "a few"],
+          "correctAnswer": "enough",
+          "grammarFocus": "Enough + Danh từ",
+          "explanation": "'enough' đứng trước danh từ không đếm được 'energy' ('enough energy')."
+        },
+        {
+          "index": 5,
+          "options": ["much", "too many", "a little", "too much"],
+          "correctAnswer": "too many",
+          "grammarFocus": "Lượng từ (đếm được số nhiều)",
+          "explanation": "'sugary drinks' là danh từ đếm được số nhiều → dùng 'too many'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b1-career-milestone",
+      "cefrLevel": "B1",
+      "title": "Bước ngoặt sự nghiệp của Linh",
+      "subtitle": "Phối hợp Hiện tại hoàn thành, Quá khứ đơn, Bị động & V-ing/to-V",
+      "text": "Linh ___1___ in the software industry for six years. She ___2___ her first internship in 2020 and quickly learned how to lead small projects. Last month, her mobile app ___3___ for a national innovation award. Although she enjoys ___4___ code every day, she has recently decided ___5___ a product management course.",
+      "translationVi": "Linh đã làm việc trong ngành phần mềm được sáu năm. Cô ấy bắt đầu kỳ thực tập đầu tiên năm 2020 và nhanh chóng học cách dẫn dắt các dự án nhỏ. Tháng trước, ứng dụng di động của cô đã được đề cử giải thưởng sáng tạo quốc gia. Dù thích viết mã mỗi ngày, gần đây cô ấy quyết định tham gia một khóa quản lý sản phẩm.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["worked", "has worked", "is working", "works"],
+          "correctAnswer": "has worked",
+          "grammarFocus": "Hiện tại hoàn thành (for + thời lượng)",
+          "explanation": "Bắt đầu trong quá khứ kéo dài tới hiện tại ('for six years') → 'has worked'."
+        },
+        {
+          "index": 2,
+          "options": ["starts", "has started", "started", "was starting"],
+          "correctAnswer": "started",
+          "grammarFocus": "Quá khứ đơn (mốc thời gian cụ thể)",
+          "explanation": "Có mốc thời gian đã khép lại 'in 2020' → dùng Quá khứ đơn 'started'."
+        },
+        {
+          "index": 3,
+          "options": ["nominated", "was nominated", "has nominated", "is nominating"],
+          "correctAnswer": "was nominated",
+          "grammarFocus": "Câu bị động (Quá khứ đơn)",
+          "explanation": "'her mobile app' bị/được đề cử vào 'Last month' → bị động quá khứ đơn 'was nominated'."
+        },
+        {
+          "index": 4,
+          "options": ["write", "to write", "writing", "written"],
+          "correctAnswer": "writing",
+          "grammarFocus": "Danh động từ (enjoy + V-ing)",
+          "explanation": "Sau động từ 'enjoy' luôn dùng V-ing → 'writing'."
+        },
+        {
+          "index": 5,
+          "options": ["taking", "to take", "take", "took"],
+          "correctAnswer": "to take",
+          "grammarFocus": "Động từ nguyên mẫu (decide + to-V)",
+          "explanation": "Sau động từ 'decide' luôn dùng to-V → 'to take'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b1-remote-work",
+      "cefrLevel": "B1",
+      "title": "Làm việc từ xa & Mệnh đề liên kết",
+      "subtitle": "Phối hợp Used to, Mệnh đề quan hệ, Điều kiện loại 2 & Từ nối",
+      "text": "Three years ago, I ___1___ commute for ninety minutes every morning. Now I work from a quiet apartment ___2___ overlooks a small river. ___3___ the freedom of remote work, it can feel lonely at times. If I ___4___ closer to my teammates, we would grab lunch together more often. Still, I have finally got used to ___5___ my own daily schedule.",
+      "translationVi": "Ba năm trước, tôi từng phải đi làm mất chín mươi phút mỗi sáng. Giờ tôi làm việc tại một căn hộ yên tĩnh nhìn ra con sông nhỏ. Dù có sự tự do của làm việc từ xa, đôi lúc vẫn thấy hơi cô đơn. Nếu tôi sống gần đồng nghiệp hơn, chúng tôi sẽ đi ăn trưa cùng nhau thường xuyên hơn. Dù vậy, cuối cùng tôi cũng đã quen với việc tự sắp xếp lịch trình hằng ngày.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["use to", "used to", "was used to", "am used to"],
+          "correctAnswer": "used to",
+          "grammarFocus": "Used to + V-inf",
+          "explanation": "Thói quen trong quá khứ nay không còn nữa + động từ nguyên mẫu 'commute' → 'used to'."
+        },
+        {
+          "index": 2,
+          "options": ["who", "where", "which", "whose"],
+          "correctAnswer": "which",
+          "grammarFocus": "Mệnh đề quan hệ",
+          "explanation": "Làm chủ ngữ cho động từ 'overlooks' thay thế cho danh từ chỉ vật 'apartment' → dùng 'which'."
+        },
+        {
+          "index": 3,
+          "options": ["Although", "Even though", "Despite", "Because"],
+          "correctAnswer": "Despite",
+          "grammarFocus": "Từ nối tương phản",
+          "explanation": "Theo sau là cụm danh từ 'the freedom of remote work' (không có động từ) → dùng 'Despite'."
+        },
+        {
+          "index": 4,
+          "options": ["live", "lived", "will live", "have lived"],
+          "correctAnswer": "lived",
+          "grammarFocus": "Câu điều kiện loại 2",
+          "explanation": "Mệnh đề chính dùng 'would grab' (giả định trái hiện tại) → mệnh đề If chia QKĐ 'lived'."
+        },
+        {
+          "index": 5,
+          "options": ["manage", "to manage", "managing", "managed"],
+          "correctAnswer": "managing",
+          "grammarFocus": "Get used to + V-ing",
+          "explanation": "Sau cụm 'get used to' ('to' là giới từ) phải dùng V-ing → 'managing'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b2-storm-rescue",
+      "cefrLevel": "B2",
+      "title": "Đêm bão trên đỉnh núi",
+      "subtitle": "Phối hợp Quá khứ hoàn thành, QKHT tiếp diễn, Suy đoán & Điều kiện loại 3",
+      "text": "When the rescue helicopter reached the ridge, the hikers ___1___ in the freezing wind for nearly five hours. Earlier that afternoon, thick fog ___2___ the trail completely. They ___3___ been terrified as darkness fell. If the group leader ___4___ an emergency beacon, the team wouldn't have found them so quickly. Everyone wished they ___5___ the weather forecast more carefully.",
+      "translationVi": "Khi trực thăng cứu hộ tiếp cận sống núi, nhóm leo núi đã đợi trong gió lạnh gần năm tiếng đồng hồ. Đầu giờ chiều hôm đó, sương mù dày đặc đã che phủ hoàn toàn con đường mòn. Hẳn là họ đã rất hoảng sợ khi màn đêm buông xuống. Nếu trưởng nhóm không mang theo thiết bị phát tín hiệu khẩn cấp, đội cứu hộ đã không tìm thấy họ nhanh như vậy. Ai cũng ước mình đã kiểm tra dự báo thời tiết kỹ hơn.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["waited", "were waiting", "had been waiting", "have been waiting"],
+          "correctAnswer": "had been waiting",
+          "grammarFocus": "Quá khứ hoàn thành tiếp diễn",
+          "explanation": "Nhấn mạnh khoảng thời gian liên tục ('for nearly five hours') tính đến mốc quá khứ 'reached' → 'had been waiting'."
+        },
+        {
+          "index": 2,
+          "options": ["covered", "had covered", "has covered", "was covering"],
+          "correctAnswer": "had covered",
+          "grammarFocus": "Quá khứ hoàn thành",
+          "explanation": "Sự việc xảy ra và hoàn tất trước mốc cứu hộ → 'had covered'."
+        },
+        {
+          "index": 3,
+          "options": ["must have", "can't have", "should have", "need have"],
+          "correctAnswer": "must have",
+          "grammarFocus": "Suy đoán quá khứ (must have + V3)",
+          "explanation": "Suy luận logic chắc chắn về cảm xúc trong quá khứ: 'must have been terrified'."
+        },
+        {
+          "index": 4,
+          "options": ["didn't pack", "hadn't packed", "wouldn't pack", "hasn't packed"],
+          "correctAnswer": "hadn't packed",
+          "grammarFocus": "Câu điều kiện loại 3",
+          "explanation": "Mệnh đề chính dùng 'wouldn't have found' → mệnh đề If dùng 'hadn't + V3' ('hadn't packed')."
+        },
+        {
+          "index": 5,
+          "options": ["checked", "would check", "had checked", "check"],
+          "correctAnswer": "had checked",
+          "grammarFocus": "Cấu trúc Wish (tiếc nuối quá khứ)",
+          "explanation": "Tiếc nuối một việc đã không làm trong quá khứ dùng 'wish + had + V3' → 'had checked'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b2-product-launch",
+      "cefrLevel": "B2",
+      "title": "Chiến dịch ra mắt sản phẩm",
+      "subtitle": "Phối hợp Tương lai hoàn thành, Tường thuật, Nhờ vả & Phân từ",
+      "text": "___1___ by the tight deadline, our engineering team reorganized the entire sprint. Yesterday, the director told us that the beta version ___2___ ready for external testers. We also had the onboarding guide ___3___ by a professional editor. By next Friday, we ___4___ all performance bottlenecks, and at 10 a.m. on Monday, our CEO ___5___ the product live on stage.",
+      "translationVi": "Được thúc đẩy bởi hạn chót gấp rút, đội ngũ kỹ sư đã tổ chức lại toàn bộ chu kỳ làm việc. Hôm qua giám đốc nói với chúng tôi rằng bản beta sẽ sẵn sàng cho người thử nghiệm bên ngoài. Chúng tôi cũng nhờ một biên tập viên chuyên nghiệp rà soát tài liệu hướng dẫn. Đến thứ Sáu tới, chúng tôi sẽ đã giải quyết xong mọi nút thắt hiệu năng, và lúc 10 giờ sáng thứ Hai, CEO sẽ đang giới thiệu trực tiếp sản phẩm trên sân khấu.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["Motivating", "Motivated", "Having motivate", "To motivate"],
+          "correctAnswer": "Motivated",
+          "grammarFocus": "Mệnh đề phân từ bị động",
+          "explanation": "Chủ ngữ 'our engineering team' được thúc đẩy (mang nghĩa bị động) → dùng V3 'Motivated'."
+        },
+        {
+          "index": 2,
+          "options": ["will be", "would be", "is", "has been"],
+          "correctAnswer": "would be",
+          "grammarFocus": "Câu tường thuật (lùi thì)",
+          "explanation": "Động từ tường thuật quá khứ 'told us' → lùi 'will be' thành 'would be'."
+        },
+        {
+          "index": 3,
+          "options": ["review", "to review", "reviewed", "reviewing"],
+          "correctAnswer": "reviewed",
+          "grammarFocus": "Thể nhờ vả (have sth done)",
+          "explanation": "Cấu trúc bị động nhờ vả: have + vật ('the onboarding guide') + V3 ('reviewed')."
+        },
+        {
+          "index": 4,
+          "options": ["resolve", "will resolve", "will have resolved", "have resolved"],
+          "correctAnswer": "will have resolved",
+          "grammarFocus": "Tương lai hoàn thành",
+          "explanation": "Dấu hiệu 'By next Friday' (xong trước mốc tương lai) → 'will have resolved'."
+        },
+        {
+          "index": 5,
+          "options": ["will present", "will be presenting", "will have presented", "presents"],
+          "correctAnswer": "will be presenting",
+          "grammarFocus": "Tương lai tiếp diễn",
+          "explanation": "Hành động đang diễn ra tại thời điểm cụ thể tương lai ('at 10 a.m. on Monday') → 'will be presenting'."
+        }
+      ]
+    },
+    {
+      "id": "pass-c1-keynote-speech",
+      "cefrLevel": "C1",
+      "title": "Bài phát biểu tại hội nghị khí hậu",
+      "subtitle": "Phối hợp Đảo ngữ, Thức giả định, Câu chẻ & Nhượng bộ C1",
+      "text": "Not only ___1___ urban temperatures risen sharply, but coastal ecosystems are also under severe strain. It is precisely long-term policy consistency ___2___ determines whether clean-energy transitions succeed. The panel therefore recommended that every municipality ___3___ an independent emissions audit. Ambitious ___4___ these targets may sound, early pilot cities appear ___5___ measurable progress within just three years.",
+      "translationVi": "Không chỉ nhiệt độ đô thị đã tăng mạnh, mà các hệ sinh thái ven biển cũng đang chịu áp lực nghiêm trọng. Chính sự nhất quán chính sách dài hạn mới quyết định liệu quá trình chuyển đổi năng lượng sạch có thành công hay không. Vì vậy hội đồng khuyến nghị mọi đô thị tiến hành kiểm toán phát thải độc lập. Dù các mục tiêu này nghe có vẻ tham vọng, các thành phố thí điểm đầu tiên dường như đang đạt tiến triển đo lường được chỉ trong vòng ba năm.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["have", "did", "are", "were"],
+          "correctAnswer": "have",
+          "grammarFocus": "Đảo ngữ phủ định (Not only)",
+          "explanation": "Sau 'Not only' đầu câu đảo trợ động từ 'have' lên trước chủ ngữ số nhiều 'urban temperatures' (+ V3 'risen')."
+        },
+        {
+          "index": 2,
+          "options": ["what", "who", "that", "where"],
+          "correctAnswer": "that",
+          "grammarFocus": "Câu chẻ (It is ... that)",
+          "explanation": "Cấu trúc câu chẻ nhấn mạnh danh từ chỉ sự việc: 'It is ... that determines...'."
+        },
+        {
+          "index": 3,
+          "options": ["conducts", "conduct", "conducted", "conducting"],
+          "correctAnswer": "conduct",
+          "grammarFocus": "Thức giả định trang trọng (Subjunctive)",
+          "explanation": "Sau 'recommended that + S', động từ giữ nguyên mẫu không chia 'conduct'."
+        },
+        {
+          "index": 4,
+          "options": ["although", "despite", "as", "however"],
+          "correctAnswer": "as",
+          "grammarFocus": "Mệnh đề nhượng bộ đảo (Adj + as/though)",
+          "explanation": "Cấu trúc nhượng bộ C1: Tính từ ('Ambitious') + as/though + S + V."
+        },
+        {
+          "index": 5,
+          "options": ["making", "to be making", "make", "to made"],
+          "correctAnswer": "to be making",
+          "grammarFocus": "Rào đón học thuật (appear + to-V)",
+          "explanation": "Sau 'appear' dùng động từ nguyên mẫu tiếp diễn 'to be making' để diễn đạt khách quan."
+        }
+      ]
+    },
+    {
+      "id": "pass-c1-editorial-review",
+      "cefrLevel": "C1",
+      "title": "Xã luận về Trí tuệ nhân tạo trong giáo dục",
+      "subtitle": "Phối hợp Tỉnh lược, Rào đón, Đảo ngữ & Câu chẻ What",
+      "text": "Seldom ___1___ a single technology reshaped classroom routines so rapidly. ___2___ educators worry about most is not the tool itself, but over-reliance on automated answers. While some institutions have banned AI assistants outright, others have chosen not ___3___. It is vital that curricula ___4___ critical thinking, and early evidence ___5___ that guided use actually deepens student engagement.",
+      "translationVi": "Hiếm khi có một công nghệ đơn lẻ nào định hình lại thói quen lớp học nhanh đến vậy. Điều các nhà giáo dục lo ngại nhất không phải bản thân công cụ, mà là sự phụ thuộc quá mức vào đáp án tự động. Trong khi một số cơ sở cấm hoàn toàn trợ lý AI, những nơi khác lại chọn không làm vậy. Điều thiết yếu là chương trình học phải nuôi dưỡng tư duy phản biện, và bằng chứng ban đầu cho thấy việc sử dụng có hướng dẫn thực sự tăng chiều sâu tương tác của học sinh.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["has", "have", "did", "is"],
+          "correctAnswer": "has",
+          "grammarFocus": "Đảo ngữ với Seldom",
+          "explanation": "'Seldom' đứng đầu câu đảo 'has' trước chủ ngữ số ít 'a single technology' (+ V3 'reshaped')."
+        },
+        {
+          "index": 2,
+          "options": ["That", "What", "Which", "It"],
+          "correctAnswer": "What",
+          "grammarFocus": "Câu chẻ với What (What-cleft)",
+          "explanation": "'What + S + V + is...' dùng để nhấn mạnh điều cốt lõi ('What educators worry about most is...')."
+        },
+        {
+          "index": 3,
+          "options": ["to", "do", "so", "doing"],
+          "correctAnswer": "to",
+          "grammarFocus": "Tỉnh lược sau 'to' (Ellipsis)",
+          "explanation": "Tỉnh lược động từ lặp 'ban AI assistants' bằng cách giữ lại 'not to'."
+        },
+        {
+          "index": 4,
+          "options": ["fosters", "foster", "fostered", "fostering"],
+          "correctAnswer": "foster",
+          "grammarFocus": "Thức giả định (It is vital that)",
+          "explanation": "Sau 'It is vital that + S', động từ dùng dạng nguyên mẫu 'foster'."
+        },
+        {
+          "index": 5,
+          "options": ["proves", "tends", "suggests", "forces"],
+          "correctAnswer": "suggests",
+          "grammarFocus": "Ngôn ngữ rào đón (Hedging)",
+          "explanation": "Trong văn phong học thuật, 'early evidence suggests that...' thận trọng và chuẩn xác hơn 'proves'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a1-family-dinner",
+      "cefrLevel": "A1",
+      "title": "Bữa tối cuối tuần cùng gia đình",
+      "subtitle": "Mạo từ, Danh từ không đếm được & Hiện tại tiếp diễn",
+      "text": "Every Sunday evening, my whole family cooks dinner together. My mother usually buys ___1___ fresh vegetables and a bottle of fish sauce at the market. My brother ___2___ like washing dishes, so he sets the table instead. There is always ___3___ soup on the table when we sit down. Right now, my father ___4___ grilled chicken in the kitchen, and the whole house smells wonderful! This meal is ___5___ favorite moment of the week.",
+      "translationVi": "Mỗi tối Chủ nhật, cả gia đình tôi cùng nhau nấu bữa tối. Mẹ tôi thường mua một ít rau tươi và một chai nước mắm ở chợ. Anh trai tôi không thích rửa bát nên anh ấy dọn bàn thay vào đó. Luôn có một chút canh trên bàn khi chúng tôi ngồi xuống. Ngay lúc này bố tôi đang nấu gà nướng trong bếp và cả nhà thơm nức! Bữa ăn này là khoảnh khắc yêu thích của chúng tôi trong tuần.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["a", "an", "some", "much"],
+          "correctAnswer": "some",
+          "grammarFocus": "Lượng từ (some + N số nhiều)",
+          "explanation": "'vegetables' là danh từ đếm được số nhiều trong câu khẳng định → dùng 'some'."
+        },
+        {
+          "index": 2,
+          "options": ["don't", "doesn't", "isn't", "not"],
+          "correctAnswer": "doesn't",
+          "grammarFocus": "Phủ định Hiện tại đơn",
+          "explanation": "Chủ ngữ số ít 'My brother' + động từ thường 'like' → mượn trợ động từ 'doesn't'."
+        },
+        {
+          "index": 3,
+          "options": ["a", "many", "some", "these"],
+          "correctAnswer": "some",
+          "grammarFocus": "Danh từ không đếm được",
+          "explanation": "'soup' không đếm được nên không dùng 'a' hay 'many'; dùng 'some'."
+        },
+        {
+          "index": 4,
+          "options": ["makes", "make", "is making", "making"],
+          "correctAnswer": "is making",
+          "grammarFocus": "Hiện tại tiếp diễn",
+          "explanation": "Dấu hiệu 'Right now' diễn tả hành động đang xảy ra → 'is making'."
+        },
+        {
+          "index": 5,
+          "options": ["we", "us", "our", "ours"],
+          "correctAnswer": "our",
+          "grammarFocus": "Tính từ sở hữu",
+          "explanation": "Trước cụm danh từ 'favorite moment' dùng tính từ sở hữu 'our'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a1-small-apartment",
+      "cefrLevel": "A1",
+      "title": "Căn hộ nhỏ gần công viên",
+      "subtitle": "There is/are, Giới từ nơi chốn & Câu hỏi cơ bản",
+      "text": "Linh lives in ___1___ small apartment on the fourth floor. There ___2___ two bright windows in the living room, so she gets plenty of sunlight in the morning. Her desk is right ___3___ the window, and she studies English there every night. ___4___ there a gym in her building? No, there isn't, so she jogs ___5___ the park across the street.",
+      "translationVi": "Linh sống trong một căn hộ nhỏ ở tầng bốn. Có hai ô cửa sổ sáng trong phòng khách nên cô ấy đón rất nhiều ánh nắng buổi sáng. Bàn học của cô ấy đặt ngay cạnh cửa sổ và cô ấy học tiếng Anh ở đó mỗi tối. Có phòng tập gym trong tòa nhà không? Không có, nên cô ấy chạy bộ trong công viên bên kia đường.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["a", "an", "the", "some"],
+          "correctAnswer": "a",
+          "grammarFocus": "Mạo từ a/an",
+          "explanation": "'small' bắt đầu bằng âm phụ âm /s/ và nhắc đến lần đầu → dùng 'a'."
+        },
+        {
+          "index": 2,
+          "options": ["is", "are", "am", "be"],
+          "correctAnswer": "are",
+          "grammarFocus": "There is / There are",
+          "explanation": "Danh từ số nhiều 'two bright windows' → dùng 'There are'."
+        },
+        {
+          "index": 3,
+          "options": ["in", "on", "next to", "at"],
+          "correctAnswer": "next to",
+          "grammarFocus": "Giới từ chỉ vị trí",
+          "explanation": "'next to the window' nghĩa là ngay bên cạnh cửa sổ."
+        },
+        {
+          "index": 4,
+          "options": ["Are", "Is", "Do", "Does"],
+          "correctAnswer": "Is",
+          "grammarFocus": "Câu hỏi với There is",
+          "explanation": "'a gym' là danh từ số ít → đảo 'Is' lên đầu câu: 'Is there a gym...?'"
+        },
+        {
+          "index": 5,
+          "options": ["on", "at", "in", "to"],
+          "correctAnswer": "in",
+          "grammarFocus": "Giới từ nơi chốn (in)",
+          "explanation": "Không gian khép kín có ranh giới như công viên dùng 'in the park'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a2-fitness-plan",
+      "cefrLevel": "A2",
+      "title": "Kế hoạch tập thể dục mới",
+      "subtitle": "Modals, So sánh hơn, Too/Enough & Tương lai gần",
+      "text": "Last month, Tuan realized he was working ___1___ hard to exercise regularly. His doctor told him that he ___2___ walk at least thirty minutes every day. At first, waking up early felt much ___3___ than he expected, and he was often tired after work. However, he is ___4___ join a swimming club next Monday because swimming is relaxing and ___5___ for his back.",
+      "translationVi": "Tháng trước, Tuấn nhận ra mình làm việc quá sức nên không thể tập thể dục đều đặn. Bác sĩ khuyên anh ấy nên đi bộ ít nhất 30 phút mỗi ngày. Ban đầu, dậy sớm khó khăn hơn nhiều so với anh nghĩ và anh thường mệt sau giờ làm. Tuy nhiên, anh ấy dự định tham gia câu lạc bộ bơi vào thứ Hai tới vì bơi lội thư giãn và tốt hơn cho lưng của anh.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["too", "enough", "very", "such"],
+          "correctAnswer": "too",
+          "grammarFocus": "Cấu trúc too ... to-V",
+          "explanation": "'too + adv + to-V' ('too hard to exercise') mang nghĩa quá đến mức không thể."
+        },
+        {
+          "index": 2,
+          "options": ["should", "can't", "mustn't", "is"],
+          "correctAnswer": "should",
+          "grammarFocus": "Động từ khuyết thiếu (Lời khuyên)",
+          "explanation": "Bác sĩ đưa lời khuyên dùng 'should + V-inf'."
+        },
+        {
+          "index": 3,
+          "options": ["hard", "harder", "hardest", "more hard"],
+          "correctAnswer": "harder",
+          "grammarFocus": "So sánh hơn (tính từ ngắn)",
+          "explanation": "Có 'much ... than' và tính từ ngắn 'hard' → dùng 'harder'."
+        },
+        {
+          "index": 4,
+          "options": ["going to", "will", "go to", "goes to"],
+          "correctAnswer": "going to",
+          "grammarFocus": "Be going to (Dự định có kế hoạch)",
+          "explanation": "Sau 'he is' dùng 'going to + V-inf' để diễn tả kế hoạch đã định sẵn."
+        },
+        {
+          "index": 5,
+          "options": ["good", "better", "best", "well"],
+          "correctAnswer": "better",
+          "grammarFocus": "So sánh hơn bất quy tắc",
+          "explanation": "'better for his back' (tốt hơn cho lưng) là dạng so sánh hơn của 'good'."
+        }
+      ]
+    },
+    {
+      "id": "pass-a2-airport-delay",
+      "cefrLevel": "A2",
+      "title": "Chuyến bay bị trễ ở sân bay",
+      "subtitle": "Quá khứ đơn, Quá khứ tiếp diễn, Tính từ -ed/-ing & Lượng từ",
+      "text": "Yesterday evening, we ___1___ at the boarding gate when the airline announced a two-hour delay. Everyone looked really ___2___ because the weather outside was stormy. Luckily, we still had ___3___ snacks in our backpacks, so we didn't get hungry. While my sister ___4___ a book, I met an old classmate who ___5___ on the same flight to Da Nang.",
+      "translationVi": "Tối hôm qua, chúng tôi đang đợi ở cửa lên máy bay thì hãng hàng không thông báo trễ hai tiếng. Mọi người trông thực sự thất vọng vì thời tiết bên ngoài có bão. May mắn là chúng tôi vẫn còn vài món đồ ăn nhẹ trong ba lô nên không bị đói. Trong lúc em gái tôi đang đọc sách, tôi tình cờ gặp một bạn học cũ cũng đi trên cùng chuyến bay tới Đà Nẵng.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["waited", "were waiting", "are waiting", "wait"],
+          "correctAnswer": "were waiting",
+          "grammarFocus": "Quá khứ tiếp diễn bị cắt ngang",
+          "explanation": "Hành động nền đang diễn ra thì có thông báo cắt ngang ('when ... announced') → 'were waiting'."
+        },
+        {
+          "index": 2,
+          "options": ["disappointing", "disappointed", "disappoint", "disappoints"],
+          "correctAnswer": "disappointed",
+          "grammarFocus": "Tính từ đuôi -ed vs -ing",
+          "explanation": "Mô tả cảm xúc của con người ('Everyone') → dùng tính từ đuôi -ed ('disappointed')."
+        },
+        {
+          "index": 3,
+          "options": ["a little", "much", "a few", "any"],
+          "correctAnswer": "a few",
+          "grammarFocus": "Lượng từ (a few + N đếm được)",
+          "explanation": "'snacks' là danh từ đếm được số nhiều trong câu khẳng định → dùng 'a few'."
+        },
+        {
+          "index": 4,
+          "options": ["read", "was reading", "reads", "has read"],
+          "correctAnswer": "was reading",
+          "grammarFocus": "While + Quá khứ tiếp diễn",
+          "explanation": "Sau 'While' diễn tả hành động kéo dài song song trong quá khứ → 'was reading'."
+        },
+        {
+          "index": 5,
+          "options": ["is", "were", "was", "has been"],
+          "correctAnswer": "was",
+          "grammarFocus": "Quá khứ đơn (Hòa hợp S-V)",
+          "explanation": "Chủ ngữ số ít 'an old classmate' kể chuyện quá khứ → 'was'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b1-remote-work",
+      "cefrLevel": "B1",
+      "title": "Thích nghi với làm việc từ xa",
+      "subtitle": "Used to, V-ing/to-V, Từ nối tương phản & Câu điều kiện",
+      "text": "Before 2022, An ___1___ commute ninety minutes every day to reach her downtown office. Now she works remotely and avoids ___2___ stuck in rush-hour traffic. ___3___ she misses chatting with coworkers over lunch, she has much more time for her family. She is slowly getting used to ___4___ clear boundaries between work and rest. If she finishes her tasks before five, she ___5___ take an online design course.",
+      "translationVi": "Trước năm 2022, An từng phải đi làm 90 phút mỗi ngày để tới văn phòng trung tâm. Giờ cô ấy làm việc từ xa và tránh được cảnh kẹt xe giờ cao điểm. Dù nhớ những buổi tán gẫu với đồng nghiệp lúc ăn trưa, cô ấy có nhiều thời gian cho gia đình hơn. Cô ấy đang dần quen với việc đặt ranh giới rõ ràng giữa công việc và nghỉ ngơi. Nếu hoàn thành việc trước 5 giờ, cô ấy sẽ học một khóa thiết kế trực tuyến.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["used to", "is used to", "use to", "was used to"],
+          "correctAnswer": "used to",
+          "grammarFocus": "Used to + V-inf",
+          "explanation": "Thói quen quá khứ trước 2022 nay không còn → 'used to + commute'."
+        },
+        {
+          "index": 2,
+          "options": ["get", "to get", "getting", "got"],
+          "correctAnswer": "getting",
+          "grammarFocus": "Gerund (avoid + V-ing)",
+          "explanation": "Sau động từ 'avoid' luôn dùng danh động từ V-ing ('avoid getting stuck')."
+        },
+        {
+          "index": 3,
+          "options": ["Despite", "Because of", "Although", "However"],
+          "correctAnswer": "Although",
+          "grammarFocus": "Từ nối tương phản (Although + S + V)",
+          "explanation": "Theo sau là mệnh đề đầy đủ 'she misses...' → dùng 'Although' (không dùng 'Despite')."
+        },
+        {
+          "index": 4,
+          "options": ["set", "to set", "setting", "sets"],
+          "correctAnswer": "setting",
+          "grammarFocus": "Get used to + V-ing",
+          "explanation": "'get used to' có 'to' là giới từ nên bắt buộc theo sau bởi V-ing ('setting')."
+        },
+        {
+          "index": 5,
+          "options": ["will", "would", "had", "did"],
+          "correctAnswer": "will",
+          "grammarFocus": "Câu điều kiện Loại 1",
+          "explanation": "Mệnh đề If chia Hiện tại đơn ('finishes') diễn tả khả năng có thật → mệnh đề chính dùng 'will'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b1-city-cycling",
+      "cefrLevel": "B1",
+      "title": "Làn đường xe đạp xanh trong thành phố",
+      "subtitle": "Bị động, Mệnh đề quan hệ, Hiện tại hoàn thành & So...that",
+      "text": "Over the past year, several dedicated bike lanes ___1___ across the city center. The main route, ___2___ connects three universities to the riverside park, has become hugely popular. In fact, cycling is ___3___ convenient during morning rush hour that hundreds of students now leave their scooters at home. Local residents ___4___ already noticed cleaner air along the avenue, and new bike racks are going to ___5___ near every bus stop.",
+      "translationVi": "Trong suốt năm qua, nhiều làn đường dành riêng cho xe đạp đã được xây dựng khắp trung tâm thành phố. Tuyến chính — nơi kết nối ba trường đại học tới công viên ven sông — đã trở nên cực kỳ phổ biến. Thực tế, đạp xe tiện lợi đến nỗi hàng trăm sinh viên nay để xe máy ở nhà vào giờ cao điểm sáng. Người dân địa phương đã nhận thấy không khí sạch hơn dọc đại lộ, và các giá để xe đạp mới sẽ được lắp đặt gần mọi trạm xe buýt.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["built", "have built", "have been built", "are building"],
+          "correctAnswer": "have been built",
+          "grammarFocus": "Bị động Hiện tại hoàn thành",
+          "explanation": "'Over the past year' + chủ ngữ vật 'bike lanes' chịu tác động → 'have been built'."
+        },
+        {
+          "index": 2,
+          "options": ["that", "which", "who", "where"],
+          "correctAnswer": "which",
+          "grammarFocus": "Mệnh đề quan hệ không xác định",
+          "explanation": "Sau dấu phẩy, thay cho sự vật 'The main route' làm chủ ngữ → bắt buộc dùng 'which' (không dùng 'that')."
+        },
+        {
+          "index": 3,
+          "options": ["such", "so", "too", "enough"],
+          "correctAnswer": "so",
+          "grammarFocus": "Cấu trúc so + Adj + that",
+          "explanation": "Theo sau là tính từ đứng một mình 'convenient' + 'that' → dùng 'so'."
+        },
+        {
+          "index": 4,
+          "options": ["have", "has", "had", "were"],
+          "correctAnswer": "have",
+          "grammarFocus": "Hiện tại hoàn thành với 'already'",
+          "explanation": "Chủ ngữ số nhiều 'Local residents' + 'already noticed' → trợ động từ 'have'."
+        },
+        {
+          "index": 5,
+          "options": ["install", "be installed", "installing", "installed"],
+          "correctAnswer": "be installed",
+          "grammarFocus": "Bị động tương lai gần",
+          "explanation": "'are going to + be + V3' ('be installed') vì giá để xe được lắp đặt."
+        }
+      ]
+    },
+    {
+      "id": "pass-b2-product-launch",
+      "cefrLevel": "B2",
+      "title": "Đêm trước ngày ra mắt sản phẩm",
+      "subtitle": "Quá khứ hoàn thành, Câu điều kiện Loại 3, Tường thuật & Thể nhờ vả",
+      "text": "By midnight, the engineering team ___1___ fixing the last critical bug after working nonstop for twelve hours. The manager said that the demo ___2___ ready for the press event the next morning. Earlier that week, they had ___3___ all the promotional banners printed by a local studio. Looking back, if they ___4___ tested the payment gateway sooner, they wouldn't have faced such a stressful final night. Still, the launch succeeded, ___5___?",
+      "translationVi": "Tới nửa đêm, nhóm kỹ sư đã hoàn tất việc sửa lỗi nghiêm trọng cuối cùng sau mười hai giờ làm việc không ngừng nghỉ. Người quản lý nói rằng bản demo sẽ sẵn sàng cho buổi họp báo sáng hôm sau. Đầu tuần đó, họ đã thuê một xưởng địa phương in toàn bộ băng rôn quảng cáo. Nhìn lại, nếu họ kiểm thử cổng thanh toán sớm hơn thì đã không phải trải qua đêm cuối căng thẳng như vậy. Dù sao thì buổi ra mắt vẫn thành công, phải không?",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["finished", "had finished", "have finished", "were finishing"],
+          "correctAnswer": "had finished",
+          "grammarFocus": "Quá khứ hoàn thành (By + mốc quá khứ)",
+          "explanation": "'By midnight' trong ngữ cảnh quá khứ → 'had finished' (hoàn tất trước mốc đó)."
+        },
+        {
+          "index": 2,
+          "options": ["will be", "would be", "is", "has been"],
+          "correctAnswer": "would be",
+          "grammarFocus": "Câu tường thuật (Lùi thì)",
+          "explanation": "Động từ tường thuật 'said' ở quá khứ → lùi 'will be' thành 'would be'."
+        },
+        {
+          "index": 3,
+          "options": ["had", "made", "let", "done"],
+          "correctAnswer": "had",
+          "grammarFocus": "Thể nhờ vả (had + O + V3)",
+          "explanation": "Thuê xưởng in băng rôn: 'had + had (V3) + banners + printed' → 'they had had...'."
+        },
+        {
+          "index": 4,
+          "options": ["tested", "have tested", "had", "would"],
+          "correctAnswer": "had",
+          "grammarFocus": "Câu điều kiện Loại 3",
+          "explanation": "Mệnh đề chính dùng 'wouldn't have faced' → mệnh đề If dùng 'had + V3' ('if they had tested')."
+        },
+        {
+          "index": 5,
+          "options": ["did it", "didn't it", "wasn't it", "hasn't it"],
+          "correctAnswer": "didn't it",
+          "grammarFocus": "Câu hỏi đuôi (Quá khứ đơn)",
+          "explanation": "Mệnh đề chính khẳng định Quá khứ đơn ('succeeded') → đuôi phủ định 'didn't it?'."
+        }
+      ]
+    },
+    {
+      "id": "pass-b2-museum-theft",
+      "cefrLevel": "B2",
+      "title": "Bí ẩn chiếc đồng hồ cổ trong bảo tàng",
+      "subtitle": "Suy đoán quá khứ, Bị động tường thuật, Phân từ & Wish",
+      "text": "___1___ the security footage carefully, investigators noticed that the alarm had never been triggered. It is widely ___2___ that the thief knew the museum's wiring layout inside out. Because the display case was unlocked from the inside, the suspect ___3___ had help from someone with a staff keycard. The curator said she wished the board ___4___ upgraded the cameras last year. Until the case is solved, the gallery will remain ___5___ to visitors.",
+      "translationVi": "Sau khi xem xét kỹ đoạn phim an ninh, các điều tra viên nhận thấy chuông báo động chưa bao giờ được kích hoạt. Người ta tin rộng rãi rằng tên trộm nắm rõ sơ đồ dây điện bảo tàng như lòng bàn tay. Vì tủ trưng bày được mở từ bên trong, nghi phạm chắc hẳn đã có sự giúp đỡ từ người giữ thẻ nhân viên. Người phụ trách nói bà ước gì hội đồng đã nâng cấp hệ thống camera từ năm ngoái. Cho tới khi vụ án được giải quyết, phòng trưng bày sẽ tiếp tục đóng cửa với khách tham quan.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["Reviewed", "Having reviewed", "Review", "To review"],
+          "correctAnswer": "Having reviewed",
+          "grammarFocus": "Mệnh đề phân từ hoàn thành",
+          "explanation": "Nhấn mạnh hành động xem xét xong trước khi phát hiện chi tiết (chủ động) → 'Having reviewed'."
+        },
+        {
+          "index": 2,
+          "options": ["believing", "believe", "believed", "believes"],
+          "correctAnswer": "believed",
+          "grammarFocus": "Bị động tường thuật (Impersonal Passive)",
+          "explanation": "Cấu trúc trang trọng: 'It is widely believed that...'."
+        },
+        {
+          "index": 3,
+          "options": ["must have", "can't have", "should", "needs to"],
+          "correctAnswer": "must have",
+          "grammarFocus": "Suy đoán chắc chắn quá khứ",
+          "explanation": "Có bằng chứng rõ (mở khóa từ bên trong) → suy đoán chắc chắn 'must have + V3 (had)'."
+        },
+        {
+          "index": 4,
+          "options": ["has", "had", "would", "did"],
+          "correctAnswer": "had",
+          "grammarFocus": "Wish cho quá khứ (had + V3)",
+          "explanation": "Tiếc nuối về chuyện năm ngoái ('last year') → 'wished the board had upgraded'."
+        },
+        {
+          "index": 5,
+          "options": ["closing", "close", "closed", "closes"],
+          "correctAnswer": "closed",
+          "grammarFocus": "Động từ liên kết + Phân từ quá khứ",
+          "explanation": "'remain closed' diễn tả trạng thái bị đóng cửa của phòng trưng bày."
+        }
+      ]
+    },
+    {
+      "id": "pass-c1-urban-heat",
+      "cefrLevel": "C1",
+      "title": "Làm mát đô thị bằng hành lang cây xanh",
+      "subtitle": "Đảo ngữ điều kiện, Nhượng bộ nâng cao, Câu chẻ & Hedging",
+      "text": "___1___ urban planners invested in shaded tree corridors decades ago, metropolitan summers would be far more bearable today. ___2___ ambitious a cooling target may sound, concrete roofs still absorb intense heat throughout the afternoon. It is precisely this trapped warmth ___3___ drives nighttime electricity demand to record highs. Recent satellite studies ___4___ to indicate that pocket parks can lower street temperatures by up to three degrees. Therefore, planners insist that every new district ___5___ at least twenty percent green cover.",
+      "translationVi": "Giá như các nhà quy hoạch đô thị đầu tư vào hành lang cây xanh bóng mát từ nhiều thập kỷ trước, mùa hè ở các đô thị lớn hôm nay hẳn đã dễ chịu hơn nhiều. Dù mục tiêu làm mát nghe tham vọng đến đâu, các mái bê tông vẫn hấp thụ nhiệt gay gắt suốt buổi chiều. Chính lượng nhiệt bị giữ lại này đã đẩy nhu cầu điện ban đêm lên mức kỷ lục. Các nghiên cứu vệ tinh gần đây có xu hướng cho thấy công viên bỏ túi có thể hạ nhiệt độ đường phố tới 3 độ. Vì vậy, các nhà quy hoạch kiên quyết yêu cầu mọi khu đô thị mới phải dành ít nhất 20% diện tích phủ xanh.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["Had", "Were", "Should", "Did"],
+          "correctAnswer": "Had",
+          "grammarFocus": "Đảo ngữ điều kiện hỗn hợp (Had + S + V3)",
+          "explanation": "Đảo ngữ của 'If urban planners had invested...' (quá khứ → kết quả hiện tại 'would be... today')."
+        },
+        {
+          "index": 2,
+          "options": ["Despite", "However", "Although", "Whatever"],
+          "correctAnswer": "However",
+          "grammarFocus": "Mệnh đề nhượng bộ (However + Adj + S + V)",
+          "explanation": "Trước tính từ 'ambitious' dùng 'However' ('However ambitious a cooling target may sound')."
+        },
+        {
+          "index": 3,
+          "options": ["which", "what", "that", "who"],
+          "correctAnswer": "that",
+          "grammarFocus": "Câu chẻ (It is ... that)",
+          "explanation": "Cấu trúc câu chẻ chuẩn: 'It is precisely this trapped warmth that drives...'."
+        },
+        {
+          "index": 4,
+          "options": ["tend", "must", "force", "prove"],
+          "correctAnswer": "tend",
+          "grammarFocus": "Ngôn ngữ rào đón (tend to + V-inf)",
+          "explanation": "'studies tend to indicate' thể hiện sắc thái học thuật khách quan, thận trọng."
+        },
+        {
+          "index": 5,
+          "options": ["reserves", "reserve", "reserved", "reserving"],
+          "correctAnswer": "reserve",
+          "grammarFocus": "Thức giả định (insist that + S + V-inf)",
+          "explanation": "Sau 'insist that every new district', động từ giữ nguyên mẫu 'reserve' không thêm '-s'."
+        }
+      ]
+    },
+    {
+      "id": "pass-c1-scientific-integrity",
+      "cefrLevel": "C1",
+      "title": "Tính minh bạch trong nghiên cứu khoa học",
+      "subtitle": "Đảo ngữ phủ định, Tỉnh lược, Thức giả định & Nhượng bộ",
+      "text": "Not only ___1___ open datasets accelerate replication, but they also discourage selective reporting. Many journals now encourage authors to publish negative findings, yet relatively few choose ___2___. ___3___ the pressures of tight grant deadlines, rigorous peer review cannot be compromised. The committee recommended that raw laboratory notes ___4___ archived for five years. Only by maintaining such transparency ___5___ public trust in science continue to grow.",
+      "translationVi": "Các bộ dữ liệu mở không chỉ đẩy nhanh khả năng tái kiểm chứng mà còn hạn chế việc báo cáo chọn lọc. Nhiều tạp chí hiện khuyến khích tác giả công bố cả kết quả âm tính, song tương đối ít người chọn làm vậy. Bất chấp áp lực từ hạn chót tài trợ gấp gáp, quy trình phản biện nghiêm ngặt không thể bị thỏa hiệp. Ủy ban khuyến nghị rằng ghi chép phòng thí nghiệm gốc cần được lưu trữ trong năm năm. Chỉ bằng cách duy trì sự minh bạch như vậy, niềm tin công chúng vào khoa học mới có thể tiếp tục lớn mạnh.",
+      "blanks": [
+        {
+          "index": 1,
+          "options": ["do", "does", "are", "have"],
+          "correctAnswer": "do",
+          "grammarFocus": "Đảo ngữ với Not only",
+          "explanation": "'Not only' đứng đầu câu đảo trợ động từ 'do' trước chủ ngữ số nhiều 'open datasets'."
+        },
+        {
+          "index": 2,
+          "options": ["doing", "to do so", "so", "do"],
+          "correctAnswer": "to do so",
+          "grammarFocus": "Thay thế & Tỉnh lược (to do so)",
+          "explanation": "'choose to do so' thay thế trang trọng cho 'choose to publish negative findings'."
+        },
+        {
+          "index": 3,
+          "options": ["Although", "Notwithstanding", "However", "Even though"],
+          "correctAnswer": "Notwithstanding",
+          "grammarFocus": "Giới từ nhượng bộ C1 (Notwithstanding + N)",
+          "explanation": "Theo sau là cụm danh từ 'the pressures...' → dùng giới từ trang trọng 'Notwithstanding' (= Despite)."
+        },
+        {
+          "index": 4,
+          "options": ["are", "be", "were", "being"],
+          "correctAnswer": "be",
+          "grammarFocus": "Thức giả định bị động (recommend that + S + be + V3)",
+          "explanation": "Sau 'recommended that raw laboratory notes', thức giả định bị động dùng nguyên mẫu 'be archived'."
+        },
+        {
+          "index": 5,
+          "options": ["can", "is", "does", "has"],
+          "correctAnswer": "can",
+          "grammarFocus": "Đảo ngữ với Only by + V-ing",
+          "explanation": "'Only by maintaining...' đứng đầu câu buộc đảo trợ động từ/khuyết thiếu 'can' trước chủ ngữ 'public trust'."
+        }
+      ]
+    }
+  ]
+}

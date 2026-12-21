@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/speaking/speaking_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/speak_button.dart';
@@ -8,6 +9,7 @@ import '../data/grammar_repository.dart';
 import '../domain/grammar_models.dart';
 import 'grammar_formula_sheet.dart';
 import 'grammar_practice_screen.dart';
+import 'grammar_visual_widgets.dart';
 
 /// Interactive step-by-step teaching walkthrough for a [GrammarLesson].
 /// Teaches concepts in bite-sized slides (with formulas, signal words,
@@ -16,11 +18,13 @@ import 'grammar_practice_screen.dart';
 class GrammarGuidedLessonScreen extends StatefulWidget {
   final GrammarLesson lesson;
   final GrammarRepository grammarRepo;
+  final SpeakingService? speakingService;
 
   const GrammarGuidedLessonScreen({
     super.key,
     required this.lesson,
     required this.grammarRepo,
+    this.speakingService,
   });
 
   @override
@@ -217,6 +221,7 @@ class _GrammarGuidedLessonScreenState extends State<GrammarGuidedLessonScreen> {
                               builder: (_) => GrammarPracticeScreen(
                                 lesson: widget.lesson,
                                 grammarRepo: widget.grammarRepo,
+                                speakingService: widget.speakingService,
                               ),
                             ),
                           );
@@ -393,6 +398,11 @@ class _GrammarGuidedLessonScreenState extends State<GrammarGuidedLessonScreen> {
               ),
             ],
             if (showSignalWordsHere) ...[
+              if (widget.lesson.timelineKey != null &&
+                  widget.lesson.timelineKey!.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                TenseTimelineWidget(timelineKey: widget.lesson.timelineKey!),
+              ],
               const SizedBox(height: 16),
               const Text(
                 'Dấu hiệu nhận biết cần nhớ:',
@@ -484,6 +494,19 @@ class _GrammarGuidedLessonScreenState extends State<GrammarGuidedLessonScreen> {
                   ],
                 ),
               ),
+              if (_stepIndex == 2 &&
+                  widget.lesson.examples.isNotEmpty &&
+                  widget.lesson.examples.first.breakdown.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Phân tích cấu trúc câu:',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                const SizedBox(height: 8),
+                SentenceBreakdownWidget(
+                  tokens: widget.lesson.examples.first.breakdown,
+                ),
+              ],
             ],
             if (step.tip != null && step.tip!.trim().isNotEmpty) ...[
               const SizedBox(height: 14),

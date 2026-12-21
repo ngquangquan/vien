@@ -17,6 +17,11 @@ class SpeechEvaluation {
     required this.matchedCount,
     required this.totalCount,
   });
+
+  List<String> get missedWords => [
+    for (final t in tokens)
+      if (!t.matched) t.displayWord,
+  ];
 }
 
 const Map<String, List<String>> _contractionExpansions = {
@@ -31,21 +36,68 @@ const Map<String, List<String>> _contractionExpansions = {
   "weren't": ['were', 'not'],
   "haven't": ['have', 'not'],
   "hasn't": ['has', 'not'],
+  "hadn't": ['had', 'not'],
+  "wouldn't": ['would', 'not'],
+  "couldn't": ['could', 'not'],
+  "shouldn't": ['should', 'not'],
+  "mustn't": ['must', 'not'],
   "i'm": ['i', 'am'],
   "you're": ['you', 'are'],
   "they're": ['they', 'are'],
   "we're": ['we', 'are'],
   "it's": ['it', 'is'],
   "that's": ['that', 'is'],
+  "there's": ['there', 'is'],
   "i've": ['i', 'have'],
+  "you've": ['you', 'have'],
+  "we've": ['we', 'have'],
+  "they've": ['they', 'have'],
   "i'll": ['i', 'will'],
+  "you'll": ['you', 'will'],
+  "he'll": ['he', 'will'],
+  "she'll": ['she', 'will'],
+  "we'll": ['we', 'will'],
+  "they'll": ['they', 'will'],
   "let's": ['let', 'us'],
+};
+
+const Map<String, String> _numberWordMap = {
+  '0': 'zero',
+  '1': 'one',
+  '2': 'two',
+  '3': 'three',
+  '4': 'four',
+  '5': 'five',
+  '6': 'six',
+  '7': 'seven',
+  '8': 'eight',
+  '9': 'nine',
+  '10': 'ten',
+  '11': 'eleven',
+  '12': 'twelve',
+  '13': 'thirteen',
+  '14': 'fourteen',
+  '15': 'fifteen',
+  '16': 'sixteen',
+  '17': 'seventeen',
+  '18': 'eighteen',
+  '19': 'nineteen',
+  '20': 'twenty',
+  '30': 'thirty',
+  '40': 'forty',
+  '50': 'fifty',
+  '100': 'hundred',
 };
 
 List<String> _expandToNormalizedWords(String text) {
   final cleaned = text
       .toLowerCase()
       .replaceAll('\u2019', "'")
+      .replaceAll('\u2018', "'")
+      .replaceAll('p.m.', 'pm')
+      .replaceAll('a.m.', 'am')
+      .replaceAll('p.m', 'pm')
+      .replaceAll('a.m', 'am')
       .replaceAll(RegExp(r"[^a-z0-9'\s]"), ' ')
       .trim();
   if (cleaned.isEmpty) return const [];
@@ -61,7 +113,8 @@ List<String> _expandToNormalizedWords(String text) {
     } else if (normalized == 'cannot') {
       expanded.add('cannot');
     } else {
-      expanded.add(normalized.replaceAll("'", ''));
+      final clean = normalized.replaceAll("'", '');
+      expanded.add(_numberWordMap[clean] ?? clean);
     }
   }
   return expanded;
@@ -127,7 +180,11 @@ SpeechEvaluation evaluateSpeech({
       spokenWords.length,
     );
 
-    for (var start = spokenCursor; start <= searchEnd - targetParts.length; start++) {
+    for (
+      var start = spokenCursor;
+      start <= searchEnd - targetParts.length;
+      start++
+    ) {
       var allMatch = true;
       for (var k = 0; k < targetParts.length; k++) {
         if (spokenWords[start + k] != targetParts[k]) {

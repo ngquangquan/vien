@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/speaking/speaking_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/speak_button.dart';
@@ -9,15 +10,18 @@ import '../domain/grammar_models.dart';
 import 'grammar_formula_sheet.dart';
 import 'grammar_guided_lesson_screen.dart';
 import 'grammar_practice_screen.dart';
+import 'grammar_visual_widgets.dart';
 
 class GrammarDetailScreen extends StatefulWidget {
   final GrammarLesson lesson;
   final GrammarRepository grammarRepo;
+  final SpeakingService? speakingService;
 
   const GrammarDetailScreen({
     super.key,
     required this.lesson,
     required this.grammarRepo,
+    this.speakingService,
   });
 
   @override
@@ -46,6 +50,7 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
         builder: (_) => GrammarGuidedLessonScreen(
           lesson: widget.lesson,
           grammarRepo: widget.grammarRepo,
+          speakingService: widget.speakingService,
         ),
       ),
     );
@@ -61,6 +66,7 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
           grammarRepo: widget.grammarRepo,
           onlyExerciseIds: onlyIds,
           priorityExerciseIds: _progress?.missedExerciseIds ?? const [],
+          speakingService: widget.speakingService,
         ),
       ),
     );
@@ -138,6 +144,10 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
                                     ),
                                   ),
                                 ),
+                              GrammarMasteryStars(
+                                stars: prog?.masteryStars ?? 0,
+                                size: 17,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -153,6 +163,13 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
                             lesson.summary,
                             style: const TextStyle(fontSize: 15, height: 1.45),
                           ),
+                          if (lesson.timelineKey != null &&
+                              lesson.timelineKey!.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            TenseTimelineWidget(
+                              timelineKey: lesson.timelineKey!,
+                            ),
+                          ],
                           if (lesson.signalWords.isNotEmpty) ...[
                             const SizedBox(height: 12),
                             const Text(
@@ -458,6 +475,12 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
                                               color: cs.onSurfaceVariant,
                                             ),
                                           ),
+                                          if (ex.breakdown.isNotEmpty) ...[
+                                            const SizedBox(height: 8),
+                                            SentenceBreakdownWidget(
+                                              tokens: ex.breakdown,
+                                            ),
+                                          ],
                                         ],
                                       ),
                                     ),
@@ -485,6 +508,26 @@ class _GrammarDetailScreenState extends State<GrammarDetailScreen> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
+                  if (lesson.hasDeepExercises) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
+                      onPressed: () {
+                        final deepIds = lesson.exercises
+                            .where((e) => e.isDeepProduction)
+                            .map((e) => e.id)
+                            .toList();
+                        _openPractice(onlyIds: deepIds);
+                      },
+                      icon: const Icon(Icons.auto_awesome_outlined),
+                      label: const Text(
+                        'Luyện chuyên sâu (Chuyển đổi & Đặt câu ⭐)',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                 ],
               ),
