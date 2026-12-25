@@ -534,6 +534,39 @@ void main() {
       expect(started.map((e) => e.studyItem.id), ['sense-1']);
     });
 
+    test('nextCefrIfExhausted unlocks the first higher level with new words', () async {
+      await seedWord(
+        hwId: 'hw-a1',
+        senseId: 'sense-a1',
+        spelling: 'run',
+        cefr: 'A1',
+        exampleEn: 'I run every day.',
+      );
+      await seedWord(
+        hwId: 'hw-b1',
+        senseId: 'sense-b1',
+        spelling: 'gather',
+        cefr: 'B1',
+        exampleEn: 'They gather here.',
+      );
+
+      // A1 still has a new word, and no preference means nothing to unlock.
+      expect(await reviewRepo.nextCefrIfExhausted(['A1']), isNull);
+      expect(await reviewRepo.nextCefrIfExhausted([]), isNull);
+
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-a1')))
+          .write(const LearningProgressCompanion(status: Value('review')));
+
+      // A2 is empty, so it skips to B1; nothing lies above B1.
+      expect(await reviewRepo.nextCefrIfExhausted(['A1']), 'B1');
+      expect(await reviewRepo.nextCefrIfExhausted(['A1', 'B1']), isNull);
+      await (db.update(db.learningProgress)
+            ..where((p) => p.studyItemId.equals('sense-b1')))
+          .write(const LearningProgressCompanion(status: Value('review')));
+      expect(await reviewRepo.nextCefrIfExhausted(['A1', 'B1']), isNull);
+    });
+
     test('getNewWordsToLearn filters by CEFR and deduplicates headwords', () async {
       await seedWord(
         hwId: 'hw-a1',
@@ -1127,7 +1160,9 @@ void main() {
 
       final settingsRepo = SettingsRepository(db);
       await settingsRepo.savePreferences(
-        const UserPreferences(reviewAudioPrompted: true),
+        // Matches the seeded level: with the default A1 the screen would
+        // unlock B1 and its SnackBar would cover the bottom buttons.
+        const UserPreferences(reviewAudioPrompted: true, preferredCefr: ['B1']),
       );
       await tester.pumpWidget(
         MaterialApp(

@@ -445,6 +445,28 @@ class _ReviewScreenState extends State<ReviewScreen> {
     prefs = await _ensureAudioSetupIfNeeded(prefs);
     if (!mounted) return;
 
+    // Unlock the next vocabulary level once the chosen one has no new words
+    // left, instead of silently falling back to random words of any level.
+    // ponytail: only checked here, so reminders pick up the new level at the
+    // next reschedule; move into the repository if another entry point needs it.
+    final nextCefr = await widget.reviewRepo.nextCefrIfExhausted(
+      prefs.preferredCefr,
+    );
+    if (nextCefr != null) {
+      prefs = prefs.copyWith(
+        preferredCefr: [...prefs.preferredCefr, nextCefr],
+      );
+      await widget.settingsRepo.savePreferences(prefs);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Bạn đã học hết từ mới ở trình độ hiện tại — đã mở thêm $nextCefr.',
+          ),
+        ),
+      );
+    }
+
     _allowListening = prefs.reviewAllowListening;
     _allowSpeaking = prefs.reviewAllowSpeaking;
     _includeGrammar = prefs.reviewIncludeGrammar;

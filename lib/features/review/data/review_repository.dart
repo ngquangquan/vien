@@ -757,6 +757,31 @@ class ReviewRepository {
     return results;
   }
 
+  /// The next CEFR level to unlock once every word at [preferredCefr] has been
+  /// started: the first higher level that still has new words. Null when there
+  /// is no preference, words are still left, or nothing higher has any.
+  Future<String?> nextCefrIfExhausted(List<String> preferredCefr) async {
+    const order = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+    final chosen = preferredCefr.map((c) => c.trim().toUpperCase()).toSet();
+
+    // getNewWordsToLearn falls back to any level when the filter is empty, so
+    // only a result at the requested level counts.
+    Future<bool> hasNew(Set<String> levels) async {
+      final found = await getNewWordsToLearn(
+        limit: 1,
+        preferredCefr: levels.toList(),
+      );
+      return found.any((c) => levels.contains(c.cefrLevel?.toUpperCase()));
+    }
+
+    final highest = order.lastIndexWhere(chosen.contains);
+    if (highest < 0 || await hasNew(chosen)) return null;
+    for (final level in order.skip(highest + 1)) {
+      if (await hasNew({level})) return level;
+    }
+    return null;
+  }
+
   /// Picks random never-studied (`status == 'new'`) phrases (phrasal verbs,
   /// collocations, idioms) respecting [preferredCefr] and [preferredTags],
   /// deduplicating by phraseId.

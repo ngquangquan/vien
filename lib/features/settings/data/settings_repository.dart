@@ -70,7 +70,9 @@ class UserPreferences {
 
   const UserPreferences({
     this.dailyGoal = 10,
-    this.preferredCefr = const [],
+    // New users start at A1; saved preferences keep whatever they stored,
+    // including an explicit empty list (= all levels).
+    this.preferredCefr = const ['A1'],
     this.preferredGrammarCefr = const [],
     this.preferredTags = const [],
     this.darkTheme = false,
