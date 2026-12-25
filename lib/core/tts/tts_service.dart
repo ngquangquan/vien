@@ -31,12 +31,12 @@ class TtsService {
         if (Platform.isIOS) {
           await _flutterTts.setSharedInstance(true);
           await _flutterTts.setIosAudioCategory(
-            IosTextToSpeechAudioCategory.ambientSolo,
-            [
-              IosTextToSpeechAudioCategoryOptions.allowBluetooth,
-              IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
-              IosTextToSpeechAudioCategoryOptions.mixWithOthers,
-            ],
+            // playback, not ambientSolo: must be audible with the silent
+            // switch on. Bluetooth output is implicit for playback; the
+            // allowBluetooth option is only valid with playAndRecord and
+            // would make setCategory fail.
+            IosTextToSpeechAudioCategory.playback,
+            [IosTextToSpeechAudioCategoryOptions.mixWithOthers],
           );
         }
       }

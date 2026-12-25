@@ -759,7 +759,7 @@ Future<void> notificationTapBackground(NotificationResponse response) async {
 
 class NotificationService {
   static const String backgroundChannelName =
-      'com.example.vien/reminder_reschedule';
+      'com.quarnstudio.vien/reminder_reschedule';
   static const String notificationLogSettingKey =
       'notification_schedule_log_v1';
   static const String feedbackChannelId = 'study_feedback_channel';
@@ -809,6 +809,35 @@ class NotificationService {
   bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  bool get _isIOS => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  /// iOS has no BigTextStyle and its action titles are fixed per category, so
+  /// the buttons are plain A/B/C and the option texts must be in the body.
+  String _bodyFor(String body, String expanded) => _isIOS ? expanded : body;
+
+  static const String _quizCategoryId = 'quiz_choice';
+
+  // Shared by both initialize paths so the background isolate registers the
+  // same categories as the main one.
+  static final DarwinInitializationSettings _darwinInitSettings =
+      DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+        notificationCategories: [
+          DarwinNotificationCategory(
+            _quizCategoryId,
+            actions: [
+              for (var i = 0; i < choiceActionIds.length; i++)
+                DarwinNotificationAction.plain(
+                  choiceActionIds[i],
+                  String.fromCharCode(65 + i),
+                ),
+            ],
+          ),
+        ],
+      );
+
   void _clearDesktopTimers() {
     for (final timer in _desktopTimers) {
       timer.cancel();
@@ -847,18 +876,14 @@ class NotificationService {
   Future<void> initializeForFeedback() async {
     if (_isInitialized) return;
     try {
-      const initSettings = InitializationSettings(
-        android: AndroidInitializationSettings(
+      final initSettings = InitializationSettings(
+        android: const AndroidInitializationSettings(
           '@drawable/ic_launcher_foreground',
         ),
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-        windows: WindowsInitializationSettings(
+        iOS: _darwinInitSettings,
+        windows: const WindowsInitializationSettings(
           appName: 'Vien',
-          appUserModelId: 'com.vien.app',
+          appUserModelId: 'com.quarnstudio.vien',
           guid: '3c19d4b0-3118-4b71-9c6f-6821d3f9b231',
         ),
       );
@@ -888,20 +913,15 @@ class NotificationService {
       const androidSettings = AndroidInitializationSettings(
         '@drawable/ic_launcher_foreground',
       );
-      const iosSettings = DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestBadgePermission: false,
-        requestSoundPermission: false,
-      );
       const windowsSettings = WindowsInitializationSettings(
         appName: 'Vien',
-        appUserModelId: 'com.vien.app',
+        appUserModelId: 'com.quarnstudio.vien',
         guid: '3c19d4b0-3118-4b71-9c6f-6821d3f9b231',
       );
 
-      const initSettings = InitializationSettings(
+      final initSettings = InitializationSettings(
         android: androidSettings,
-        iOS: iosSettings,
+        iOS: _darwinInitSettings,
         windows: windowsSettings,
       );
 
@@ -1295,10 +1315,11 @@ class NotificationService {
 
     return NotificationDetails(
       android: androidDetails,
-      iOS: const DarwinNotificationDetails(
+      iOS: DarwinNotificationDetails(
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
+        categoryIdentifier: quizOptions == null ? null : _quizCategoryId,
       ),
       windows: const WindowsNotificationDetails(),
     );
@@ -1411,7 +1432,7 @@ class NotificationService {
       await _plugin.show(
         id: 9999,
         title: notificationTitle,
-        body: notificationBody,
+        body: _bodyFor(notificationBody, expandedBody),
         notificationDetails: _buildNotificationDetails(
           bigText: expandedBody,
           quizOptions: quiz,
@@ -1471,7 +1492,7 @@ class NotificationService {
       await _plugin.show(
         id: 9996,
         title: item.buildNotificationTitle(),
-        body: item.buildNotificationBody(),
+        body: _bodyFor(item.buildNotificationBody(), item.buildExpandedBigText()),
         notificationDetails: _buildNotificationDetails(
           bigText: item.buildExpandedBigText(),
           quizOptions: item.quiz,
@@ -2791,7 +2812,7 @@ class NotificationService {
             await _plugin.zonedSchedule(
               id: notifId,
               title: notificationTitle,
-              body: notificationBody,
+              body: _bodyFor(notificationBody, expandedBody),
               scheduledDate: tzTarget,
               notificationDetails: _buildNotificationDetails(
                 bigText: expandedBody,
@@ -2809,7 +2830,7 @@ class NotificationService {
               await _plugin.zonedSchedule(
                 id: notifId,
                 title: notificationTitle,
-                body: notificationBody,
+                body: _bodyFor(notificationBody, expandedBody),
                 scheduledDate: tzTarget,
                 notificationDetails: _buildNotificationDetails(
                   bigText: expandedBody,

@@ -702,7 +702,10 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                       if (!_capabilities.canRecord &&
                           !_capabilities.canRecognize)
                         Text(
-                          'Tính năng ghi âm và nhận diện giọng nói offline khả dụng trên thiết bị Android có Micro.',
+                          // App Store rejects text naming other platforms.
+                          Theme.of(context).platform == TargetPlatform.iOS
+                              ? 'Tính năng ghi âm và nhận diện giọng nói chưa khả dụng trên thiết bị này.'
+                              : 'Tính năng ghi âm và nhận diện giọng nói offline khả dụng trên thiết bị Android có Micro.',
                           style: TextStyle(
                             fontSize: 13,
                             color: cs.onSurfaceVariant,

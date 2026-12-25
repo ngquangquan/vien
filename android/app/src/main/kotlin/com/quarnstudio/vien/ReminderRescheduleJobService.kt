@@ -1,4 +1,4 @@
-package com.example.vien
+package com.quarnstudio.vien
 
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -18,7 +18,7 @@ import io.flutter.plugin.common.MethodChannel
 class ReminderRescheduleJobService : JobService() {
 
     companion object {
-        const val CHANNEL_NAME = "com.example.vien/reminder_reschedule"
+        const val CHANNEL_NAME = "com.quarnstudio.vien/reminder_reschedule"
         const val JOB_ID_PERIODIC = 9001
         const val JOB_ID_REFILL = 9002
         private const val PERIODIC_INTERVAL_MS = 6L * 60L * 60L * 1000L

@@ -1,4 +1,4 @@
-package com.example.vien
+package com.quarnstudio.vien
 
 import android.Manifest
 import android.app.Activity
@@ -27,7 +27,7 @@ class SpeakingBridge(
 ) : MethodChannel.MethodCallHandler {
 
     companion object {
-        const val CHANNEL_NAME = "com.example.vien/speaking"
+        const val CHANNEL_NAME = "com.quarnstudio.vien/speaking"
         const val REQUEST_CODE_RECORD_AUDIO = 9101
     }
 

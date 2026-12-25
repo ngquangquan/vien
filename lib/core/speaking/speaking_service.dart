@@ -20,7 +20,7 @@ class SpeakingCapabilities {
 }
 
 class SpeakingService {
-  static const String channelName = 'com.example.vien/speaking';
+  static const String channelName = 'com.quarnstudio.vien/speaking';
   static const MethodChannel _channel = MethodChannel(channelName);
 
   void Function(String partial)? onSpeechPartial;

@@ -29,6 +29,11 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
+  # App Store rejects icons with an alpha channel. app_icon_ios.png is
+  # app_icon.png alpha-blended onto #1E3A8A (remove_alpha_ios alone leaves a
+  # green fringe on the semi-transparent corner pixels).
+  image_path_ios: "assets/icon/app_icon_ios.png"
+  remove_alpha_ios: true
   windows: true
   image_path: "assets/icon/app_icon.png"
   min_sdk_android: 21
