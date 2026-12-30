@@ -83,10 +83,10 @@ void main() {
     await db.close();
   });
 
-  test('Pronunciation drill catalog covers 6 minimal pair groups and 24 ending sound items', () {
-    expect(MinimalPairGroup.defaults, hasLength(6));
+  test('Pronunciation drill catalog covers 8 minimal pair groups and 120 ending sound items', () {
+    expect(MinimalPairGroup.defaults, hasLength(8));
     for (final g in MinimalPairGroup.defaults) {
-      expect(g.pairs, hasLength(5));
+      expect(g.pairs, hasLength(8));
       for (final p in g.pairs) {
         expect(p.wordA, isNotEmpty);
         expect(p.wordB, isNotEmpty);
@@ -94,16 +94,48 @@ void main() {
         expect(p.ipaB, startsWith('/'));
       }
     }
-    expect(EndingSoundItem.edItems, hasLength(12));
+    expect(EndingSoundItem.edItems, hasLength(60));
+    expect(
+      EndingSoundItem.edItems.map((e) => e.inflectedWord.toLowerCase()).toSet(),
+      hasLength(60),
+    );
     expect(
       EndingSoundItem.edItems.map((e) => e.soundGroup).toSet(),
       {'/t/', '/d/', '/ɪd/'},
     );
-    expect(EndingSoundItem.sEsItems, hasLength(12));
+    expect(EndingSoundItem.sEsItems, hasLength(60));
+    expect(
+      EndingSoundItem.sEsItems.map((e) => e.inflectedWord.toLowerCase()).toSet(),
+      hasLength(60),
+    );
     expect(
       EndingSoundItem.sEsItems.map((e) => e.soundGroup).toSet(),
       {'/s/', '/z/', '/ɪz/'},
     );
+
+    expect(WordStressItem.items, hasLength(45));
+    expect(
+      WordStressItem.items.map((e) => e.word.toLowerCase()).toSet(),
+      hasLength(45),
+    );
+    expect(WordStressItem.items.map((e) => e.stressSyllable).toSet(), {1, 2, 3});
+    for (final s in WordStressItem.items) {
+      expect(s.ipa, startsWith('/'));
+      expect(s.syllables, contains('·'));
+      expect(s.ruleVi, isNotEmpty);
+    }
+
+    expect(IrregularVerbDrillItem.items, hasLength(45));
+    expect(
+      IrregularVerbDrillItem.items.map((e) => e.v1.toLowerCase()).toSet(),
+      hasLength(45),
+    );
+    for (final v in IrregularVerbDrillItem.items) {
+      expect(v.sentence, contains('_____'));
+      expect(v.distractors, hasLength(2));
+      expect({v.correctAnswer, ...v.distractors}, hasLength(3));
+      expect(v.explanationVi, isNotEmpty);
+    }
   });
 
   test('WritingRepository evaluates inflected target words and persists journal entries', () async {
@@ -184,7 +216,7 @@ void main() {
     expect(analytics.past7DaysReviews[5], 0); // yesterday
   });
 
-  testWidgets('PronunciationDrillView renders Minimal Pairs and Ending Sounds drills cleanly on 360px phone', (
+  testWidgets('PronunciationDrillView renders Minimal Pairs, Ending Sounds, and Word Stress cleanly on 360px phone', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(360, 780);
@@ -198,18 +230,29 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Cặp âm dễ nhầm'), findsOneWidget);
-    expect(find.text('Âm cuối -ed / -s'), findsOneWidget);
+    expect(find.text('Cặp âm'), findsOneWidget);
+    expect(find.text('Đuôi -ed/-s'), findsOneWidget);
+    expect(find.text('Trọng âm'), findsOneWidget);
     expect(find.text('ship'), findsOneWidget);
     expect(find.text('sheep'), findsOneWidget);
 
     // Switch to Ending Sounds mode and answer 'wanted' -> '/ɪd/' without overflow
-    await tester.tap(find.text('Âm cuối -ed / -s'));
+    await tester.tap(find.text('Đuôi -ed/-s'));
     await tester.pumpAndSettle();
     expect(find.text('wanted'), findsOneWidget);
 
     await tester.ensureVisible(find.text('/ɪd/'));
     await tester.tap(find.text('/ɪd/'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Chính xác!'), findsOneWidget);
+
+    // Switch to Word Stress mode and answer 'comfortable' -> 'Âm 1' without overflow
+    await tester.tap(find.text('Trọng âm'));
+    await tester.pumpAndSettle();
+    expect(find.text('comfortable'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Âm 1'));
+    await tester.tap(find.text('Âm 1'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Chính xác!'), findsOneWidget);
   });

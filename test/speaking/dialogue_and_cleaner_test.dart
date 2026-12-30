@@ -50,9 +50,10 @@ void main() {
       repo = DialogueRepository(rawDialoguesJson: raw);
     });
 
-    test('contains 24 valid dialogues covering A1-C1', () async {
+    test('contains 45 valid unique dialogues covering A1-C1', () async {
       final all = await repo.getDialogues();
-      expect(all, hasLength(24));
+      expect(all, hasLength(45));
+      expect(all.map((d) => d.id).toSet(), hasLength(45));
 
       final levels = all.map((d) => d.cefrLevel).toSet();
       expect(levels, {'A1', 'A2', 'B1', 'B2', 'C1'});
@@ -72,11 +73,11 @@ void main() {
     });
 
     test('filters dialogues by CEFR level', () async {
-      expect(await repo.getDialogues(cefrLevel: 'A1'), hasLength(5));
-      expect(await repo.getDialogues(cefrLevel: 'A2'), hasLength(5));
-      expect(await repo.getDialogues(cefrLevel: 'B1'), hasLength(5));
-      expect(await repo.getDialogues(cefrLevel: 'B2'), hasLength(5));
-      expect(await repo.getDialogues(cefrLevel: 'C1'), hasLength(4));
+      expect(await repo.getDialogues(cefrLevel: 'A1'), hasLength(9));
+      expect(await repo.getDialogues(cefrLevel: 'A2'), hasLength(9));
+      expect(await repo.getDialogues(cefrLevel: 'B1'), hasLength(9));
+      expect(await repo.getDialogues(cefrLevel: 'B2'), hasLength(9));
+      expect(await repo.getDialogues(cefrLevel: 'C1'), hasLength(9));
     });
   });
 }

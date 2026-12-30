@@ -326,12 +326,94 @@ class NotificationPronunciationItem {
       'pronunciation:${item.inflectedWord}|ans:${quiz.correctIndex}';
 }
 
-/// Parsed payload attached to vocabulary, phrase, grammar, or pronunciation notifications.
+/// Word-stress 3-option notification card (`Âm 1` / `Âm 2` / `Âm 3`).
+class NotificationWordStressItem {
+  final WordStressItem item;
+  final NotificationQuizOptions quiz;
+
+  const NotificationWordStressItem({required this.item, required this.quiz});
+
+  factory NotificationWordStressItem.fromWordStress(WordStressItem item) {
+    const options = ['Âm 1', 'Âm 2', 'Âm 3'];
+    final correctIdx = (item.stressSyllable - 1).clamp(0, 2);
+    return NotificationWordStressItem(
+      item: item,
+      quiz: NotificationQuizOptions(
+        options: options,
+        correctIndex: correctIdx,
+      ),
+    );
+  }
+
+  String buildNotificationTitle() => '🎯 Trọng âm từ: "${item.word}"';
+
+  String buildNotificationBody() =>
+      '${item.syllables} (${item.meaningVi}) — Trọng âm chính rơi vào âm mấy?';
+
+  String buildExpandedBigText() {
+    final lines = <String>[
+      'Từ "${item.word}" (${item.meaningVi}) tách âm: ${item.syllables}',
+      'Trọng âm chính rơi vào âm tiết nào?',
+      for (var i = 0; i < quiz.options.length; i++)
+        '${String.fromCharCode(65 + i)}. ${quiz.options[i]}',
+    ];
+    return lines.join('\n');
+  }
+
+  String buildPayload() => 'stress:${item.word}|ans:${quiz.correctIndex}';
+}
+
+/// Irregular-verb (V1 – V2 – V3) 3-option cloze notification card.
+class NotificationIrregularVerbItem {
+  final IrregularVerbDrillItem item;
+  final NotificationQuizOptions quiz;
+
+  const NotificationIrregularVerbItem({required this.item, required this.quiz});
+
+  factory NotificationIrregularVerbItem.fromDrill(
+    IrregularVerbDrillItem item, {
+    Random? random,
+  }) {
+    final rng = random ?? Random();
+    final options = <String>[item.correctAnswer, ...item.distractors.take(2)]
+      ..shuffle(rng);
+    return NotificationIrregularVerbItem(
+      item: item,
+      quiz: NotificationQuizOptions(
+        options: options,
+        correctIndex: options.indexOf(item.correctAnswer),
+      ),
+    );
+  }
+
+  String buildNotificationTitle() =>
+      '⚡ Bất quy tắc: "${item.v1}" (${item.meaningVi})';
+
+  String buildNotificationBody() =>
+      '${item.sentence} — Chọn dạng đúng của "${item.v1}" (A / B / C):';
+
+  String buildExpandedBigText() {
+    final lines = <String>[
+      'Chia động từ bất quy tắc "${item.v1}" (${item.meaningVi}):',
+      item.sentence,
+      for (var i = 0; i < quiz.options.length; i++)
+        '${String.fromCharCode(65 + i)}. ${quiz.options[i]}',
+    ];
+    return lines.join('\n');
+  }
+
+  String buildPayload() => 'irregular:${item.v1}|ans:${quiz.correctIndex}';
+}
+
+/// Parsed payload attached to vocabulary, phrase, grammar, pronunciation,
+/// word-stress, or irregular-verb notifications.
 class NotificationPayload {
   final bool isPhrase;
   final bool isGrammar;
   final bool isGrammarTeach;
   final bool isPronunciation;
+  final bool isWordStress;
+  final bool isIrregularVerb;
   final String targetId;
   final String? studyItemId;
   final String? grammarExerciseId;
@@ -344,6 +426,8 @@ class NotificationPayload {
     this.isGrammar = false,
     this.isGrammarTeach = false,
     this.isPronunciation = false,
+    this.isWordStress = false,
+    this.isIrregularVerb = false,
     required this.targetId,
     this.studyItemId,
     this.grammarExerciseId,
@@ -360,6 +444,8 @@ class NotificationPayload {
     bool isPhrase = false;
     bool isGrammar = false;
     bool isPronunciation = false;
+    bool isWordStress = false;
+    bool isIrregularVerb = false;
     String targetId;
     if (head.startsWith('vocabulary:')) {
       targetId = head.substring('vocabulary:'.length);
@@ -372,6 +458,12 @@ class NotificationPayload {
     } else if (head.startsWith('pronunciation:')) {
       isPronunciation = true;
       targetId = head.substring('pronunciation:'.length);
+    } else if (head.startsWith('stress:')) {
+      isWordStress = true;
+      targetId = head.substring('stress:'.length);
+    } else if (head.startsWith('irregular:')) {
+      isIrregularVerb = true;
+      targetId = head.substring('irregular:'.length);
     } else {
       return null;
     }
@@ -405,6 +497,8 @@ class NotificationPayload {
       isGrammar: isGrammar,
       isGrammarTeach: isGrammarTeach,
       isPronunciation: isPronunciation,
+      isWordStress: isWordStress,
+      isIrregularVerb: isIrregularVerb,
       targetId: targetId,
       studyItemId: studyItemId,
       grammarExerciseId: grammarExerciseId,
@@ -1006,6 +1100,72 @@ class NotificationService {
           customBody: detail,
           isSpotCheck: false,
           tapPayload: 'pronunciation:${parsed.targetId}',
+        );
+      }
+      return true;
+    }
+
+    if (parsed.isWordStress) {
+      final pickedChoice = choiceIndexForAction(actionId);
+      final expectedChoice = parsed.correctChoiceIndex;
+      if (pickedChoice == null || expectedChoice == null) return false;
+      final isCorrect = pickedChoice == expectedChoice;
+      if (showFeedback) {
+        WordStressItem? matched;
+        for (final item in WordStressItem.items) {
+          if (item.word.toLowerCase() == parsed.targetId.toLowerCase()) {
+            matched = item;
+            break;
+          }
+        }
+        final wordLabel = matched != null
+            ? '${matched.word} ${matched.ipa}'
+            : parsed.targetId;
+        final detail = matched != null
+            ? 'Trọng âm: Âm ${matched.stressSyllable} (${matched.syllables}) · ${matched.ruleVi}'
+            : (isCorrect
+                  ? 'Nhận diện trọng âm chuẩn xác!'
+                  : 'Mở tab Trọng âm trong Luyện phát âm để nghe lại nhé.');
+        await _showFeedbackNotification(
+          id: notificationId ?? 9995,
+          correct: isCorrect,
+          word: wordLabel,
+          customBody: detail,
+          isSpotCheck: false,
+          tapPayload: 'stress:${parsed.targetId}',
+        );
+      }
+      return true;
+    }
+
+    if (parsed.isIrregularVerb) {
+      final pickedChoice = choiceIndexForAction(actionId);
+      final expectedChoice = parsed.correctChoiceIndex;
+      if (pickedChoice == null || expectedChoice == null) return false;
+      final isCorrect = pickedChoice == expectedChoice;
+      if (showFeedback) {
+        IrregularVerbDrillItem? matched;
+        for (final item in IrregularVerbDrillItem.items) {
+          if (item.v1.toLowerCase() == parsed.targetId.toLowerCase()) {
+            matched = item;
+            break;
+          }
+        }
+        final wordLabel = matched != null
+            ? matched.formsSummary
+            : parsed.targetId;
+        final detail = matched != null
+            ? 'Đáp án: ${matched.correctAnswer} (${matched.meaningVi}) · ${matched.explanationVi}'
+            : (isCorrect
+                  ? 'Chia động từ bất quy tắc chuẩn xác!'
+                  : 'Mở bài Động từ bất quy tắc để ôn lại bảng V1–V2–V3 nhé.');
+        await _showFeedbackNotification(
+          id: notificationId ?? 9994,
+          correct: isCorrect,
+          word: wordLabel,
+          customBody: detail,
+          isSpotCheck: false,
+          tapPayload: 'irregular:${parsed.targetId}',
         );
       }
       return true;
@@ -2644,7 +2804,7 @@ class NotificationService {
           : const <NotificationGrammarItem>[];
       var grammarCursor = 0;
 
-      // Ending-sound pronunciation quizzes (-ed / -s/-es) interleaved lightly
+      // Ending-sound (-ed / -s/-es) and word-stress quizzes interleaved lightly
       // (~10% of slots) when active recall is enabled.
       final pronunciationPool = useActiveRecall
           ? ([...EndingSoundItem.edItems, ...EndingSoundItem.sEsItems]
@@ -2653,6 +2813,29 @@ class NotificationService {
                 .toList()
           : const <NotificationPronunciationItem>[];
       var pronunciationCursor = 0;
+
+      final wordStressPool = useActiveRecall
+          ? (List<WordStressItem>.from(WordStressItem.items)..shuffle(random))
+                .map(NotificationWordStressItem.fromWordStress)
+                .toList()
+          : const <NotificationWordStressItem>[];
+      var wordStressCursor = 0;
+      var pronunciationSlotCounter = 0;
+
+      // Irregular-verb (V1-V2-V3) quizzes interleaved lightly (~7% of slots)
+      // when grammar + active recall are enabled.
+      final irregularPool = (useGrammar && useActiveRecall)
+          ? (List<IrregularVerbDrillItem>.from(IrregularVerbDrillItem.items)
+                  ..shuffle(random))
+                .map(
+                  (item) => NotificationIrregularVerbItem.fromDrill(
+                    item,
+                    random: random,
+                  ),
+                )
+                .toList()
+          : const <NotificationIrregularVerbItem>[];
+      var irregularCursor = 0;
 
       int scheduledCount = 0;
       final isDesktop = _isDesktop;
@@ -2674,19 +2857,45 @@ class NotificationService {
 
         final isPronunciationSlot =
             grammarItem == null &&
-            pronunciationPool.isNotEmpty &&
+            (pronunciationPool.isNotEmpty || wordStressPool.isNotEmpty) &&
             effectiveUpcoming.length >= 5 &&
             i % 9 == 4;
-        final pronunciationItem = isPronunciationSlot
-            ? pronunciationPool[pronunciationCursor++ %
-                  pronunciationPool.length]
+        NotificationPronunciationItem? pronunciationItem;
+        NotificationWordStressItem? wordStressItem;
+        if (isPronunciationSlot) {
+          final pickStress =
+              wordStressPool.isNotEmpty &&
+              (pronunciationPool.isEmpty || pronunciationSlotCounter.isOdd);
+          pronunciationSlotCounter++;
+          if (pickStress) {
+            wordStressItem =
+                wordStressPool[wordStressCursor++ % wordStressPool.length];
+          } else {
+            pronunciationItem =
+                pronunciationPool[pronunciationCursor++ %
+                    pronunciationPool.length];
+          }
+        }
+
+        final isIrregularSlot =
+            grammarItem == null &&
+            pronunciationItem == null &&
+            wordStressItem == null &&
+            irregularPool.isNotEmpty &&
+            effectiveUpcoming.length >= 7 &&
+            i % 13 == 6;
+        final irregularItem = isIrregularSlot
+            ? irregularPool[irregularCursor++ % irregularPool.length]
             : null;
 
         NotificationVocabulary? vocabulary;
         int? exposureNumber;
         int? totalExposures;
 
-        if (grammarItem == null && pronunciationItem == null) {
+        if (grammarItem == null &&
+            pronunciationItem == null &&
+            wordStressItem == null &&
+            irregularItem == null) {
           if (useSpaced && i < spacedSlots.length) {
             final slot = spacedSlots[i];
             vocabulary = slot.item;
@@ -2725,58 +2934,80 @@ class NotificationService {
             ? grammarItem.quiz
             : (pronunciationItem != null
                   ? pronunciationItem.quiz
-                  : (vocabulary != null &&
-                            vocabulary.studyItemId != null &&
-                            style != null &&
-                            style != NotificationCardStyle.intro
-                        ? buildNotificationQuizOptions(
-                            item: vocabulary,
-                            style: style,
-                            distractors: distractors,
-                            random: random,
-                          )
-                        : null));
+                  : (wordStressItem != null
+                        ? wordStressItem.quiz
+                        : (irregularItem != null
+                              ? irregularItem.quiz
+                              : (vocabulary != null &&
+                                        vocabulary.studyItemId != null &&
+                                        style != null &&
+                                        style != NotificationCardStyle.intro
+                                    ? buildNotificationQuizOptions(
+                                        item: vocabulary,
+                                        style: style,
+                                        distractors: distractors,
+                                        random: random,
+                                      )
+                                    : null))));
         final notificationTitle = grammarItem != null
             ? grammarItem.buildNotificationTitle()
             : (pronunciationItem != null
                   ? pronunciationItem.buildNotificationTitle()
-                  : (vocabulary == null
-                        ? title
-                        : vocabulary.buildNotificationTitle(style: style)));
+                  : (wordStressItem != null
+                        ? wordStressItem.buildNotificationTitle()
+                        : (irregularItem != null
+                              ? irregularItem.buildNotificationTitle()
+                              : (vocabulary == null
+                                    ? title
+                                    : vocabulary.buildNotificationTitle(
+                                        style: style,
+                                      )))));
         final notificationBody = grammarItem != null
             ? grammarItem.buildNotificationBody()
             : (pronunciationItem != null
                   ? pronunciationItem.buildNotificationBody()
-                  : (vocabulary == null
-                        ? body
-                        : vocabulary.buildNotificationBody(
-                            exposureNumber: exposureNumber,
-                            totalExposures: totalExposures,
-                            style: style,
-                            quiz: quiz,
-                          )));
+                  : (wordStressItem != null
+                        ? wordStressItem.buildNotificationBody()
+                        : (irregularItem != null
+                              ? irregularItem.buildNotificationBody()
+                              : (vocabulary == null
+                                    ? body
+                                    : vocabulary.buildNotificationBody(
+                                        exposureNumber: exposureNumber,
+                                        totalExposures: totalExposures,
+                                        style: style,
+                                        quiz: quiz,
+                                      )))));
         final expandedBody = grammarItem != null
             ? grammarItem.buildExpandedBigText()
             : (pronunciationItem != null
                   ? pronunciationItem.buildExpandedBigText()
-                  : (vocabulary == null
-                        ? body
-                        : vocabulary.buildExpandedBigText(
-                            exposureNumber: exposureNumber,
-                            totalExposures: totalExposures,
-                            style: style,
-                            quiz: quiz,
-                          )));
+                  : (wordStressItem != null
+                        ? wordStressItem.buildExpandedBigText()
+                        : (irregularItem != null
+                              ? irregularItem.buildExpandedBigText()
+                              : (vocabulary == null
+                                    ? body
+                                    : vocabulary.buildExpandedBigText(
+                                        exposureNumber: exposureNumber,
+                                        totalExposures: totalExposures,
+                                        style: style,
+                                        quiz: quiz,
+                                      )))));
         final notificationPayload = grammarItem != null
             ? grammarItem.buildPayload()
             : (pronunciationItem != null
                   ? pronunciationItem.buildPayload()
-                  : (vocabulary == null
-                        ? payload
-                        : vocabulary.buildPayload(
-                            style: style,
-                            correctChoiceIndex: quiz?.correctIndex,
-                          )));
+                  : (wordStressItem != null
+                        ? wordStressItem.buildPayload()
+                        : (irregularItem != null
+                              ? irregularItem.buildPayload()
+                              : (vocabulary == null
+                                    ? payload
+                                    : vocabulary.buildPayload(
+                                        style: style,
+                                        correctChoiceIndex: quiz?.correctIndex,
+                                      )))));
 
         var slotScheduled = false;
         if (isDesktop) {

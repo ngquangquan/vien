@@ -9,21 +9,24 @@ import '../../../core/utils/responsive.dart';
 import '../domain/pronunciation_drills.dart';
 import '../domain/speech_evaluator.dart';
 
-enum _PronunciationSubMode { minimalPairs, endingSounds }
+enum PronunciationDrillMode { minimalPairs, endingSounds, wordStress }
 
 /// Interactive pronunciation trainer tailored for Vietnamese learners:
 /// 1. **Minimal Pairs**: ear training (hear & distinguish A vs B) + optional
 ///    mic STT check to verify the recognizer hears the intended word.
 /// 2. **Ending Sounds (`-ed` & `-s/-es`)**: quick mnemonic rules + audio
 ///    classification drill across `/t/, /d/, /ɪd/` and `/s/, /z/, /ɪz/`.
+/// 3. **Word Stress**: 3-choice primary-stress recognition (`Âm 1 / 2 / 3`).
 class PronunciationDrillView extends StatefulWidget {
   final SpeakingService? speakingService;
   final TtsAccent accent;
+  final PronunciationDrillMode initialMode;
 
   const PronunciationDrillView({
     super.key,
     this.speakingService,
     this.accent = TtsAccent.us,
+    this.initialMode = PronunciationDrillMode.minimalPairs,
   });
 
   @override
@@ -32,7 +35,7 @@ class PronunciationDrillView extends StatefulWidget {
 
 class _PronunciationDrillViewState extends State<PronunciationDrillView> {
   final Random _rng = Random();
-  _PronunciationSubMode _subMode = _PronunciationSubMode.minimalPairs;
+  late PronunciationDrillMode _subMode;
 
   // Minimal pairs state
   int _groupIndex = 0;
@@ -56,9 +59,16 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
   int _endingTotal = 0;
   bool _showRuleCard = false;
 
+  // Word stress state
+  int _stressIndex = 0;
+  int? _selectedStress;
+  int _stressCorrect = 0;
+  int _stressTotal = 0;
+
   @override
   void initState() {
     super.initState();
+    _subMode = widget.initialMode;
     _targetIsA = _rng.nextBool();
     _checkCapabilities();
   }
@@ -184,6 +194,25 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
     });
   }
 
+  WordStressItem get _stressItem => WordStressItem.items[_stressIndex];
+
+  void _pickStress(int syllable) {
+    if (_selectedStress != null) return;
+    final ok = syllable == _stressItem.stressSyllable;
+    setState(() {
+      _selectedStress = syllable;
+      _stressTotal++;
+      if (ok) _stressCorrect++;
+    });
+  }
+
+  void _nextStressItem() {
+    setState(() {
+      _stressIndex = (_stressIndex + 1) % WordStressItem.items.length;
+      _selectedStress = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -195,27 +224,34 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<_PronunciationSubMode>(
+              SegmentedButton<PronunciationDrillMode>(
                 segments: const [
                   ButtonSegment(
-                    value: _PronunciationSubMode.minimalPairs,
-                    icon: Icon(Icons.hearing_rounded, size: 18),
-                    label: Text('Cặp âm dễ nhầm'),
+                    value: PronunciationDrillMode.minimalPairs,
+                    icon: Icon(Icons.hearing_rounded, size: 17),
+                    label: Text('Cặp âm'),
                   ),
                   ButtonSegment(
-                    value: _PronunciationSubMode.endingSounds,
-                    icon: Icon(Icons.record_voice_over_outlined, size: 18),
-                    label: Text('Âm cuối -ed / -s'),
+                    value: PronunciationDrillMode.endingSounds,
+                    icon: Icon(Icons.record_voice_over_outlined, size: 17),
+                    label: Text('Đuôi -ed/-s'),
+                  ),
+                  ButtonSegment(
+                    value: PronunciationDrillMode.wordStress,
+                    icon: Icon(Icons.graphic_eq_rounded, size: 17),
+                    label: Text('Trọng âm'),
                   ),
                 ],
                 selected: {_subMode},
                 onSelectionChanged: (s) => setState(() => _subMode = s.first),
               ),
               const SizedBox(height: 12),
-              if (_subMode == _PronunciationSubMode.minimalPairs)
+              if (_subMode == PronunciationDrillMode.minimalPairs)
                 _buildMinimalPairsBody(context)
+              else if (_subMode == PronunciationDrillMode.endingSounds)
+                _buildEndingSoundsBody(context)
               else
-                _buildEndingSoundsBody(context),
+                _buildWordStressBody(context),
             ],
           ),
         ),
@@ -800,6 +836,208 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildWordStressBody(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final item = _stressItem;
+    final answered = _selectedStress != null;
+    final isRight = _selectedStress == item.stressSyllable;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Card(
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+            side: BorderSide(color: cs.outlineVariant),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Từ ${_stressIndex + 1}/${WordStressItem.items.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (_stressTotal > 0)
+                      Text(
+                        'Đúng $_stressCorrect/$_stressTotal',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.greenColor,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  item.word,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${item.syllables}  ·  ${item.meaningVi}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _speak(item.word),
+                      icon: const Icon(Icons.volume_up_rounded, size: 18),
+                      label: const Text('Nghe mẫu'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _speak(item.word, slow: true),
+                      icon: const Icon(Icons.slow_motion_video, size: 18),
+                      label: const Text('Chậm'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Trọng âm chính rơi vào âm tiết nào?',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (var syl = 1; syl <= 3; syl++) ...[
+                      if (syl > 1) const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildStressOptionButton(
+                          context,
+                          syllable: syl,
+                          answered: answered,
+                          isCorrectOption: syl == item.stressSyllable,
+                          isSelected: _selectedStress == syl,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (answered) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color:
+                          (isRight ? AppTheme.greenColor : AppTheme.redColor)
+                              .withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isRight
+                            ? AppTheme.greenColor
+                            : AppTheme.redColor,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${isRight ? 'Chính xác!' : 'Đáp án đúng: Âm ${item.stressSyllable}'} · ${item.word} ${item.ipa}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isRight
+                                ? AppTheme.greenColor
+                                : AppTheme.redColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.ruleVi,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: _nextStressItem,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('Từ tiếp theo'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStressOptionButton(
+    BuildContext context, {
+    required int syllable,
+    required bool answered,
+    required bool isCorrectOption,
+    required bool isSelected,
+  }) {
+    final cs = Theme.of(context).colorScheme;
+    Color bg = cs.surfaceContainerLowest;
+    Color border = cs.outlineVariant;
+    Color fg = cs.onSurface;
+    if (answered) {
+      if (isCorrectOption) {
+        bg = AppTheme.greenColor.withValues(alpha: 0.14);
+        border = AppTheme.greenColor;
+        fg = AppTheme.greenColor;
+      } else if (isSelected) {
+        bg = AppTheme.redColor.withValues(alpha: 0.14);
+        border = AppTheme.redColor;
+        fg = AppTheme.redColor;
+      }
+    }
+    return InkWell(
+      onTap: answered ? null : () => _pickStress(syllable),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: border,
+            width: (answered && (isCorrectOption || isSelected)) ? 1.8 : 1,
+          ),
+        ),
+        child: Text(
+          'Âm $syllable',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: fg,
+          ),
+        ),
+      ),
     );
   }
 }

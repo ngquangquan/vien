@@ -8,7 +8,7 @@
     },
     {
       "path": "headwords/oxford_a1.json",
-      "version": 9
+      "version": 10
     },
     {
       "path": "headwords/oxford_a2.json",
@@ -24,23 +24,23 @@
     },
     {
       "path": "headwords/oxford_c1.json",
-      "version": 9
+      "version": 10
     },
     {
       "path": "phrases/idioms.json",
-      "version": 9
+      "version": 10
     },
     {
       "path": "phrases/phrasal_verbs.json",
-      "version": 1
+      "version": 3
     },
     {
       "path": "phrases/collocations.json",
-      "version": 1
+      "version": 3
     },
     {
       "path": "questions/general.json",
-      "version": 9
+      "version": 10
     }
   ]
 }

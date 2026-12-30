@@ -909,6 +909,49 @@ void main() {
         showFeedback: false,
       );
       expect(handledPron, isTrue);
+
+      // 4. Word-stress notification (Âm 1 / Âm 2 / Âm 3)
+      final stressCard = NotificationWordStressItem.fromWordStress(
+        WordStressItem.items.firstWhere((e) => e.word == 'develop'),
+      );
+      expect(stressCard.quiz.options, const ['Âm 1', 'Âm 2', 'Âm 3']);
+      expect(stressCard.quiz.correctIndex, 1);
+      final stressPayload = stressCard.buildPayload();
+      final parsedStress = NotificationPayload.parse(stressPayload);
+      expect(parsedStress, isNotNull);
+      expect(parsedStress!.isWordStress, isTrue);
+      expect(parsedStress.targetId, 'develop');
+      expect(parsedStress.correctChoiceIndex, 1);
+      expect(
+        await notifService.handleNotificationAction(
+          actionId: NotificationService.choiceActionIds[1],
+          payload: stressPayload,
+          showFeedback: false,
+        ),
+        isTrue,
+      );
+
+      // 5. Irregular-verb notification (V1 - V2 - V3)
+      final irrCard = NotificationIrregularVerbItem.fromDrill(
+        IrregularVerbDrillItem.items.firstWhere((e) => e.v1 == 'choose'),
+        random: Random(7),
+      );
+      expect(irrCard.quiz.options, hasLength(3));
+      expect(irrCard.quiz.options[irrCard.quiz.correctIndex], 'chosen');
+      final irrPayload = irrCard.buildPayload();
+      final parsedIrr = NotificationPayload.parse(irrPayload);
+      expect(parsedIrr, isNotNull);
+      expect(parsedIrr!.isIrregularVerb, isTrue);
+      expect(parsedIrr.targetId, 'choose');
+      expect(parsedIrr.correctChoiceIndex, irrCard.quiz.correctIndex);
+      expect(
+        await notifService.handleNotificationAction(
+          actionId: NotificationService.choiceActionIds[irrCard.quiz.correctIndex],
+          payload: irrPayload,
+          showFeedback: false,
+        ),
+        isTrue,
+      );
     });
   });
 }

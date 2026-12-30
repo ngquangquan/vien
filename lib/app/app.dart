@@ -211,14 +211,40 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     final parsed = NotificationPayload.parse(payload);
     if (parsed == null) return;
 
-    if (parsed.isPronunciation) {
+    if (parsed.isPronunciation || parsed.isWordStress) {
       navigator.push(
         MaterialPageRoute<void>(
           builder: (_) => Scaffold(
-            appBar: AppBar(title: const Text('Luyện phát âm (-ed / -s)')),
-            body: SafeArea(
-              child: PronunciationDrillView(speakingService: speakingService),
+            appBar: AppBar(
+              title: Text(
+                parsed.isWordStress
+                    ? 'Luyện trọng âm từ'
+                    : 'Luyện phát âm (-ed / -s)',
+              ),
             ),
+            body: SafeArea(
+              child: PronunciationDrillView(
+                speakingService: speakingService,
+                initialMode: parsed.isWordStress
+                    ? PronunciationDrillMode.wordStress
+                    : PronunciationDrillMode.endingSounds,
+              ),
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+
+    if (parsed.isIrregularVerb) {
+      final lesson = await grammarRepo.getLessonById('gram-a2-irregular-verbs');
+      if (lesson == null) return;
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => GrammarDetailScreen(
+            lesson: lesson,
+            grammarRepo: grammarRepo,
+            speakingService: speakingService,
           ),
         ),
       );

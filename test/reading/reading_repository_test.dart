@@ -89,16 +89,16 @@ void main() {
   });
 
   group('Reading comprehension passages & tap-to-lookup', () {
-    test('assets/seed/reading/passages.json contains 20 valid passages across A1-C1', () async {
+    test('assets/seed/reading/passages.json contains 40 valid passages across A1-C1', () async {
       final passages = await readingRepo.getPassages();
-      expect(passages, hasLength(20));
+      expect(passages, hasLength(40));
 
       for (final level in const ['A1', 'A2', 'B1', 'B2', 'C1']) {
-        expect(await readingRepo.getPassages(cefrLevel: level), hasLength(4));
+        expect(await readingRepo.getPassages(cefrLevel: level), hasLength(8));
       }
 
       final ids = passages.map((p) => p.id).toSet();
-      expect(ids, hasLength(20));
+      expect(ids, hasLength(40));
 
       for (final p in passages) {
         expect(p.title, isNotEmpty);
@@ -207,7 +207,7 @@ void main() {
 
       final all = await readingRepo.getPassages();
       expect(all.first.id, saved.id);
-      expect(all.length, 21);
+      expect(all.length, 41);
 
       await readingRepo.savePassageResult(
         passageId: saved.id,
@@ -218,7 +218,7 @@ void main() {
 
       await readingRepo.deleteCustomPassage(saved.id);
       expect(await readingRepo.getCustomPassages(), isEmpty);
-      expect((await readingRepo.getPassages()).length, 20);
+      expect((await readingRepo.getPassages()).length, 40);
       expect((await readingRepo.getProgressMap()).containsKey(saved.id), isFalse);
     });
   });
@@ -260,7 +260,7 @@ void main() {
       expect(prog.learningStep, 0);
     });
 
-    test('phrasal_verbs.json and collocations.json seed cleanly into SQLite with valid tags', () async {
+    test('phrasal_verbs.json, collocations.json, and idioms.json seed cleanly into SQLite including A1 phrases', () async {
       final seeder = SeedService(db);
       final tagsData = json.decode(
         await File('assets/seed/tags/tags.json').readAsString(),
@@ -271,6 +271,9 @@ void main() {
       final colData = json.decode(
         await File('assets/seed/phrases/collocations.json').readAsString(),
       ) as Map<String, dynamic>;
+      final idiomData = json.decode(
+        await File('assets/seed/phrases/idioms.json').readAsString(),
+      ) as Map<String, dynamic>;
 
       final manifest = json.decode(
         await File('assets/seed/manifest.json').readAsString(),
@@ -280,7 +283,11 @@ void main() {
           .toSet();
       expect(
         manifestPaths,
-        containsAll(['phrases/phrasal_verbs.json', 'phrases/collocations.json']),
+        containsAll([
+          'phrases/phrasal_verbs.json',
+          'phrases/collocations.json',
+          'phrases/idioms.json',
+        ]),
       );
 
       await seeder.seedFromJsonMap({
@@ -289,14 +296,21 @@ void main() {
         'phrases': [
           ...(pvData['phrases'] as List),
           ...(colData['phrases'] as List),
+          ...(idiomData['phrases'] as List),
         ],
       });
 
       final allPhrases = await db.select(db.phrases).get();
       final pvCount = allPhrases.where((p) => p.phraseType == 'phrasal_verb').length;
       final colCount = allPhrases.where((p) => p.phraseType == 'collocation').length;
-      expect(pvCount, greaterThanOrEqualTo(200));
-      expect(colCount, greaterThanOrEqualTo(150));
+      final a1Count = allPhrases.where((p) => p.cefrLevel == 'A1').length;
+      expect(pvCount, greaterThanOrEqualTo(270));
+      expect(colCount, greaterThanOrEqualTo(175));
+      expect(a1Count, 90);
+      expect(
+        allPhrases.map((p) => p.normalizedPhrase.trim().toLowerCase()).toSet(),
+        hasLength(allPhrases.length),
+      );
     });
   });
 }

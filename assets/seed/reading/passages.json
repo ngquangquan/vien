@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "passages": [
     {
       "id": "read-a1-morning-routine",
@@ -7,7 +7,13 @@
       "topic": "Đời sống",
       "title": "A Calm Morning Routine",
       "estimatedMinutes": 2,
-      "keyWords": ["routine", "breakfast", "fresh", "quiet", "prepare"],
+      "keyWords": [
+        "routine",
+        "breakfast",
+        "fresh",
+        "quiet",
+        "prepare"
+      ],
       "paragraphs": [
         {
           "en": "Lan wakes up at six thirty every weekday. She opens the window to let in the fresh morning air and drinks a large glass of warm water.",
@@ -50,7 +56,12 @@
         {
           "id": "rq-a1-1-3",
           "question": "How does Lan go to work?",
-          "options": ["By bus", "By motorbike", "By bicycle", "On foot"],
+          "options": [
+            "By bus",
+            "By motorbike",
+            "By bicycle",
+            "On foot"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 3 viết: 'Then she rides her bicycle to work...'"
         }
@@ -62,7 +73,13 @@
       "topic": "Mua sắm",
       "title": "At the Local Weekend Market",
       "estimatedMinutes": 2,
-      "keyWords": ["market", "vegetables", "friendly", "basket", "bargain"],
+      "keyWords": [
+        "market",
+        "vegetables",
+        "friendly",
+        "basket",
+        "bargain"
+      ],
       "paragraphs": [
         {
           "en": "Every Sunday morning, Minh walks with his mother to the neighborhood market. The small street is full of bright colors and friendly voices.",
@@ -81,7 +98,12 @@
         {
           "id": "rq-a1-2-1",
           "question": "When do Minh and his mother go to the market?",
-          "options": ["Saturday evening", "Sunday morning", "Monday afternoon", "Friday morning"],
+          "options": [
+            "Saturday evening",
+            "Sunday morning",
+            "Monday afternoon",
+            "Friday morning"
+          ],
           "correctIndex": 1,
           "explanation": "Đoạn 1 mở đầu bằng 'Every Sunday morning'."
         },
@@ -100,7 +122,12 @@
         {
           "id": "rq-a1-2-3",
           "question": "What do they eat before going home?",
-          "options": ["Fried rice", "Bread and eggs", "Hot noodle soup", "Fresh mangoes"],
+          "options": [
+            "Fried rice",
+            "Bread and eggs",
+            "Hot noodle soup",
+            "Fresh mangoes"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 3: 'they stop at a small stall for hot noodle soup.'"
         }
@@ -112,7 +139,13 @@
       "topic": "Giáo dục",
       "title": "My Favorite Place to Study",
       "estimatedMinutes": 2,
-      "keyWords": ["library", "borrow", "quiet", "desk", "helpful"],
+      "keyWords": [
+        "library",
+        "borrow",
+        "quiet",
+        "desk",
+        "helpful"
+      ],
       "paragraphs": [
         {
           "en": "Near my apartment there is a small public library. It opens from eight in the morning until seven in the evening, six days a week.",
@@ -131,14 +164,24 @@
         {
           "id": "rq-a1-3-1",
           "question": "How many books can a visitor borrow with a library card?",
-          "options": ["Two", "Three", "Up to five", "Ten"],
+          "options": [
+            "Two",
+            "Three",
+            "Up to five",
+            "Ten"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 2: 'can borrow up to five books for free.'"
         },
         {
           "id": "rq-a1-3-2",
           "question": "What time does the library close?",
-          "options": ["Five in the evening", "Six in the evening", "Seven in the evening", "Eight in the evening"],
+          "options": [
+            "Five in the evening",
+            "Six in the evening",
+            "Seven in the evening",
+            "Eight in the evening"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 1: 'until seven in the evening'."
         },
@@ -162,7 +205,13 @@
       "topic": "Thời tiết",
       "title": "A Sudden Rainy Afternoon",
       "estimatedMinutes": 2,
-      "keyWords": ["sudden", "umbrella", "cloud", "shelter", "rainbow"],
+      "keyWords": [
+        "sudden",
+        "umbrella",
+        "cloud",
+        "shelter",
+        "rainbow"
+      ],
       "paragraphs": [
         {
           "en": "This morning the sky was bright blue, so Nam left his umbrella at home. However, around three in the afternoon, dark gray clouds quickly covered the city.",
@@ -193,7 +242,12 @@
         {
           "id": "rq-a1-4-2",
           "question": "Where did Nam wait during the heavy rain?",
-          "options": ["At the bus stop", "Inside a library", "In a nearby coffee shop", "At his office"],
+          "options": [
+            "At the bus stop",
+            "Inside a library",
+            "In a nearby coffee shop",
+            "At his office"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 2: 'He ran into a nearby coffee shop to wait until the rain stopped.'"
         },
@@ -217,7 +271,13 @@
       "topic": "Du lịch",
       "title": "Taking the Coastal Train",
       "estimatedMinutes": 3,
-      "keyWords": ["coastal", "scenery", "comfortable", "passenger", "window"],
+      "keyWords": [
+        "coastal",
+        "scenery",
+        "comfortable",
+        "passenger",
+        "window"
+      ],
       "paragraphs": [
         {
           "en": "Last month, my cousin and I took the train from Da Nang to Hue instead of flying or taking a bus. We booked window seats early because everyone says the coastal scenery is unforgettable.",
@@ -277,7 +337,13 @@
       "topic": "Ẩm thực & Sức khỏe",
       "title": "Learning to Cook Simple Meals",
       "estimatedMinutes": 3,
-      "keyWords": ["ingredient", "recipe", "healthy", "budget", "skill"],
+      "keyWords": [
+        "ingredient",
+        "recipe",
+        "healthy",
+        "budget",
+        "skill"
+      ],
       "paragraphs": [
         {
           "en": "When Tuan first moved to the city for work, he ordered takeout almost every evening. After two months, he noticed two problems: he spent too much money and he always felt tired after heavy meals.",
@@ -308,7 +374,12 @@
         {
           "id": "rq-a2-2-2",
           "question": "How long do Tuan's five recipes take to cook?",
-          "options": ["About an hour", "Exactly thirty minutes", "Less than twenty minutes", "Five minutes"],
+          "options": [
+            "About an hour",
+            "Exactly thirty minutes",
+            "Less than twenty minutes",
+            "Five minutes"
+          ],
           "correctIndex": 2,
           "explanation": "Đoạn 2: 'five simple recipes that take less than twenty minutes to cook.'"
         },
@@ -332,7 +403,13 @@
       "topic": "Sức khỏe",
       "title": "Ten Thousand Steps or Just Twenty Minutes?",
       "estimatedMinutes": 3,
-      "keyWords": ["energy", "habit", "regular", "mood", "schedule"],
+      "keyWords": [
+        "energy",
+        "habit",
+        "regular",
+        "mood",
+        "schedule"
+      ],
       "paragraphs": [
         {
           "en": "Many fitness apps encourage people to walk ten thousand steps every day. While that is a great goal, busy workers sometimes give up completely when they feel the target is too high.",
@@ -392,7 +469,13 @@
       "topic": "Công nghệ",
       "title": "How to Spot Useful Product Reviews",
       "estimatedMinutes": 3,
-      "keyWords": ["review", "detailed", "average", "honest", "compare"],
+      "keyWords": [
+        "review",
+        "detailed",
+        "average",
+        "honest",
+        "compare"
+      ],
       "paragraphs": [
         {
           "en": "Before buying headphones or a backpack online, almost everyone checks the customer reviews. However, a five-star average does not always tell the full story.",
@@ -435,7 +518,12 @@
         {
           "id": "rq-a2-4-3",
           "question": "What does 'flaws' in paragraph 2 most closely mean?",
-          "options": ["Low prices", "Small weaknesses or defects", "Fast delivery", "Bright colors"],
+          "options": [
+            "Low prices",
+            "Small weaknesses or defects",
+            "Fast delivery",
+            "Bright colors"
+          ],
           "correctIndex": 1,
           "explanation": "'flaws' đi đối lập với 'strengths' (ưu điểm), nghĩa là các khuyết điểm/điểm yếu nhỏ."
         }
@@ -447,7 +535,13 @@
       "topic": "Giáo dục & Trí nhớ",
       "title": "Why Studying Less Often Helps You Remember More",
       "estimatedMinutes": 4,
-      "keyWords": ["memory", "forgetting", "recall", "interval", "effort"],
+      "keyWords": [
+        "memory",
+        "forgetting",
+        "recall",
+        "interval",
+        "effort"
+      ],
       "paragraphs": [
         {
           "en": "Most students have tried cramming dozens of new words the night before an exam. It feels productive in the moment, yet a week later nearly eighty percent of those words have vanished from memory.",
@@ -511,7 +605,13 @@
       "topic": "Công việc",
       "title": "Finding Boundaries While Working From Home",
       "estimatedMinutes": 4,
-      "keyWords": ["boundary", "commute", "flexibility", "colleague", "focus"],
+      "keyWords": [
+        "boundary",
+        "commute",
+        "flexibility",
+        "colleague",
+        "focus"
+      ],
       "paragraphs": [
         {
           "en": "Working from home saves hours of tiring commute time and offers welcome flexibility. However, many remote employees soon discover an unexpected downside: work slowly spills into their personal evenings.",
@@ -571,7 +671,13 @@
       "topic": "Môi trường & Đô thị",
       "title": "Why Small Pocket Parks Matter in Big Cities",
       "estimatedMinutes": 4,
-      "keyWords": ["urban", "shade", "community", "temperature", "resident"],
+      "keyWords": [
+        "urban",
+        "shade",
+        "community",
+        "temperature",
+        "resident"
+      ],
       "paragraphs": [
         {
           "en": "When people think of city parks, they usually picture massive green spaces with lakes and running tracks. Yet in densely populated cities, finding huge empty plots of land is almost impossible.",
@@ -631,7 +737,13 @@
       "topic": "Khoa học & Sức khỏe",
       "title": "Sleeping on a Difficult Problem",
       "estimatedMinutes": 4,
-      "keyWords": ["solution", "rest", "pattern", "insight", "decision"],
+      "keyWords": [
+        "solution",
+        "rest",
+        "pattern",
+        "insight",
+        "decision"
+      ],
       "paragraphs": [
         {
           "en": "Have you ever stared at a tough puzzle for an hour, given up, and suddenly spotted the answer the next morning? That familiar experience is not pure luck; it reflects how the sleeping brain works.",
@@ -691,7 +803,13 @@
       "topic": "Công nghệ & Giáo dục",
       "title": "Skimming Screens vs. Deep Reading",
       "estimatedMinutes": 5,
-      "keyWords": ["attention", "comprehension", "nuance", "empathy", "deliberate"],
+      "keyWords": [
+        "attention",
+        "comprehension",
+        "nuance",
+        "empathy",
+        "deliberate"
+      ],
       "paragraphs": [
         {
           "en": "Every day, the average smartphone user scrolls through thousands of words across headlines, chats, and short posts. Yet literacy researchers warn that reading more words does not automatically make us better readers.",
@@ -767,7 +885,13 @@
       "topic": "Kinh tế & Môi trường",
       "title": "From Throwaway Goods to the Circular Economy",
       "estimatedMinutes": 5,
-      "keyWords": ["sustainable", "repair", "discard", "manufacture", "incentive"],
+      "keyWords": [
+        "sustainable",
+        "repair",
+        "discard",
+        "manufacture",
+        "incentive"
+      ],
       "paragraphs": [
         {
           "en": "For decades, modern manufacturing followed a linear model: extract raw materials, assemble a product, use it briefly, and discard it once a single component fails. That approach kept upfront prices low but generated mountains of electronic waste.",
@@ -827,7 +951,13 @@
       "topic": "Công nghệ",
       "title": "The Quiet Appeal of Offline-First Software",
       "estimatedMinutes": 5,
-      "keyWords": ["reliable", "latency", "privacy", "storage", "resilient"],
+      "keyWords": [
+        "reliable",
+        "latency",
+        "privacy",
+        "storage",
+        "resilient"
+      ],
       "paragraphs": [
         {
           "en": "Most modern mobile apps assume a constant, high-speed internet connection. Yet anyone who has opened a study app inside a subway tunnel, on a rural bus, or during a long flight knows how frustrating an endless loading spinner can be.",
@@ -887,7 +1017,13 @@
       "topic": "Công việc & Giao tiếp",
       "title": "Giving Constructive Feedback Without Triggering Defense",
       "estimatedMinutes": 5,
-      "keyWords": ["constructive", "defensive", "specific", "perspective", "collaboration"],
+      "keyWords": [
+        "constructive",
+        "defensive",
+        "specific",
+        "perspective",
+        "collaboration"
+      ],
       "paragraphs": [
         {
           "en": "Even experienced managers often dread giving critical feedback. Say too little and recurring mistakes stall the team; speak too bluntly and the listener becomes defensive, tuning out the very advice meant to help.",
@@ -947,7 +1083,13 @@
       "topic": "Tâm lý & Xã hội",
       "title": "The Paradox of Abundance in Modern Learning",
       "estimatedMinutes": 6,
-      "keyWords": ["abundance", "paralysis", "curated", "discipline", "compelling"],
+      "keyWords": [
+        "abundance",
+        "paralysis",
+        "curated",
+        "discipline",
+        "compelling"
+      ],
       "paragraphs": [
         {
           "en": "A generation ago, acquiring authentic English materials outside an English-speaking country required scouring specialty bookshops or borrowing worn cassette tapes. Today, learners confront the opposite predicament: an overwhelming abundance of podcasts, apps, videos, and word lists competing for every spare minute.",
@@ -1007,7 +1149,13 @@
       "topic": "Khoa học & Môi trường",
       "title": "Rethinking Tropical Cities for a Warmer Century",
       "estimatedMinutes": 6,
-      "keyWords": ["mitigate", "ventilation", "impermeable", "resilient", "architecture"],
+      "keyWords": [
+        "mitigate",
+        "ventilation",
+        "impermeable",
+        "resilient",
+        "architecture"
+      ],
       "paragraphs": [
         {
           "en": "Across rapidly urbanizing tropical regions, glass-and-concrete skylines have long symbolized economic prosperity. Yet materials borrowed from temperate climates trap solar radiation throughout the day and release it slowly after sunset, intensifying what meteorologists term the urban heat island effect.",
@@ -1067,7 +1215,13 @@
       "topic": "Tâm lý học",
       "title": "Why Willpower Fades by Evening: Understanding Decision Fatigue",
       "estimatedMinutes": 6,
-      "keyWords": ["cognitive", "default", "impulse", "streamline", "deliberation"],
+      "keyWords": [
+        "cognitive",
+        "default",
+        "impulse",
+        "streamline",
+        "deliberation"
+      ],
       "paragraphs": [
         {
           "en": "People tend to blame missed evening workouts or impulsive late-night purchases on a lack of character. Cognitive research, however, suggests a far more mundane explanation: mental energy for careful deliberation is finite, and thousands of minor choices steadily deplete it over the course of a day.",
@@ -1127,7 +1281,13 @@
       "topic": "Ngôn ngữ & Văn hóa",
       "title": "Lost—and Found—in Translation",
       "estimatedMinutes": 6,
-      "keyWords": ["idiomatic", "connotation", "literal", "context", "register"],
+      "keyWords": [
+        "idiomatic",
+        "connotation",
+        "literal",
+        "context",
+        "register"
+      ],
       "paragraphs": [
         {
           "en": "Beginning language learners naturally crave neat one-to-one equivalents between their native tongue and English. Yet the further one advances, the clearer it becomes that words are rarely interchangeable bricks; they are webs of cultural connotation, register, and subtle emotional shading.",
@@ -1178,6 +1338,1350 @@
           ],
           "correctIndex": 1,
           "explanation": "Đoạn 3 khuyên đọc rộng qua báo chí, tiểu luận và hội thoại để thấm văn phong và collocation tự nhiên."
+        }
+      ]
+    },
+    {
+      "id": "read-a1-family-picnic",
+      "cefrLevel": "A1",
+      "topic": "Gia đình",
+      "title": "A Sunday Picnic in the Park",
+      "estimatedMinutes": 2,
+      "keyWords": [
+        "picnic",
+        "blanket",
+        "sandwich",
+        "shade",
+        "guitar"
+      ],
+      "paragraphs": [
+        {
+          "en": "Every first Sunday of the month, Hung's family goes to Thong Nhat Park for a picnic. They bring a large checkered blanket, fresh fruit, and homemade sandwiches.",
+          "vi": "Mỗi Chủ nhật đầu tiên của tháng, gia đình Hùng đến Công viên Thống Nhất dã ngoại. Họ mang theo một tấm thảm kẻ ô lớn, trái cây tươi và bánh mì kẹp tự làm."
+        },
+        {
+          "en": "His father always chooses a quiet spot under a big banyan tree where there is plenty of shade. Hung and his little sister fly a red kite on the open grass while their parents pour iced tea.",
+          "vi": "Bố cậu luôn chọn một góc yên tĩnh dưới tán cây đa lớn nơi có nhiều bóng mát. Hùng và em gái thả một chiếc diều đỏ trên bãi cỏ rộng trong khi bố mẹ rót trà đá."
+        },
+        {
+          "en": "After lunch, Hung's uncle plays simple folk songs on his guitar and everyone sings together. Before heading home at four o'clock, they carefully pick up all their trash to keep the park clean.",
+          "vi": "Sau bữa trưa, chú của Hùng chơi những bài dân ca đơn giản trên cây đàn guitar và cả nhà cùng hát. Trước khi về lúc 4 giờ chiều, họ cẩn thận thu gom hết rác để giữ công viên sạch sẽ."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-5-1",
+          "question": "How often does Hung's family have a picnic in the park?",
+          "options": [
+            "Every Saturday",
+            "Once a month",
+            "Every weekday",
+            "Twice a year"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 viết: 'Every first Sunday of the month' (Chủ nhật đầu tiên mỗi tháng = mỗi tháng một lần)."
+        },
+        {
+          "id": "rq-a1-5-2",
+          "question": "Why does Hung's father choose a spot under the banyan tree?",
+          "options": [
+            "Because it is near the lake",
+            "Because there is plenty of shade",
+            "Because it is next to a cafe",
+            "Because the grass is very short"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 nêu rõ: '...under a big banyan tree where there is plenty of shade.'"
+        },
+        {
+          "id": "rq-a1-5-3",
+          "question": "What do they do before leaving the park at four o'clock?",
+          "options": [
+            "They buy ice cream",
+            "They take a bus tour",
+            "They pick up all their trash",
+            "They feed the birds"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 viết: 'Before heading home at four o'clock, they carefully pick up all their trash to keep the park clean.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-new-bicycle",
+      "cefrLevel": "A1",
+      "topic": "Giao thông",
+      "title": "Mai's First Bicycle",
+      "estimatedMinutes": 2,
+      "keyWords": [
+        "bicycle",
+        "helmet",
+        "bell",
+        "balance",
+        "proud"
+      ],
+      "paragraphs": [
+        {
+          "en": "For her tenth birthday, Mai received a bright yellow bicycle from her grandparents. It has a silver bell on the handlebar and a small basket in front for her school bag.",
+          "vi": "Nhân sinh nhật lần thứ mười, Mai nhận được một chiếc xe đạp màu vàng tươi từ ông bà. Xe có một chiếc chuông bạc trên tay lái và một chiếc giỏ nhỏ phía trước để đựng cặp sách."
+        },
+        {
+          "en": "At first, Mai was afraid of falling because she could not keep her balance well. Her older brother held the back of the seat and ran beside her along the quiet street every afternoon.",
+          "vi": "Ban đầu, Mai sợ bị ngã vì chưa giữ thăng bằng tốt. Anh trai cô giữ phía sau yên xe và chạy bên cạnh cô dọc con phố vắng mỗi buổi chiều."
+        },
+        {
+          "en": "After one week of practice, Mai rode all the way around the block by herself. She always wears her blue helmet and feels very proud whenever she rings the bell.",
+          "vi": "Sau một tuần luyện tập, Mai đã tự mình đạp xe hết một vòng khu phố. Cô luôn đội chiếc mũ bảo hiểm màu xanh và cảm thấy rất tự hào mỗi khi bấm chuông."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-6-1",
+          "question": "Who gave Mai the yellow bicycle?",
+          "options": [
+            "Her older brother",
+            "Her grandparents",
+            "Her teacher",
+            "Her best friend"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu rõ: 'Mai received a bright yellow bicycle from her grandparents.'"
+        },
+        {
+          "id": "rq-a1-6-2",
+          "question": "How long did it take Mai to ride around the block by herself?",
+          "options": [
+            "One day",
+            "One week",
+            "One month",
+            "Three weeks"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 viết: 'After one week of practice, Mai rode all the way around the block by herself.'"
+        },
+        {
+          "id": "rq-a1-6-3",
+          "question": "What does Mai always wear when riding?",
+          "options": [
+            "A red scarf",
+            "Sunglasses",
+            "A blue helmet",
+            "A yellow raincoat"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 cho biết: 'She always wears her blue helmet...'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-street-food",
+      "cefrLevel": "A1",
+      "topic": "Ẩm thực",
+      "title": "Dinner at a Night Food Stall",
+      "estimatedMinutes": 2,
+      "keyWords": [
+        "stall",
+        "noodles",
+        "fresh",
+        "herbs",
+        "friendly"
+      ],
+      "paragraphs": [
+        {
+          "en": "Every Friday evening, Tom visits a small noodle stall near his apartment. The owner, Aunt Lien, has cooked there for twenty years and remembers every regular customer's favorite dish.",
+          "vi": "Mỗi tối thứ Sáu, Tom ghé một quán mì nhỏ gần căn hộ của mình. Chủ quán là cô Liên đã nấu ăn ở đó hai mươi năm và nhớ món tủ của từng khách quen."
+        },
+        {
+          "en": "Tom always orders a hot bowl of beef noodles with extra fresh herbs and a slice of lime. The broth smells delicious, and the price is only forty thousand dong.",
+          "vi": "Tom luôn gọi một bát bún bò nóng hổi với thêm rau thơm tươi và một lát chanh. Nước dùng thơm phức và giá chỉ bốn mươi nghìn đồng."
+        },
+        {
+          "en": "While eating on a low plastic stool, Tom likes to practice simple Vietnamese phrases with Aunt Lien. She smiles warmly and teaches him one new food word every week.",
+          "vi": "Trong lúc ăn trên chiếc ghế nhựa thấp, Tom thích tập nói những câu tiếng Việt đơn giản với cô Liên. Cô mỉm cười hiền hậu và dạy cậu một từ vựng món ăn mới mỗi tuần."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-7-1",
+          "question": "How long has Aunt Lien cooked at the stall?",
+          "options": [
+            "Five years",
+            "Ten years",
+            "Twenty years",
+            "Thirty years"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 1 nêu: 'The owner, Aunt Lien, has cooked there for twenty years...'"
+        },
+        {
+          "id": "rq-a1-7-2",
+          "question": "What does Tom always ask to add to his noodle bowl?",
+          "options": [
+            "Fried eggs and chili sauce",
+            "Extra fresh herbs and lime",
+            "Peanuts and sugar",
+            "Tofu and soy sauce"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 viết: '...a hot bowl of beef noodles with extra fresh herbs and a slice of lime.'"
+        },
+        {
+          "id": "rq-a1-7-3",
+          "question": "What does Aunt Lien teach Tom every week?",
+          "options": [
+            "How to cook soup",
+            "One new food word in Vietnamese",
+            "How to count money",
+            "A Vietnamese song"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu rõ: '...teaches him one new food word every week.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a1-balcony-garden",
+      "cefrLevel": "A1",
+      "topic": "Đời sống",
+      "title": "A Tiny Balcony Garden",
+      "estimatedMinutes": 2,
+      "keyWords": [
+        "balcony",
+        "mint",
+        "water",
+        "sunlight",
+        "pot"
+      ],
+      "paragraphs": [
+        {
+          "en": "Hoa lives on the sixth floor of an apartment building, so she does not have a backyard. Instead, she grows green plants in eight small clay pots on her sunny balcony.",
+          "vi": "Hoa sống ở tầng sáu của một tòa chung cư nên không có sân sau. Thay vào đó, cô trồng cây xanh trong tám chậu đất nung nhỏ ngoài ban công đầy nắng."
+        },
+        {
+          "en": "She grows mint, basil, green onions, and two cherry tomato plants. Every morning before work, she waters the soil gently and checks for tiny yellow flowers.",
+          "vi": "Cô trồng bạc hà, húng quế, hành lá và hai cây cà chua bi. Mỗi sáng trước khi đi làm, cô tưới đất nhẹ nhàng và kiểm tra xem có những bông hoa vàng nhỏ xíu không."
+        },
+        {
+          "en": "Last week, Hoa picked her first handful of sweet red tomatoes for her salad. Watching plants grow makes her small home feel fresh and peaceful.",
+          "vi": "Tuần trước, Hoa đã hái nắm cà chua đỏ ngọt đầu tiên cho món salad của mình. Ngắm nhìn cây cối lớn lên khiến căn nhà nhỏ của cô trở nên tươi mát và bình yên."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a1-8-1",
+          "question": "Where does Hoa grow her plants?",
+          "options": [
+            "In a large backyard",
+            "On her balcony",
+            "On the rooftop",
+            "In her kitchen"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 cho biết: '...in eight small clay pots on her sunny balcony.'"
+        },
+        {
+          "id": "rq-a1-8-2",
+          "question": "When does Hoa water her plants?",
+          "options": [
+            "Every afternoon after lunch",
+            "Every morning before work",
+            "Only on weekends",
+            "Late at night"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 viết: 'Every morning before work, she waters the soil gently...'"
+        },
+        {
+          "id": "rq-a1-8-3",
+          "question": "What did Hoa harvest for her salad last week?",
+          "options": [
+            "Green peppers",
+            "Cucumbers",
+            "Cherry tomatoes",
+            "Strawberries"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 nêu rõ: 'Last week, Hoa picked her first handful of sweet red tomatoes for her salad.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a2-budget-notebook",
+      "cefrLevel": "A2",
+      "topic": "Tài chính cá nhân",
+      "title": "The Three-Minute Budget Habit",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "budget",
+        "expense",
+        "receipt",
+        "savings",
+        "impulse"
+      ],
+      "paragraphs": [
+        {
+          "en": "Two years ago, Minh never knew where his monthly salary went. By the third week of each month, his bank account was almost empty even though he did not buy expensive gadgets or designer clothes.",
+          "vi": "Hai năm trước, Minh không bao giờ biết tiền lương hằng tháng của mình đi đâu hết. Đến tuần thứ ba mỗi tháng, tài khoản ngân hàng của anh gần như cạn sạch dù anh không mua đồ công nghệ đắt tiền hay quần áo hàng hiệu."
+        },
+        {
+          "en": "A friend suggested writing down every single expense before bed for just thirty days. Minh spent three minutes each night noting coffee cups, delivery fees, and small snacks in a simple notebook.",
+          "vi": "Một người bạn gợi ý anh ghi chép lại mọi khoản chi tiêu trước khi ngủ chỉ trong ba mươi ngày. Minh dành ba phút mỗi tối ghi lại từng cốc cà phê, phí giao hàng và đồ ăn vặt trong một cuốn sổ đơn giản."
+        },
+        {
+          "en": "At the end of the month, he was surprised to see that small impulse drinks and delivery charges added up to nearly twenty percent of his income. Simply seeing those numbers helped him cut waste and save enough for a trip to Japan.",
+          "vi": "Cuối tháng, anh ngạc nhiên thấy rằng những ly nước mua ngẫu hứng và phí giao hàng cộng dồn lên tới gần hai mươi phần trăm thu nhập. Chỉ riêng việc nhìn thấy các con số đó đã giúp anh giảm lãng phí và tiết kiệm đủ tiền đi du lịch Nhật Bản."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-5-1",
+          "question": "What problem did Minh have two years ago?",
+          "options": [
+            "He could not find a stable job.",
+            "His money ran out before the month ended.",
+            "He lost his wallet on the train.",
+            "He spent too much on luxury electronics."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu: 'By the third week of each month, his bank account was almost empty...'"
+        },
+        {
+          "id": "rq-a2-5-2",
+          "question": "What surprised Minh at the end of the thirty days?",
+          "options": [
+            "His rent was higher than he thought.",
+            "Small drinks and delivery fees took almost 20% of his income.",
+            "He forgot to pay his phone bill.",
+            "Groceries were cheaper online."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu rõ các khoản đồ uống ngẫu hứng và phí giao hàng chiếm gần 20% thu nhập của anh."
+        },
+        {
+          "id": "rq-a2-5-3",
+          "question": "What did Minh achieve after changing his spending habit?",
+          "options": [
+            "He bought a new motorbike.",
+            "He saved enough money for a trip to Japan.",
+            "He opened a small cafe.",
+            "He paid off a house loan."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 viết: '...helped him cut waste and save enough for a trip to Japan.'"
+        }
+      ]
+    },
+    {
+      "id": "read-a2-community-library",
+      "cefrLevel": "A2",
+      "topic": "Giáo dục & Cộng đồng",
+      "title": "The Little Free Bookshelf on Corner Street",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "bookshelf",
+        "borrow",
+        "donate",
+        "neighbor",
+        "exchange"
+      ],
+      "paragraphs": [
+        {
+          "en": "Last spring, a retired teacher built a small wooden bookshelf shaped like a tiny house outside her front gate. A painted sign on the glass door reads: 'Take a book, leave a book.'",
+          "vi": "Mùa xuân năm ngoái, một cô giáo về hưu đã đóng một tủ sách gỗ nhỏ hình ngôi nhà xinh xắn ngay trước cổng. Một tấm biển vẽ tay trên cửa kính ghi: 'Lấy một cuốn sách, để lại một cuốn sách.'"
+        },
+        {
+          "en": "At first, only children walking home from primary school stopped to look inside for comic books. Within two months, however, office workers and grandparents began donating cookbooks, travel guides, and English novels.",
+          "vi": "Ban đầu, chỉ có học sinh tiểu học trên đường đi học về dừng lại tìm truyện tranh. Tuy nhiên trong vòng hai tháng, nhân viên văn phòng và các ông bà bắt đầu góp sách nấu ăn, cẩm nang du lịch và tiểu thuyết tiếng Anh."
+        },
+        {
+          "en": "There are no membership cards or late fees, yet the shelf stays full every week. Neighbors who rarely spoke before now pause on the sidewalk to recommend their favorite stories to one another.",
+          "vi": "Không có thẻ thành viên hay phí trả muộn, nhưng kệ sách tuần nào cũng đầy ắp. Những người hàng xóm trước kia hiếm khi trò chuyện nay dừng lại trên vỉa hè để giới thiệu cho nhau những cuốn truyện yêu thích."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-6-1",
+          "question": "Who built the little wooden bookshelf?",
+          "options": [
+            "A local carpenter",
+            "A retired teacher",
+            "A group of university students",
+            "The city library staff"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 viết: '...a retired teacher built a small wooden bookshelf...'"
+        },
+        {
+          "id": "rq-a2-6-2",
+          "question": "Who were the first people to use the bookshelf?",
+          "options": [
+            "Office workers",
+            "Tourists",
+            "Primary school children",
+            "Bookshop owners"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 2 nêu: 'At first, only children walking home from primary school stopped to look inside...'"
+        },
+        {
+          "id": "rq-a2-6-3",
+          "question": "What unexpected social benefit did the bookshelf bring?",
+          "options": [
+            "More shops opened on the street.",
+            "Neighbors started talking and recommending books.",
+            "The local school built a new gym.",
+            "Book prices fell across the town."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu rõ hàng xóm trước ít nói chuyện nay dừng lại trò chuyện và giới thiệu sách cho nhau."
+        }
+      ]
+    },
+    {
+      "id": "read-a2-pottery-class",
+      "cefrLevel": "A2",
+      "topic": "Nghệ thuật & Giải trí",
+      "title": "Trying a Weekend Pottery Workshop",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "pottery",
+        "clay",
+        "wheel",
+        "patience",
+        "mug"
+      ],
+      "paragraphs": [
+        {
+          "en": "After spending forty hours a week staring at spreadsheets, Linh wanted a hobby that used her hands instead of a keyboard. She signed up for a three-hour pottery class in a quiet garden studio.",
+          "vi": "Sau bốn mươi giờ mỗi tuần nhìn chằm chằm vào bảng tính, Linh muốn một sở thích dùng đôi tay thay vì bàn phím. Cô đăng ký một lớp làm gốm ba tiếng tại một xưởng sân vườn yên tĩnh."
+        },
+        {
+          "en": "Shaping wet clay on a spinning wheel looked effortless when the instructor demonstrated it. When Linh tried, however, her first two bowls collapsed sideways and made everyone at the table laugh.",
+          "vi": "Tạo hình đất sét ướt trên bàn xoay trông thật nhẹ nhàng khi giảng viên làm mẫu. Tuy nhiên khi Linh thử, hai chiếc bát đầu tiên của cô bị đổ nghiêng khiến cả bàn bật cười."
+        },
+        {
+          "en": "By slowing her breathing and keeping her elbows steady, she finally shaped a slightly uneven coffee mug. Two weeks later, after the studio glazed and fired it, she drank her morning coffee from the cup she had made herself.",
+          "vi": "Nhờ thở chậm lại và giữ khuỷu tay vững, cuối cùng cô cũng nặn được một chiếc cốc cà phê hơi méo nhẹ. Hai tuần sau, khi xưởng tráng men và nung xong, cô uống cà phê sáng từ chính chiếc cốc tự tay mình làm."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-7-1",
+          "question": "Why did Linh decide to try pottery?",
+          "options": [
+            "She wanted to start a ceramics business.",
+            "She wanted a hands-on hobby away from screens.",
+            "Her company required an art course.",
+            "She needed a gift for her boss."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu: '...Linh wanted a hobby that used her hands instead of a keyboard.'"
+        },
+        {
+          "id": "rq-a2-7-2",
+          "question": "What happened on Linh's first two tries on the wheel?",
+          "options": [
+            "The wheel stopped spinning.",
+            "Her bowls collapsed sideways.",
+            "She ran out of clay.",
+            "The clay dried too quickly."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 viết: '...her first two bowls collapsed sideways...'"
+        },
+        {
+          "id": "rq-a2-7-3",
+          "question": "Why did Linh wait two weeks to use her coffee mug?",
+          "options": [
+            "She went on vacation.",
+            "The studio had to glaze and fire it.",
+            "She forgot to pick it up.",
+            "The mug broke and needed repair."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu rõ: 'Two weeks later, after the studio glazed and fired it...'"
+        }
+      ]
+    },
+    {
+      "id": "read-a2-night-sky",
+      "cefrLevel": "A2",
+      "topic": "Thiên nhiên & Khoa học",
+      "title": "Stargazing Outside the City",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "constellation",
+        "bright",
+        "pollution",
+        "telescope",
+        "meteor"
+      ],
+      "paragraphs": [
+        {
+          "en": "Living in a bright city means you rarely see more than ten or fifteen stars at night. Streetlights, billboards, and office towers create light pollution that washes out the dark sky.",
+          "vi": "Sống trong thành phố rực sáng đồng nghĩa với việc ban đêm bạn hiếm khi nhìn thấy quá mười hay mười lăm ngôi sao. Đèn đường, biển quảng cáo và tòa nhà văn phòng tạo ra ô nhiễm ánh sáng làm mờ đi bầu trời đêm."
+        },
+        {
+          "en": "Last August, Khoa joined an amateur astronomy club on an overnight trip to a highland meadow two hours away. Around midnight, the clouds cleared and a faint silver band of the Milky Way stretched overhead.",
+          "vi": "Tháng Tám năm ngoái, Khoa cùng câu lạc bộ thiên văn nghiệp dư đi cắm trại qua đêm tại một đồng cỏ cao nguyên cách đó hai giờ lái xe. Khoảng nửa đêm, mây tan và dải ngân hà màu bạc mờ ảo trải dài trên đỉnh đầu."
+        },
+        {
+          "en": "Using a small telescope, Khoa spotted the rings of Saturn for the first time and counted six shooting stars before dawn. He returned to the city realizing how much of the universe is still waiting just above the clouds.",
+          "vi": "Dùng một chiếc kính thiên văn nhỏ, lần đầu tiên Khoa nhìn thấy vành đai sao Thổ và đếm được sáu vệt sao băng trước bình minh. Anh trở về thành phố và nhận ra còn biết bao điều của vũ trụ đang chờ đợi ngay phía trên những đám mây."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-a2-8-1",
+          "question": "Why can city residents see very few stars?",
+          "options": [
+            "Cities always have thick fog.",
+            "Artificial lights create light pollution.",
+            "Tall buildings block the moon.",
+            "The air is too cold at night."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 giải thích đèn đường, biển quảng cáo và tòa nhà gây ô nhiễm ánh sáng làm mờ bầu trời đêm."
+        },
+        {
+          "id": "rq-a2-8-2",
+          "question": "What planet did Khoa view through the telescope?",
+          "options": [
+            "Mars",
+            "Jupiter",
+            "Saturn",
+            "Venus"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 nêu rõ: '...Khoa spotted the rings of Saturn for the first time...'"
+        },
+        {
+          "id": "rq-a2-8-3",
+          "question": "How many shooting stars did Khoa count before dawn?",
+          "options": [
+            "Two",
+            "Four",
+            "Six",
+            "Ten"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 viết: '...and counted six shooting stars before dawn.'"
+        }
+      ]
+    },
+    {
+      "id": "read-b1-shadowing-method",
+      "cefrLevel": "B1",
+      "topic": "Giáo dục & Ngôn ngữ",
+      "title": "How Shadowing Trains Your Ear and Tongue Together",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "shadowing",
+        "rhythm",
+        "intonation",
+        "pause",
+        "muscle"
+      ],
+      "paragraphs": [
+        {
+          "en": "Many English learners understand written articles easily yet freeze when speaking at natural speed. One reason is that reading trains visual recognition, whereas speaking requires coordinating breath, tongue position, and sentence rhythm in real time.",
+          "vi": "Nhiều người học tiếng Anh hiểu các bài viết rất dễ dàng nhưng lại khựng lại khi nói ở tốc độ tự nhiên. Một lý do là việc đọc rèn luyện khả năng nhận diện bằng mắt, trong khi nói đòi hỏi phối hợp hơi thở, vị trí lưỡi và nhịp điệu câu ngay tức thì."
+        },
+        {
+          "en": "Language coaches often recommend 'shadowing'—listening to a short native recording and repeating it aloud just half a second behind the speaker. Instead of translating word by word, you copy the speaker's stress, pauses, and rising or falling intonation.",
+          "vi": "Các huấn luyện viên ngôn ngữ thường khuyên dùng phương pháp 'shadowing' — nghe một đoạn ghi âm ngắn của người bản xứ và đọc đuổi theo chỉ sau nửa giây. Thay vì dịch từng từ, bạn bắt chước trọng âm, chỗ ngắt nghỉ và ngữ điệu lên xuống của người nói."
+        },
+        {
+          "en": "Beginners should start with a two-minute clip that has a clear transcript and slow it down slightly on the first pass. Ten minutes of focused shadowing each day builds speaking muscle memory far faster than silently memorizing pronunciation rules.",
+          "vi": "Người mới nên bắt đầu với một đoạn hai phút có bản chép lời rõ ràng và giảm nhẹ tốc độ ở lượt đầu. Mười phút luyện shadowing tập trung mỗi ngày xây dựng trí nhớ cơ miệng nhanh hơn nhiều so với việc ngồi học thuộc quy tắc phát âm trong im lặng."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-5-1",
+          "question": "Why can strong readers still struggle with spoken English?",
+          "options": [
+            "Written English uses completely different grammar.",
+            "Speaking requires real-time physical coordination and rhythm.",
+            "Dictionaries do not include spoken words.",
+            "Reading slows down listening comprehension."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 giải thích đọc chỉ rèn nhận diện thị giác, còn nói cần phối hợp hơi thở, lưỡi và nhịp điệu theo thời gian thực."
+        },
+        {
+          "id": "rq-b1-5-2",
+          "question": "What is the key idea of the shadowing technique?",
+          "options": [
+            "Translating every sentence into Vietnamese first",
+            "Repeating audio aloud slightly behind the speaker while copying intonation",
+            "Recording yourself reading silently",
+            "Memorizing IPA symbols without audio"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 mô tả shadowing là đọc đuổi theo sau người nói nửa giây, bắt chước trọng âm, ngắt nghỉ và ngữ điệu."
+        },
+        {
+          "id": "rq-b1-5-3",
+          "question": "What advice is given to beginners trying shadowing?",
+          "options": [
+            "Start with a two-hour movie without subtitles.",
+            "Use a short clip with a transcript and slightly slower speed first.",
+            "Practice only once a week for an hour.",
+            "Skip listening and read the transcript loudly."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 khuyên dùng đoạn 2 phút có transcript và giảm nhẹ tốc độ ở lượt đầu."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-fermented-foods",
+      "cefrLevel": "B1",
+      "topic": "Ẩm thực & Khoa học",
+      "title": "Why Traditional Fermented Foods Never Went Out of Style",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "fermentation",
+        "preserve",
+        "bacteria",
+        "flavor",
+        "digestion"
+      ],
+      "paragraphs": [
+        {
+          "en": "Long before refrigerators existed, families across Asia and Europe relied on fermentation to keep harvests edible through winter or rainy seasons. By combining vegetables, salt, and time, helpful bacteria turned crisp cabbage or mustard greens into tangy pickles that lasted for weeks.",
+          "vi": "Từ rất lâu trước khi tủ lạnh ra đời, các gia đình khắp châu Á và châu Âu đã dựa vào quá trình lên men để giữ thực phẩm ăn được qua mùa đông hay mùa mưa. Nhờ kết hợp rau củ, muối và thời gian, lợi khuẩn biến cải bắp hay cải bẹ giòn thành món dưa chua đậm vị bảo quản được nhiều tuần."
+        },
+        {
+          "en": "In Vietnam, jars of pickled shallots, salted eggplant, and naturally fermented fish sauce still sit on dining tables beside modern appliances. Beyond preservation, fermentation creates deep savory flavors—known as umami—that are difficult to reproduce with plain salt alone.",
+          "vi": "Tại Việt Nam, những hũ hành muối, cà pháo muối và nước mắm ủ chượp tự nhiên vẫn hiện diện trên mâm cơm bên cạnh các thiết bị hiện đại. Vượt xa mục đích bảo quản, lên men tạo ra vị ngọt đậm sâu — gọi là umami — rất khó tái tạo nếu chỉ dùng muối thường."
+        },
+        {
+          "en": "Nutritionists today also highlight the health value of unpasteurized fermented dishes, noting that live cultures can support gut diversity and digestion. Even in an era of instant meals, a small side of homemade pickles connects culinary heritage with everyday wellness.",
+          "vi": "Các chuyên gia dinh dưỡng ngày nay cũng nhấn mạnh giá trị sức khỏe của món lên men chưa tiệt trùng, cho rằng lợi khuẩn sống hỗ trợ đa dạng hệ vi sinh đường ruột và tiêu hóa. Ngay cả trong kỷ nguyên đồ ăn nhanh, một đĩa dưa muối nhà làm vẫn kết nối di sản ẩm thực với sức khỏe hằng ngày."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-6-1",
+          "question": "What was the original practical purpose of fermentation?",
+          "options": [
+            "To make vegetables cook faster",
+            "To preserve food before refrigeration existed",
+            "To remove all salt from meals",
+            "To turn fruit into sweet juice"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu trước khi có tủ lạnh, người xưa dùng lên men để bảo quản nông sản ăn được lâu hơn."
+        },
+        {
+          "id": "rq-b1-6-2",
+          "question": "What culinary quality does fermentation add besides preservation?",
+          "options": [
+            "Bright artificial colors",
+            "Deep savory umami flavor",
+            "Extra sweetness without sugar",
+            "A smoky barbecue aroma"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 chỉ rõ: 'fermentation creates deep savory flavors—known as umami...'"
+        },
+        {
+          "id": "rq-b1-6-3",
+          "question": "Why do modern nutritionists value unpasteurized fermented foods?",
+          "options": [
+            "They contain zero calories.",
+            "Their live cultures support gut diversity and digestion.",
+            "They replace the need for drinking water.",
+            "They never expire."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 viết lợi khuẩn sống ('live cultures') giúp hỗ trợ đa dạng đường ruột và tiêu hóa."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-secondhand-economy",
+      "cefrLevel": "B1",
+      "topic": "Kinh tế & Môi trường",
+      "title": "The Rise of Quality Secondhand Shopping",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "secondhand",
+        "thrift",
+        "durable",
+        "refurbished",
+        "sustainable"
+      ],
+      "paragraphs": [
+        {
+          "en": "Ten years ago, buying secondhand electronics or clothing was often seen as a reluctant choice made purely to save money. Today, however, curated thrift boutiques and certified refurbished tech stores are attracting young professionals who care equally about quality and sustainability.",
+          "vi": "Mười năm trước, mua đồ điện tử hay quần áo cũ thường bị xem là lựa chọn bất đắc dĩ chỉ để tiết kiệm tiền. Tuy nhiên ngày nay, các cửa hàng đồ cũ chọn lọc và đồ công nghệ tân trang có chứng nhận đang thu hút người đi làm trẻ quan tâm đồng thời tới chất lượng và tính bền vững."
+        },
+        {
+          "en": "Online marketplaces now offer inspection checklists, battery-health reports, and short warranties that reduce the old risk of buying used items. A two-year-old flagship laptop often costs forty percent less than a brand-new model while delivering nearly identical everyday performance.",
+          "vi": "Các sàn trực tuyến hiện cung cấp bảng kiểm định, báo cáo tình trạng pin và bảo hành ngắn hạn giúp giảm rủi ro khi mua đồ cũ. Một chiếc laptop cao cấp hai năm tuổi thường rẻ hơn bốn mươi phần trăm so với máy mới nhưng hiệu năng hằng ngày gần như tương đương."
+        },
+        {
+          "en": "Extending the life of a single jacket or smartphone also prevents significant manufacturing emissions and electronic waste. For many shoppers, choosing well-made pre-owned goods feels less like a compromise and more like a smart upgrade.",
+          "vi": "Kéo dài vòng đời của một chiếc áo khoác hay điện thoại cũng giảm đáng kể khí thải sản xuất và rác thải điện tử. Với nhiều người mua, chọn đồ cũ chất lượng tốt không còn là sự thỏa hiệp mà giống một lựa chọn nâng cấp thông minh."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-7-1",
+          "question": "How has the image of secondhand shopping changed over the past decade?",
+          "options": [
+            "It is now only available at weekend flea markets.",
+            "It now appeals to buyers seeking both quality and sustainability.",
+            "Prices have become higher than brand-new luxury goods.",
+            "Only students buy refurbished electronics today."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 cho biết ngày nay đồ cũ chọn lọc và đồ tân trang thu hút người trẻ quan tâm cả chất lượng lẫn bền vững."
+        },
+        {
+          "id": "rq-b1-7-2",
+          "question": "What helps reduce the risk of buying used electronics online?",
+          "options": [
+            "Cash-only street meetups",
+            "Inspection checklists, battery reports, and warranties",
+            "Removing original packaging",
+            "Buying items without photos"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 liệt kê bảng kiểm định, báo cáo tình trạng pin và bảo hành ngắn hạn."
+        },
+        {
+          "id": "rq-b1-7-3",
+          "question": "What environmental benefit is mentioned in paragraph 3?",
+          "options": [
+            "It reduces manufacturing emissions and electronic waste.",
+            "It eliminates shipping completely.",
+            "It stops factories from making smartphones.",
+            "It uses less home electricity."
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 3 viết kéo dài tuổi thọ sản phẩm giúp giảm khí thải sản xuất và rác thải điện tử."
+        }
+      ]
+    },
+    {
+      "id": "read-b1-music-focus",
+      "cefrLevel": "B1",
+      "topic": "Tâm lý & Học tập",
+      "title": "Does Background Music Actually Help You Study?",
+      "estimatedMinutes": 3,
+      "keyWords": [
+        "lyrics",
+        "instrumental",
+        "ambient",
+        "distract",
+        "memory"
+      ],
+      "paragraphs": [
+        {
+          "en": "Walk into any university cafe and you will see dozens of students wearing headphones while typing essays or reviewing flashcards. Yet cognitive studies show that whether music helps or hurts depends heavily on the type of music and the task at hand.",
+          "vi": "Bước vào bất kỳ quán cà phê đại học nào, bạn sẽ thấy hàng chục sinh viên đeo tai nghe trong lúc gõ tiểu luận hoặc ôn flashcard. Thế nhưng các nghiên cứu nhận thức cho thấy âm nhạc giúp ích hay gây hại phụ thuộc rất lớn vào thể loại nhạc và loại công việc đang làm."
+        },
+        {
+          "en": "Songs with familiar lyrics compete directly with the language centers of the brain. When you try to memorize new vocabulary or read a complex grammar rule while singing along mentally, your working memory splits its attention and retains less.",
+          "vi": "Những bài hát có lời quen thuộc cạnh tranh trực tiếp với vùng xử lý ngôn ngữ của não bộ. Khi bạn cố ghi nhớ từ mới hay đọc quy tắc ngữ pháp phức tạp trong khi nhẩm theo lời bài hát, trí nhớ làm việc bị phân tán và ghi nhớ kém hơn."
+        },
+        {
+          "en": "On the other hand, gentle instrumental tracks, rain sounds, or steady cafe ambience can mask sudden distracting noises without overloading verbal memory. A practical rule is simple: use silence or soft instrumental music for reading and writing, and save vocal playlists for routine chores or commuting.",
+          "vi": "Ngược lại, nhạc không lời êm dịu, tiếng mưa rơi hay âm thanh quán cà phê ổn định có thể át đi tiếng ồn đột ngột mà không làm quá tải trí nhớ ngôn từ. Quy tắc thực tế rất đơn giản: chọn im lặng hoặc nhạc không lời nhẹ khi đọc viết, và dành danh sách nhạc có lời cho việc nhà hay lúc di chuyển."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b1-8-1",
+          "question": "Why can songs with lyrics reduce vocabulary retention?",
+          "options": [
+            "They are always played too loudly.",
+            "Lyrics compete with the brain's language centers.",
+            "Headphones make students sleepy.",
+            "Music stops people from reading quickly."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 giải thích lời bài hát cạnh tranh trực tiếp với trung tâm ngôn ngữ của não, làm phân tán trí nhớ làm việc."
+        },
+        {
+          "id": "rq-b1-8-2",
+          "question": "How can gentle instrumental music or rain sounds help studying?",
+          "options": [
+            "They teach grammar subconsciously.",
+            "They mask sudden distracting noises without taxing verbal memory.",
+            "They double your reading speed immediately.",
+            "They replace the need for breaks."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nêu nhạc không lời hay tiếng mưa giúp che tiếng ồn đột ngột mà không gây quá tải trí nhớ ngôn từ."
+        },
+        {
+          "id": "rq-b1-8-3",
+          "question": "When does the passage recommend listening to vocal playlists?",
+          "options": [
+            "During grammar exams",
+            "While memorizing difficult new idioms",
+            "During routine chores or commuting",
+            "Right before falling asleep"
+          ],
+          "correctIndex": 2,
+          "explanation": "Đoạn 3 khuyên: '...save vocal playlists for routine chores or commuting.'"
+        }
+      ]
+    },
+    {
+      "id": "read-b2-micro-breaks",
+      "cefrLevel": "B2",
+      "topic": "Công việc & Sức khỏe",
+      "title": "Why Five-Minute Micro-Breaks Outperform Marathon Desk Sessions",
+      "estimatedMinutes": 4,
+      "keyWords": [
+        "vigilance",
+        "fatigue",
+        "posture",
+        "restore",
+        "cognitive"
+      ],
+      "paragraphs": [
+        {
+          "en": "In fast-paced workplaces, skipping breaks is often mistaken for dedication. Yet occupational psychologists have consistently observed a phenomenon called 'vigilance decrement': after roughly fifty minutes of unbroken focus on a single screen, error rates climb steeply even when workers feel fully awake.",
+          "vi": "Trong những môi trường làm việc nhịp độ nhanh, việc bỏ qua giờ nghỉ thường bị nhầm tưởng là sự tận tụy. Tuy nhiên, các nhà tâm lý học lao động liên tục ghi nhận hiện tượng 'suy giảm cảnh giác': sau khoảng năm mươi phút tập trung không nghỉ vào một màn hình, tỷ lệ sai sót tăng vọt ngay cả khi người làm vẫn thấy hoàn toàn tỉnh táo."
+        },
+        {
+          "en": "Not all breaks restore energy equally, however. Scrolling through rapid social media feeds during a pause bombards the brain with fresh emotional stimuli, leaving attention more fragmented than before. By contrast, standing up to stretch, looking out at distant trees, or chatting briefly with a teammate allows the prefrontal cortex to reset.",
+          "vi": "Tuy nhiên, không phải kiểu nghỉ nào cũng phục hồi năng lượng như nhau. Lướt mạng xã hội dồn dập trong lúc nghỉ khiến não tiếp tục bị dội bom bởi các kích thích cảm xúc mới, làm sự tập trung càng phân mảnh hơn. Ngược lại, đứng dậy vươn vai, nhìn ra hàng cây xa hay trò chuyện ngắn với đồng nghiệp giúp vỏ não trước trán tái thiết lập."
+        },
+        {
+          "en": "Teams that normalize brief five-minute micro-breaks every hour report lower eye strain, fewer repetitive mistakes, and steadier afternoon output. Treating rest as part of the workflow—rather than a reward earned only after exhaustion—turns sustainable pace into a competitive advantage.",
+          "vi": "Những đội nhóm bình thường hóa khoảng nghỉ vi mô năm phút mỗi giờ ghi nhận ít mỏi mắt hơn, ít lỗi lặp lại hơn và hiệu suất buổi chiều ổn định hơn. Coi nghỉ ngơi là một phần của quy trình làm việc — thay vì phần thưởng chỉ có sau khi kiệt sức — biến nhịp độ bền vững thành lợi thế cạnh tranh."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-5-1",
+          "question": "What does 'vigilance decrement' refer to in paragraph 1?",
+          "options": [
+            "Falling asleep immediately at a desk",
+            "Rising error rates after extended uninterrupted screen focus",
+            "Refusing to attend team meetings",
+            "Losing interest in a job after several years"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 định nghĩa hiện tượng này là tỷ lệ sai sót tăng mạnh sau khoảng 50 phút nhìn màn hình liên tục."
+        },
+        {
+          "id": "rq-b2-5-2",
+          "question": "Why is scrolling social media an ineffective break?",
+          "options": [
+            "It drains phone batteries too quickly.",
+            "It keeps bombarding the brain with emotional stimuli and fragments attention.",
+            "It takes at least thirty minutes to finish.",
+            "It prevents workers from sitting upright."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 chỉ ra lướt mạng xã hội tiếp tục dội kích thích cảm xúc mới vào não khiến sự tập trung phân mảnh hơn."
+        },
+        {
+          "id": "rq-b2-5-3",
+          "question": "Which break activity best helps the prefrontal cortex reset?",
+          "options": [
+            "Answering urgent work emails",
+            "Stretching or looking at distant greenery",
+            "Watching fast-paced news clips",
+            "Reviewing spreadsheets on a phone"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 nêu đứng dậy giãn cơ, nhìn ra cây xanh ở xa hoặc trò chuyện ngắn giúp vỏ não trước trán phục hồi."
+        },
+        {
+          "id": "rq-b2-5-4",
+          "question": "What mindset shift does the final sentence advocate?",
+          "options": [
+            "Working longer hours in the morning only",
+            "Viewing rest as an integral part of workflow rather than a late reward",
+            "Replacing lunch breaks with coffee",
+            "Eliminating deadlines completely"
+          ],
+          "correctIndex": 1,
+          "explanation": "Câu cuối nhấn mạnh coi nghỉ ngơi là một phần của quy trình làm việc thay vì phần thưởng sau khi đã kiệt sức."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-urban-trees",
+      "cefrLevel": "B2",
+      "topic": "Môi trường & Đô thị",
+      "title": "The Hidden Economics of Urban Street Trees",
+      "estimatedMinutes": 4,
+      "keyWords": [
+        "canopy",
+        "stormwater",
+        "infrastructure",
+        "asphalt",
+        "evapotranspiration"
+      ],
+      "paragraphs": [
+        {
+          "en": "City budgets frequently classify street trees as decorative landscaping—an easy line item to trim when funds tighten. Urban ecologists argue, however, that mature tree canopies function as hard municipal infrastructure whose measurable financial returns far exceed maintenance costs.",
+          "vi": "Ngân sách thành phố thường xếp cây xanh đường phố vào hạng mục cảnh quan trang trí — một khoản dễ bị cắt giảm khi ngân sách eo hẹp. Tuy nhiên, các nhà sinh thái đô thị lập luận rằng tán cây trưởng thành vận hành như hạ tầng kỹ thuật thực thụ với lợi ích tài chính đo đếm được vượt xa chi phí chăm sóc."
+        },
+        {
+          "en": "During intense tropical downpours, broad crowns and root systems intercept rainfall and slow runoff, easing pressure on underground storm drains and reducing localized flooding. Meanwhile, shaded asphalt lasts years longer than sun-baked pavement, and nearby buildings cut peak air-conditioning loads by up to twenty percent.",
+          "vi": "Trong những trận mưa rào nhiệt đới dữ dội, tán cây rộng và hệ rễ giữ lại một phần nước mưa và làm chậm dòng chảy mặt, giảm áp lực cho cống thoát nước ngầm và hạn chế ngập cục bộ. Đồng thời, mặt đường nhựa có bóng râm bền hơn nhiều năm và các tòa nhà lân cận giảm tới hai mươi phần trăm tải điều hòa giờ cao điểm."
+        },
+        {
+          "en": "To capture these gains, planners must invest not only in planting saplings but also in giving roots adequate underground soil volume and permeable grates. A single well-supported tree that survives forty years delivers vastly more cooling and flood protection than dozens of neglected saplings replaced every summer.",
+          "vi": "Để thu được những lợi ích này, nhà quy hoạch không chỉ cần trồng cây con mà còn phải dành đủ thể tích đất ngầm và vỉ bảo vệ thấm nước cho rễ. Một cây trưởng thành được chăm sóc tốt sống bốn mươi năm mang lại khả năng làm mát và chống ngập lớn hơn rất nhiều so với hàng chục cây non bị bỏ bê phải trồng lại mỗi mùa hè."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-6-1",
+          "question": "Why are street trees often cut from city budgets?",
+          "options": [
+            "Residents complain about falling leaves.",
+            "They are mistakenly viewed merely as decorative landscaping.",
+            "They grow too slowly in tropical climates.",
+            "They block public transport routes."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu ngân sách thường xếp cây đường phố vào cảnh quan trang trí nên dễ bị cắt giảm."
+        },
+        {
+          "id": "rq-b2-6-2",
+          "question": "How do mature trees help during heavy tropical storms?",
+          "options": [
+            "They block strong winds completely.",
+            "Their crowns and roots slow rainwater runoff and ease drain pressure.",
+            "They warm up flooded streets.",
+            "They purify drinking water pipes."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 giải thích tán rộng và hệ rễ giữ nước mưa, làm chậm dòng chảy và giảm tải cho hệ thống thoát nước."
+        },
+        {
+          "id": "rq-b2-6-3",
+          "question": "According to paragraph 3, what is crucial for urban trees to thrive long-term?",
+          "options": [
+            "Planting as many cheap saplings as possible",
+            "Providing sufficient underground soil volume and permeable grates",
+            "Pruning branches every month",
+            "Using artificial turf around trunks"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nhấn mạnh cần đủ thể tích đất ngầm và vỉ gốc thấm nước thay vì chỉ trồng thật nhiều cây con rồi bỏ mặc."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-bilingual-brain",
+      "cefrLevel": "B2",
+      "topic": "Khoa học & Ngôn ngữ",
+      "title": "What Happens Inside a Bilingual Brain?",
+      "estimatedMinutes": 4,
+      "keyWords": [
+        "bilingual",
+        "executive",
+        "switch",
+        "filter",
+        "cognitive"
+      ],
+      "paragraphs": [
+        {
+          "en": "For much of the twentieth century, educators worried that exposing children to two languages simultaneously would confuse them and delay academic progress. Modern neuroimaging has overturned that myth: even when a bilingual speaker uses only one language, both language systems remain quietly active in the brain.",
+          "vi": "Trong phần lớn thế kỷ XX, nhiều nhà giáo dục lo ngại việc cho trẻ tiếp xúc hai ngôn ngữ cùng lúc sẽ gây rối loạn và làm chậm tiến độ học tập. Công nghệ chụp ảnh thần kinh hiện đại đã bác bỏ quan niệm sai lầm đó: ngay cả khi người song ngữ chỉ nói một thứ tiếng, cả hai hệ ngôn ngữ vẫn âm thầm hoạt động trong não."
+        },
+        {
+          "en": "Because the brain must constantly choose the right vocabulary while suppressing interference from the other language, bilinguals exercise their 'executive control network' hundreds of times a day. This mental workout strengthens task switching, selective attention, and the ability to ignore irrelevant distractions.",
+          "vi": "Vì não bộ phải liên tục chọn đúng từ vựng đồng thời ức chế sự nhiễu từ ngôn ngữ kia, người song ngữ rèn luyện 'mạng lưới điều hành' hàng trăm lần mỗi ngày. Bài tập tinh thần này củng cố khả năng chuyển đổi tác vụ, sự chú ý chọn lọc và năng lực phớt lờ yếu tố gây nhiễu."
+        },
+        {
+          "en": "Encouragingly, you do not have to grow up bilingual to enjoy cognitive benefits. Adult learners who practice a second language consistently also build new neural pathways and demonstrate greater mental flexibility—proving that the brain stays adaptable far longer than scientists once assumed.",
+          "vi": "Điều đáng khích lệ là bạn không nhất thiết phải lớn lên trong môi trường song ngữ mới hưởng lợi về nhận thức. Người trưởng thành học ngoại ngữ đều đặn cũng xây dựng những đường dẫn thần kinh mới và thể hiện độ linh hoạt tư duy cao hơn — chứng minh não bộ duy trì khả năng thích nghi lâu hơn nhiều so với giả định trước đây."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-7-1",
+          "question": "What old misconception did modern neuroimaging overturn?",
+          "options": [
+            "That adults learn grammar faster than children",
+            "That learning two languages early confuses children",
+            "That listening is harder than reading",
+            "That only one hemisphere processes speech"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu quan niệm cũ lo ngại song ngữ sớm gây rối cho trẻ đã bị chụp ảnh thần kinh hiện đại bác bỏ."
+        },
+        {
+          "id": "rq-b2-7-2",
+          "question": "Why do bilingual speakers constantly train their executive control network?",
+          "options": [
+            "Because they translate every word on paper",
+            "Because they must select one language while suppressing the other",
+            "Because they memorize longer dictionaries",
+            "Because they speak twice as fast"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 giải thích não phải liên tục chọn ngôn ngữ phù hợp và ức chế nhiễu từ ngôn ngữ còn lại."
+        },
+        {
+          "id": "rq-b2-7-3",
+          "question": "What encouraging conclusion does paragraph 3 offer to adult learners?",
+          "options": [
+            "Adults can still build new neural pathways and gain mental flexibility.",
+            "Adults do not need daily practice to become fluent.",
+            "Adults learn accents faster than children.",
+            "Only immersion abroad changes the adult brain."
+          ],
+          "correctIndex": 0,
+          "explanation": "Đoạn 3 khẳng định người trưởng thành luyện ngoại ngữ đều đặn vẫn tạo được đường dẫn thần kinh mới và tăng độ linh hoạt tư duy."
+        }
+      ]
+    },
+    {
+      "id": "read-b2-design-friction",
+      "cefrLevel": "B2",
+      "topic": "Công nghệ & Thiết kế",
+      "title": "Good Friction: Why Making Everything Instant Isn't Always Better",
+      "estimatedMinutes": 4,
+      "keyWords": [
+        "friction",
+        "deliberate",
+        "confirmation",
+        "mindless",
+        "retention"
+      ],
+      "paragraphs": [
+        {
+          "en": "For two decades, digital product designers treated 'friction' as the ultimate enemy: every extra tap, pause, or confirmation screen was eliminated to keep users moving effortlessly. While seamless checkout flows save time, removing every pause from apps can also encourage mindless habits and costly mistakes.",
+          "vi": "Suốt hai thập kỷ, các nhà thiết kế sản phẩm số coi 'ma sát' là kẻ thù tối thượng: mọi thao tác chạm thừa, khoảng dừng hay màn hình xác nhận đều bị xóa bỏ để người dùng lướt đi không cản trở. Dù thanh toán mượt mà giúp tiết kiệm thời gian, việc loại bỏ mọi khoảng dừng cũng có thể thúc đẩy thói quen vô thức và những sai lầm tốn kém."
+        },
+        {
+          "en": "That is why many thoughtful interfaces now reintroduce 'good friction' at moments that matter. Banking apps ask you to review recipient details before wiring money; learning apps ask you to recall an answer before revealing the translation instead of letting you tap 'I know it' passively.",
+          "vi": "Đó là lý do nhiều giao diện tinh tế nay đưa 'ma sát tích cực' trở lại ở những thời điểm quan trọng. Ứng dụng ngân hàng yêu cầu bạn rà soát thông tin người nhận trước khi chuyển tiền; ứng dụng học tập yêu cầu bạn tự gợi nhớ đáp án trước khi mở nghĩa thay vì cho bấm 'Tôi biết rồi' một cách thụ động."
+        },
+        {
+          "en": "In cognitive science, this mirrors the concept of 'desirable difficulty'—small, purposeful effort that slows you down for two seconds today so you make fewer regrets and remember far more tomorrow. Great design does not merely make actions effortless; it makes the right actions intentional.",
+          "vi": "Trong khoa học nhận thức, điều này phản ánh khái niệm 'độ khó mong muốn' — nỗ lực nhỏ có chủ đích khiến bạn chậm lại hai giây hôm nay để ít hối tiếc hơn và nhớ sâu hơn nhiều vào ngày mai. Thiết kế xuất sắc không chỉ làm mọi thao tác dễ dàng, mà khiến những hành động đúng trở nên có chủ ý."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-b2-8-1",
+          "question": "What downside can occur when apps remove every bit of friction?",
+          "options": [
+            "Apps become slower to load offline.",
+            "Users fall into mindless habits and make costly errors.",
+            "Designers run out of screen space.",
+            "Customers refuse to use mobile banking."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu xóa bỏ mọi khoảng dừng dễ dẫn tới thói quen vô thức và sai lầm tốn kém."
+        },
+        {
+          "id": "rq-b2-8-2",
+          "question": "Which of the following is given as an example of 'good friction' in learning apps?",
+          "options": [
+            "Auto-playing videos at double speed",
+            "Requiring active recall before revealing the answer",
+            "Hiding settings inside complex menus",
+            "Sending notifications every five minutes"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 ví dụ ứng dụng học tập buộc người học gợi nhớ đáp án trước khi hiện bản dịch thay vì tự bấm thụ động."
+        },
+        {
+          "id": "rq-b2-8-3",
+          "question": "What cognitive science concept does 'good friction' parallel?",
+          "options": [
+            "Decision fatigue",
+            "Desirable difficulty",
+            "Selective hearing",
+            "Spaced illusion"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 chỉ rõ: 'this mirrors the concept of desirable difficulty'."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-illusion-competence",
+      "cefrLevel": "C1",
+      "topic": "Khoa học nhận thức",
+      "title": "The Fluency Illusion: Why Easy Studying Often Fails Under Pressure",
+      "estimatedMinutes": 5,
+      "keyWords": [
+        "illusion",
+        "familiarity",
+        "retrieval",
+        "metacognition",
+        "durable"
+      ],
+      "paragraphs": [
+        {
+          "en": "Highlighting neat passages in pastel ink and rereading summary notes feel wonderfully productive. Because the material looks immediately recognizable on the second pass, our brains mistake perceptual familiarity for genuine mastery—a metacognitive trap researchers call the 'fluency illusion.'",
+          "vi": "Tô sáng những đoạn văn ngay ngắn bằng bút nhớ màu pastel và đọc lại ghi chú tóm tắt mang lại cảm giác hiệu quả tuyệt vời. Vì tài liệu trông quen mắt ngay lập tức ở lượt đọc thứ hai, não bộ nhầm lẫn sự quen thuộc thị giác với việc nắm vững thực sự — một cái bẫy siêu nhận thức được các nhà nghiên cứu gọi là 'ảo giác trôi chảy'."
+        },
+        {
+          "en": "The flaw becomes painfully obvious the moment notes are closed in an interview or exam hall. Recognition merely verifies that you have seen a phrase before; production requires reconstructing it from scratch without external cues. Paradoxically, study methods that feel smooth and reassuring in the moment often produce the steepest forgetting curves.",
+          "vi": "Lỗ hổng ấy lộ rõ phũ phàng ngay khi đóng vở lại trong phòng phỏng vấn hay phòng thi. Sự nhận diện chỉ xác nhận bạn từng thấy cụm từ đó; còn vận dụng đòi hỏi tái tạo nó từ đầu mà không có gợi ý bên ngoài. Nghịch lý thay, những phương pháp học đem lại cảm giác êm ái, yên tâm tức thời lại thường tạo ra đường cong lãng quên dốc nhất."
+        },
+        {
+          "en": "Overcoming the fluency illusion demands calibrating how we interpret struggle. When retrieving a verb tense or idiomatic phrase feels momentarily awkward, that mental friction is not evidence of failure—it is the exact signal that memory traces are being strengthened for durable, real-world use.",
+          "vi": "Vượt qua ảo giác trôi chảy đòi hỏi ta hiệu chỉnh cách diễn giải sự chật vật. Khi việc gợi nhớ một thì động từ hay thành ngữ cảm thấy lúng túng trong giây lát, độ ma sát tinh thần đó không phải bằng chứng thất bại — mà chính là tín hiệu cho thấy dấu vết ký ức đang được củng cố cho việc sử dụng bền bỉ ngoài đời thực."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-5-1",
+          "question": "What is the 'fluency illusion' described in paragraph 1?",
+          "options": [
+            "Speaking rapidly without checking grammar",
+            "Confusing quick recognition during rereading with genuine mastery",
+            "Believing native accents are impossible for adults",
+            "Forgetting vocabulary after switching apps"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 định nghĩa 'fluency illusion' là việc não nhầm lẫn sự quen mắt khi đọc lại với sự thành thạo thực sự."
+        },
+        {
+          "id": "rq-c1-5-2",
+          "question": "How does the passage contrast recognition with production?",
+          "options": [
+            "Recognition takes longer than production.",
+            "Recognition only confirms prior exposure, whereas production reconstructs knowledge without cues.",
+            "Production applies only to written essays.",
+            "Recognition is more reliable in exams."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 đối chiếu: nhận diện chỉ xác nhận từng gặp, còn vận dụng đòi hỏi tái tạo từ đầu không cần gợi ý."
+        },
+        {
+          "id": "rq-c1-5-3",
+          "question": "How should learners reinterpret momentary struggle during recall?",
+          "options": [
+            "As a sign to switch back to highlighting notes",
+            "As evidence that memory traces are actively being strengthened",
+            "As proof that the material is too advanced",
+            "As a symptom of poor sleep"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 khẳng định cảm giác chật vật khi gợi nhớ không phải thất bại mà là tín hiệu dấu vết ký ức đang được củng cố."
+        },
+        {
+          "id": "rq-c1-5-4",
+          "question": "What is the overall tone of the author's argument?",
+          "options": [
+            "Dismissive of all note-taking",
+            "Analytical and constructively corrective",
+            "Overly technical and pessimistic",
+            "Sarcastic toward exam systems"
+          ],
+          "correctIndex": 1,
+          "explanation": "Tác giả phân tích cơ chế tâm lý học rõ ràng và đưa ra hướng điều chỉnh cách học mang tính xây dựng."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-third-places",
+      "cefrLevel": "C1",
+      "topic": "Xã hội & Đô thị",
+      "title": "The Quiet Disappearance—and Reinvention—of 'Third Places'",
+      "estimatedMinutes": 5,
+      "keyWords": [
+        "sociologist",
+        "civic",
+        "spontaneous",
+        "commercialized",
+        "belonging"
+      ],
+      "paragraphs": [
+        {
+          "en": "Sociologist Ray Oldenburg coined the term 'third places' to describe informal public gathering spots distinct from home (the first place) and work (the second). From neighborhood tea stalls and corner barbershops to public plazas, these low-cost spaces historically anchored civic trust by bringing people of different ages and professions into casual, unscheduled contact.",
+          "vi": "Nhà xã hội học Ray Oldenburg đặt ra thuật ngữ 'không gian thứ ba' để mô tả các điểm tụ họp cộng đồng thân mật tách biệt khỏi nhà ở (không gian thứ nhất) và công sở (không gian thứ hai). Từ quán trà đá vỉa hè, tiệm cắt tóc góc phố đến quảng trường công cộng, những nơi chi phí thấp này từng neo giữ niềm tin cộng đồng bằng cách kết nối người thuộc nhiều độ tuổi và nghề nghiệp trong những cuộc gặp ngẫu nhiên."
+        },
+        {
+          "en": "In recent decades, rising urban rents, car-centric sprawl, and hyper-convenient digital entertainment have eroded many traditional third places. Where communal spaces survive, they are increasingly commercialized: customers buy an expensive latte, plug into noise-canceling headphones, and occupy separate tables in polite, solitary silence.",
+          "vi": "Trong những thập kỷ gần đây, giá thuê mặt bằng đô thị tăng cao, sự mở rộng phụ thuộc ô tô và giải trí số siêu tiện lợi đã bào mòn nhiều không gian thứ ba truyền thống. Ở những nơi còn tồn tại, chúng ngày càng bị thương mại hóa: khách mua một ly latte đắt đỏ, đeo tai nghe chống ồn và ngồi riêng từng bàn trong sự im lặng lịch sự nhưng đơn độc."
+        },
+        {
+          "en": "Yet a quiet counter-movement is emerging across Asian and European cities. Municipal libraries are adding tool-lending counters and language circles; independent bookshops host repair cafes and evening poetry nights; and pedestrianized riverbanks invite evening exercise clubs. Rebuilding belonging, urbanists observe, rarely requires grand monuments—only welcoming benches, modest prices, and permission to linger.",
+          "vi": "Tuy vậy, một làn sóng đối trọng thầm lặng đang nổi lên khắp các đô thị châu Á và châu Âu. Thư viện công bổ sung quầy mượn dụng cụ và câu lạc bộ ngôn ngữ; hiệu sách độc lập tổ chức cà phê sửa đồ và đêm thơ; còn các bờ sông đi bộ thu hút câu lạc bộ thể dục buổi tối. Các nhà đô thị học nhận xét rằng tái thiết cảm giác thuộc về hiếm khi cần công trình đồ sộ — chỉ cần ghế ngồi thân thiện, chi phí phải chăng và sự thoải mái để nán lại."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-6-1",
+          "question": "What defines a 'third place' according to Ray Oldenburg?",
+          "options": [
+            "A remote coworking office rented monthly",
+            "An informal community space separate from both home and work",
+            "A private social club with strict membership rules",
+            "An online forum for professional networking"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 giải thích không gian thứ ba là điểm gặp gỡ cộng đồng thân mật tách biệt khỏi nhà (thứ nhất) và nơi làm việc (thứ hai)."
+        },
+        {
+          "id": "rq-c1-6-2",
+          "question": "What criticism does paragraph 2 make of modern commercialized cafes?",
+          "options": [
+            "They close too early in the evening.",
+            "People share the same room yet remain isolated behind screens and headphones.",
+            "They serve low-quality beverages.",
+            "They forbid laptops on weekends."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 chỉ ra dù ngồi cùng quán, khách mua đồ đắt tiền, đeo tai nghe chống ồn và ngồi tách biệt trong sự đơn độc."
+        },
+        {
+          "id": "rq-c1-6-3",
+          "question": "According to the conclusion, what actually fosters urban belonging?",
+          "options": [
+            "Iconic skyscrapers and luxury malls",
+            "Accessible spaces with welcoming seating, modest costs, and room to linger",
+            "Mandatory neighborhood committees",
+            "Replacing all physical libraries with apps"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 kết luận việc gắn kết hiếm khi cần công trình hoành tráng mà chỉ cần chỗ ngồi thân thiện, giá hợp lý và cho phép nán lại."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-precision-agriculture",
+      "cefrLevel": "C1",
+      "topic": "Khoa học & Nông nghiệp",
+      "title": "Sensors in the Paddy: How Data Is Reshaping Delta Agriculture",
+      "estimatedMinutes": 5,
+      "keyWords": [
+        "salinity",
+        "irrigation",
+        "yield",
+        "resilient",
+        "cooperative"
+      ],
+      "paragraphs": [
+        {
+          "en": "Across river deltas like the Mekong, farmers have historically read subtle seasonal cues—wind direction, water color, and lunar tides—to decide when to sow and irrigate. As rising sea levels and erratic rainfall make saltwater intrusion harder to predict by instinct alone, low-cost wireless sensors are emerging as an unexpected ally.",
+          "vi": "Khắp các vùng châu thổ như đồng bằng sông Cửu Long, nông dân xưa nay dựa vào những dấu hiệu mùa vụ tinh tế — hướng gió, màu nước và thủy triều âm lịch — để quyết định lúc gieo sạ và tưới tiêu. Khi nước biển dâng và lượng mưa thất thường khiến xâm nhập mặn khó đoán chỉ bằng kinh nghiệm, các cảm biến không dây giá rẻ đang nổi lên như đồng minh bất ngờ."
+        },
+        {
+          "en": "Placed along irrigation canals, solar-powered probes measure water salinity and soil moisture every fifteen minutes, transmitting alerts directly to farmers' phones. Rather than flooding fields continuously—a practice that wastes freshwater and emits methane—cooperatives can open sluice gates precisely when river water is freshest.",
+          "vi": "Được đặt dọc các kênh thủy lợi, đầu đo chạy năng lượng mặt trời kiểm tra độ mặn nước và độ ẩm đất mỗi mười lăm phút rồi gửi cảnh báo trực tiếp về điện thoại nông dân. Thay vì bơm ngập ruộng liên tục — cách làm gây lãng phí nước ngọt và phát thải khí mê-tan — hợp tác xã có thể mở cống đúng lúc nước sông ngọt nhất."
+        },
+        {
+          "en": "Crucially, agricultural researchers emphasize that technology succeeds in rural areas only when paired with local stewardship. Where sensor dashboards are translated into plain Vietnamese and interpreted alongside veteran farmers' field observations, cooperatives cut fertilizer runoff while maintaining resilient rice and fruit yields.",
+          "vi": "Điều cốt lõi là các nhà nghiên cứu nông nghiệp nhấn mạnh công nghệ chỉ thành công ở nông thôn khi song hành cùng sự làm chủ tại địa phương. Ở những nơi bảng dữ liệu cảm biến được Việt hóa dễ hiểu và kết hợp cùng quan sát đồng ruộng của lão nông, hợp tác xã giảm thất thoát phân bón đồng thời giữ vững năng suất lúa và cây ăn trái bền vững."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-7-1",
+          "question": "Why is traditional seasonal intuition becoming less sufficient in river deltas?",
+          "options": [
+            "Young farmers refuse to read lunar calendars.",
+            "Erratic rainfall and rising seas make saltwater intrusion harder to predict.",
+            "Canals have been replaced by underground pipes.",
+            "Rice varieties no longer need freshwater."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 nêu nước biển dâng và mưa thất thường khiến xâm nhập mặn khó đoán chỉ bằng trực giác truyền thống."
+        },
+        {
+          "id": "rq-c1-7-2",
+          "question": "What dual benefit comes from avoiding continuous field flooding?",
+          "options": [
+            "Faster harvesting and sweeter fruit",
+            "Saving freshwater and reducing methane emissions",
+            "Lower electricity bills and taller rice stalks",
+            "Eliminating the need for sluice gates"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 chỉ ra việc bơm ngập liên tục gây lãng phí nước ngọt và phát thải khí mê-tan."
+        },
+        {
+          "id": "rq-c1-7-3",
+          "question": "What condition do researchers consider essential for rural sensor adoption?",
+          "options": [
+            "Replacing local cooperatives with automated factories",
+            "Combining plain-language local tools with experienced farmers' judgment",
+            "Subsidizing smartphones for international exporters",
+            "Collecting data only during dry seasons"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 nhấn mạnh công nghệ chỉ thành công khi giao diện dễ hiểu bằng tiếng Việt kết hợp với quan sát thực địa của nông dân kỳ cựu."
+        }
+      ]
+    },
+    {
+      "id": "read-c1-slow-craft-ai",
+      "cefrLevel": "C1",
+      "topic": "Công nghệ & Văn hóa",
+      "title": "What Human Judgment Means in an Age of Instant Summaries",
+      "estimatedMinutes": 5,
+      "keyWords": [
+        "synthesis",
+        "nuance",
+        "verifiability",
+        "perspective",
+        "discernment"
+      ],
+      "paragraphs": [
+        {
+          "en": "Automated tools can now condense a three-hundred-page policy report into five crisp bullet points in seconds. While such rapid synthesis removes tedious bottlenecks, it also tempts readers to confuse receiving a clean summary with genuinely understanding the trade-offs buried inside the source evidence.",
+          "vi": "Các công cụ tự động ngày nay có thể cô đọng một báo cáo chính sách dày ba trăm trang thành năm gạch đầu dòng sắc nét chỉ trong vài giây. Dù khả năng tổng hợp nhanh này loại bỏ nhiều khâu rườm rà, nó cũng dễ khiến người đọc nhầm lẫn giữa việc nhận một bản tóm tắt gọn gàng với việc thực sự thấu hiểu những đánh đổi ẩn trong bằng chứng gốc."
+        },
+        {
+          "en": "Every compression inevitably decides what counts as noise and what counts as signal. Yet in law, medicine, journalism, and language translation, the decisive clue often lives inside an apparent footnote, a hesitant qualifier, or a cultural allusion that looks statistically minor until a real human consequence unfolds.",
+          "vi": "Mọi quá trình nén thông tin tất yếu đều phải quyết định đâu là nhiễu và đâu là tín hiệu. Thế nhưng trong luật pháp, y khoa, báo chí và dịch thuật, manh mối quyết định lại thường nằm ở một chú thích tưởng chừng nhỏ nhặt, một từ rào đón ngập ngừng hay một điển cố văn hóa trông có vẻ thứ yếu về mặt thống kê cho đến khi hệ quả thực tế xảy ra."
+        },
+        {
+          "en": "Accordingly, the scarcest professional skill of the coming decade may not be generating text quickly, but exercising slow discernment: knowing which claims demand primary-source verification, which nuances cannot be flattened, and when a conversation calls for empathy rather than efficiency.",
+          "vi": "Vì thế, kỹ năng nghề nghiệp khan hiếm nhất trong thập kỷ tới có lẽ không phải tạo ra văn bản thật nhanh, mà là thực hành sự thẩm định chậm rãi: biết nhận định nào cần kiểm chứng nguồn gốc, sắc thái nào không thể san phẳng, và khi nào cuộc đối thoại cần sự thấu cảm hơn là tính hiệu suất."
+        }
+      ],
+      "questions": [
+        {
+          "id": "rq-c1-8-1",
+          "question": "What risk does the author associate with instant automated summaries?",
+          "options": [
+            "They take too much computing power to generate.",
+            "Readers may mistake a neat summary for deep grasp of underlying trade-offs.",
+            "Reports will become longer than three hundred pages.",
+            "People will stop learning foreign languages."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 1 cảnh báo bản tóm tắt gọn gàng dễ khiến người đọc nhầm rằng mình đã hiểu sâu các đánh đổi trong bằng chứng gốc."
+        },
+        {
+          "id": "rq-c1-8-2",
+          "question": "Why can statistically minor details matter critically in fields like medicine or translation?",
+          "options": [
+            "They increase document length.",
+            "A single footnote, qualifier, or cultural nuance can change real-world outcomes.",
+            "Automated tools cannot process numbers.",
+            "Readers prefer reading footnotes over headlines."
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 2 nêu manh mối quyết định thường nằm ở chú thích nhỏ, từ rào đón hay sắc thái văn hóa có thể dẫn đến hệ quả thực tế."
+        },
+        {
+          "id": "rq-c1-8-3",
+          "question": "What does the author predict will be the scarcest skill in the coming decade?",
+          "options": [
+            "Memorizing policy reports word for word",
+            "Slow discernment—verifying sources, preserving nuance, and choosing empathy",
+            "Writing faster than automated software",
+            "Avoiding all digital tools at work"
+          ],
+          "correctIndex": 1,
+          "explanation": "Đoạn 3 kết luận kỹ năng quý nhất là sự thẩm định chậm rãi: kiểm chứng nguồn gốc, giữ sắc thái và biết khi nào cần thấu cảm."
         }
       ]
     }

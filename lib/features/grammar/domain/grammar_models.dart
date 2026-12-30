@@ -179,6 +179,32 @@ class GrammarContrastivePack {
       focusTip:
           'Loại 1: có thể xảy ra (HTĐ → will); Loại 2: trái hiện tại (QKĐ → would); Loại 3: trái quá khứ (had V3 → would have V3).',
     ),
+    GrammarContrastivePack(
+      id: 'mix-c1-emphasis-inversion',
+      title: 'Nhấn mạnh C1: Đảo ngữ · Fronting · Câu chẻ',
+      subtitle: 'Phân biệt đảo trợ động từ, đảo So/Such và cấu trúc It is...that / What...is',
+      cefrLabel: 'C1',
+      lessonIds: [
+        'gram-c1-inversion',
+        'gram-c1-fronting-emphasis',
+        'gram-c1-cleft-sentences',
+      ],
+      focusTip:
+          'Trạng ngữ phủ định (Not only, Rarely) & So/Such đầu câu → đảo trợ động từ/To be lên trước S; câu chẻ dùng It is/was...that hoặc What...is.',
+    ),
+    GrammarContrastivePack(
+      id: 'mix-c1-hypothetical-clauses',
+      title: 'Giả định & Mệnh đề C1: Subjunctive · Unreal Past · Nhượng bộ',
+      subtitle: 'Phân biệt động từ nguyên mẫu giả định với quá khứ giả định và đảo tính từ',
+      cefrLabel: 'C1',
+      lessonIds: [
+        'gram-c1-subjunctive',
+        'gram-c1-unreal-past',
+        'gram-c1-concessive-clauses',
+      ],
+      focusTip:
+          'Sau insist/recommend/vital that → V-inf (Subjunctive); sau It is high time / would rather + S2 / as if → V2/ed (Unreal Past).',
+    ),
   ];
 }
 

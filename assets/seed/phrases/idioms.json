@@ -20588,6 +20588,786 @@
           ]
         }
       ]
+    },
+    {
+      "id": "phr-a1expr-of-course",
+      "phrase": "of course",
+      "normalizedPhrase": "of course",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-of-course-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to say yes clearly or show that something is obvious.",
+          "meaningVi": "Tất nhiên rồi, dĩ nhiên.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-of-course-1",
+              "englishText": "Can you help me carry this box? Yes, of course!",
+              "vietnameseText": "Bạn giúp mình bê hộp này được không? Vâng, tất nhiên rồi!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-no-problem",
+      "phrase": "no problem",
+      "normalizedPhrase": "no problem",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-no-problem-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to say that something is easy or to reply politely to thanks.",
+          "meaningVi": "Không vấn đề gì, không có chi.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-no-problem-1",
+              "englishText": "Thank you for the ride! — No problem, happy to help.",
+              "vietnameseText": "Cảm ơn bạn đã chở mình! — Không có chi, rất vui được giúp.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-excuse-me",
+      "phrase": "excuse me",
+      "normalizedPhrase": "excuse me",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-excuse-me-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "A polite phrase used to get attention or apologize lightly.",
+          "meaningVi": "Xin lỗi (để nhờ vả / làm phiền).",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-excuse-me-1",
+              "englishText": "Excuse me, could you tell me where the nearest bank is?",
+              "vietnameseText": "Xin lỗi, bạn có thể chỉ giúp tôi ngân hàng gần nhất ở đâu không?",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-see-you-soon",
+      "phrase": "see you soon",
+      "normalizedPhrase": "see you soon",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-see-you-soon-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "A friendly way to say goodbye when you expect to meet again shortly.",
+          "meaningVi": "Hẹn gặp lại sớm nhé.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-see-you-soon-1",
+              "englishText": "Thanks for the coffee today, see you soon!",
+              "vietnameseText": "Cảm ơn vì buổi cà phê hôm nay, hẹn sớm gặp lại nhé!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-see-you-later",
+      "phrase": "see you later",
+      "normalizedPhrase": "see you later",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-see-you-later-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "An informal goodbye used when you will meet again later.",
+          "meaningVi": "Gặp lại sau nhé.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-see-you-later-1",
+              "englishText": "I have to catch my bus now. See you later!",
+              "vietnameseText": "Mình phải bắt xe buýt bây giờ rồi. Gặp lại sau nhé!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-take-care",
+      "phrase": "take care",
+      "normalizedPhrase": "take care",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-take-care-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "A warm phrase used when saying goodbye to wish someone well.",
+          "meaningVi": "Bảo trọng nhé, giữ gìn sức khỏe nhé.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-take-care-1",
+              "englishText": "Have a safe trip home and take care!",
+              "vietnameseText": "Chúc bạn về nhà bình an và giữ gìn sức khỏe nhé!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-good-luck",
+      "phrase": "good luck",
+      "normalizedPhrase": "good luck",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-good-luck-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to wish someone success before a test, trip, or event.",
+          "meaningVi": "Chúc may mắn.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-good-luck-1",
+              "englishText": "Good luck with your English speaking test tomorrow!",
+              "vietnameseText": "Chúc bạn may mắn với bài thi nói tiếng Anh ngày mai nhé!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-well-done",
+      "phrase": "well done",
+      "normalizedPhrase": "well done",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-well-done-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to praise someone for doing something very well.",
+          "meaningVi": "Làm tốt lắm, giỏi lắm.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-well-done-1",
+              "englishText": "You got full marks on the quiz—well done!",
+              "vietnameseText": "Bạn đạt điểm tuyệt đối bài trắc nghiệm rồi—làm tốt lắm!",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-by-the-way",
+      "phrase": "by the way",
+      "normalizedPhrase": "by the way",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-by-the-way-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to introduce a new or extra topic in conversation.",
+          "meaningVi": "Nhân tiện đây, à mà này.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-by-the-way-1",
+              "englishText": "By the way, did you remember to bring your umbrella?",
+              "vietnameseText": "À mà này, cậu có nhớ mang theo ô không đấy?",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-right-now",
+      "phrase": "right now",
+      "normalizedPhrase": "right now",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-right-now-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "At this exact moment; immediately.",
+          "meaningVi": "Ngay bây giờ, lúc này.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-right-now-1",
+              "englishText": "I cannot talk right now because I am in a meeting.",
+              "vietnameseText": "Bây giờ tôi không nói chuyện được vì đang họp.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-on-time",
+      "phrase": "on time",
+      "normalizedPhrase": "on time",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-on-time-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "At the planned or scheduled time, neither early nor late.",
+          "meaningVi": "Đúng giờ.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-on-time-1",
+              "englishText": "The morning train always leaves right on time.",
+              "vietnameseText": "Chuyến tàu buổi sáng luôn khởi hành đúng giờ.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-at-home",
+      "phrase": "at home",
+      "normalizedPhrase": "at home",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-at-home-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Inside the house or apartment where you live.",
+          "meaningVi": "Ở nhà.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-home"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-at-home-1",
+              "englishText": "My grandparents prefer to stay at home on rainy days.",
+              "vietnameseText": "Ông bà tôi thích ở nhà vào những ngày mưa.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-for-example",
+      "phrase": "for example",
+      "normalizedPhrase": "for example",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-for-example-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used when giving a specific case to explain an idea.",
+          "meaningVi": "Ví dụ như, chẳng hạn.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-education"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-for-example-1",
+              "englishText": "I love tropical fruits, for example mango and pineapple.",
+              "vietnameseText": "Tôi rất thích trái cây nhiệt đới, ví dụ như xoài và dứa.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-a-lot-of",
+      "phrase": "a lot of",
+      "normalizedPhrase": "a lot of",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-a-lot-of-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "A large amount or number of something.",
+          "meaningVi": "Rất nhiều.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-a-lot-of-1",
+              "englishText": "There are a lot of friendly cafes in this neighborhood.",
+              "vietnameseText": "Có rất nhiều quán cà phê thân thiện trong khu phố này.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-in-front-of",
+      "phrase": "in front of",
+      "normalizedPhrase": "in front of",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-in-front-of-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "In a position ahead of or facing someone or something.",
+          "meaningVi": "Ở phía trước.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-in-front-of-1",
+              "englishText": "Please park your bicycle in front of the bookstore.",
+              "vietnameseText": "Hãy dựng xe đạp ở phía trước hiệu sách nhé.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-next-to",
+      "phrase": "next to",
+      "normalizedPhrase": "next to",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-next-to-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Very close to the side of someone or something.",
+          "meaningVi": "Ở ngay bên cạnh.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-next-to-1",
+              "englishText": "The bakery is right next to the post office.",
+              "vietnameseText": "Tiệm bánh nằm ngay bên cạnh bưu điện.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-at-the-moment",
+      "phrase": "at the moment",
+      "normalizedPhrase": "at the moment",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-at-the-moment-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "At the present time; right now.",
+          "meaningVi": "Hiện tại, vào lúc này.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-at-the-moment-1",
+              "englishText": "She is studying English at the moment, so do not disturb her.",
+              "vietnameseText": "Cô ấy hiện đang học tiếng Anh nên đừng làm phiền cô ấy.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-every-day",
+      "phrase": "every day",
+      "normalizedPhrase": "every day",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-every-day-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Happening on each day without exception.",
+          "meaningVi": "Mỗi ngày, hằng ngày.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-every-day-1",
+              "englishText": "Practicing for ten minutes every day builds a strong habit.",
+              "vietnameseText": "Luyện tập mười phút mỗi ngày sẽ tạo nên thói quen vững chắc.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-at-night",
+      "phrase": "at night",
+      "normalizedPhrase": "at night",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-at-night-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "During the dark hours between evening and morning.",
+          "meaningVi": "Vào ban đêm.",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-daily"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-at-night-1",
+              "englishText": "The lantern street looks magical at night.",
+              "vietnameseText": "Con phố đèn lồng trông thật lung linh vào ban đêm.",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phr-a1expr-how-about",
+      "phrase": "how about",
+      "normalizedPhrase": "how about",
+      "phraseType": "idiom",
+      "cefrLevel": "A1",
+      "notes": null,
+      "isArchived": 0,
+      "createdAtMs": 1796000000000,
+      "updatedAtMs": 1796000000000,
+      "senses": [
+        {
+          "id": "sense-phr-a1expr-how-about-1",
+          "senseNumber": 1,
+          "partOfSpeech": "expression",
+          "definitionEn": "Used to make a friendly suggestion or ask someone's opinion.",
+          "meaningVi": "Thế còn... thì sao? (gợi ý).",
+          "cefrLevel": "A1",
+          "registerLabel": "neutral",
+          "domainLabel": "general",
+          "grammarNote": null,
+          "usageNote": null,
+          "isActive": 1,
+          "tags": [
+            "tag-idiom",
+            "tag-communication"
+          ],
+          "examples": [
+            {
+              "id": "ex-a1expr-how-about-1",
+              "englishText": "I am free tonight—how about watching a comedy film?",
+              "vietnameseText": "Tối nay mình rảnh—xem một bộ phim hài thì sao nhỉ?",
+              "note": null,
+              "sortOrder": 1
+            }
+          ]
+        }
+      ]
     }
   ],
   "sources": [

@@ -29,9 +29,9 @@ void main() {
   });
 
   group('Grammar lessons asset & repository', () {
-    test('assets/seed/grammar/lessons.json contains 46 ordered lessons across A1-C1 and all 4 exercise types', () async {
+    test('assets/seed/grammar/lessons.json contains 50 ordered lessons across A1-C1 and all 4 exercise types', () async {
       final lessons = await repo.getLessons();
-      expect(lessons.length, 46);
+      expect(lessons.length, 50);
 
       // Easy-to-hard sequential curriculum ordering
       for (var i = 0; i < lessons.length; i++) {
@@ -43,7 +43,7 @@ void main() {
         0,
         (sum, l) => sum + l.exercises.length,
       );
-      expect(totalExercises, greaterThanOrEqualTo(380));
+      expect(totalExercises, greaterThanOrEqualTo(700));
 
       final levels = lessons.map((l) => l.cefrLevel).toSet();
       expect(levels, {'A1', 'A2', 'B1', 'B2', 'C1'});
@@ -86,9 +86,13 @@ void main() {
         'gram-b2-participle-clauses',
         'gram-c1-inversion',
         'gram-c1-cleft-sentences',
+        'gram-c1-unreal-past',
+        'gram-c1-perfect-participles',
+        'gram-c1-fronting-emphasis',
+        'gram-c1-nominalisation-cohesion',
       ];
       final actualIds = lessons.map((l) => l.id).toSet();
-      expect(actualIds, hasLength(46));
+      expect(actualIds, hasLength(50));
       expect(actualIds.containsAll(requiredIds), isTrue);
 
       var conjugationCount = 0;
@@ -101,12 +105,35 @@ void main() {
         expect(lesson.formulas, isNotEmpty);
         expect(lesson.examples, isNotEmpty);
         expect(lesson.effectiveTeachingSteps, isNotEmpty);
-        expect(lesson.exercises.length, greaterThanOrEqualTo(8));
+        expect(lesson.exercises.length, greaterThanOrEqualTo(10));
+        final notifEligibleCount = lesson.exercises
+            .where(
+              (e) =>
+                  e.type == GrammarExerciseType.fillBlank ||
+                  e.type == GrammarExerciseType.errorSpot,
+            )
+            .length;
+        expect(notifEligibleCount, greaterThanOrEqualTo(7));
         if (lesson.timelineKey != null && lesson.timelineKey!.isNotEmpty) {
           timelineCount++;
         }
         if (lesson.examples.any((e) => e.breakdown.isNotEmpty)) {
           breakdownCount++;
+          for (final ex in lesson.examples) {
+            if (ex.breakdown.isNotEmpty) {
+              final joined = ex.breakdown
+                  .map((t) => t.text.trim())
+                  .join(' ')
+                  .replaceAll(RegExp(r'\s+'), ' ')
+                  .trim();
+              final expectedEn = ex.en.replaceAll(RegExp(r'\s+'), ' ').trim();
+              expect(
+                joined,
+                expectedEn,
+                reason: 'Breakdown mismatch in ${lesson.id}',
+              );
+            }
+          }
         }
 
         final types = lesson.exercises.map((e) => e.type).toSet();
@@ -159,10 +186,10 @@ void main() {
         }
       }
       expect(conjugationCount, greaterThanOrEqualTo(25));
-      expect(deepTransformCount, 46);
-      expect(deepViToEnCount, 46);
+      expect(deepTransformCount, 50);
+      expect(deepViToEnCount, 50);
       expect(timelineCount, 10);
-      expect(breakdownCount, 46);
+      expect(breakdownCount, 50);
     });
 
     test('filters lessons by CEFR level and category', () async {
@@ -170,7 +197,7 @@ void main() {
       expect(await repo.getLessons(cefrLevel: 'A2'), hasLength(10));
       expect(await repo.getLessons(cefrLevel: 'B1'), hasLength(9));
       expect(await repo.getLessons(cefrLevel: 'B2'), hasLength(11));
-      expect(await repo.getLessons(cefrLevel: 'C1'), hasLength(6));
+      expect(await repo.getLessons(cefrLevel: 'C1'), hasLength(10));
 
       final tenses = await repo.getLessons(category: 'tenses');
       expect(tenses.length, greaterThanOrEqualTo(10));
@@ -487,7 +514,7 @@ void main() {
       expect(lessonIds, containsAll(pack.lessonIds));
     });
 
-    test('passages.json has 20 valid passages across A1-C1 and persists best scores', () async {
+    test('passages.json has 40 valid passages across A1-C1 and persists best scores', () async {
       final rawPassages = await File('assets/seed/grammar/passages.json').readAsString();
       final pRepo = GrammarRepository(
         db,
@@ -495,10 +522,22 @@ void main() {
         rawPassagesJson: rawPassages,
       );
       final passages = await pRepo.getPassages();
-      expect(passages, hasLength(20));
+      expect(passages, hasLength(40));
+      expect(passages.map((p) => p.id).toSet(), hasLength(40));
       expect(passages.map((p) => p.cefrLevel).toSet(), {'A1', 'A2', 'B1', 'B2', 'C1'});
       for (final lvl in ['A1', 'A2', 'B1', 'B2', 'C1']) {
-        expect(passages.where((p) => p.cefrLevel == lvl), hasLength(4));
+        expect(passages.where((p) => p.cefrLevel == lvl), hasLength(8));
+      }
+
+      // Every contrastive pack (including C1 packs) maps to valid lessons.
+      expect(GrammarContrastivePack.defaults, hasLength(10));
+      final allLessonIds = (await repo.getLessons()).map((l) => l.id).toSet();
+      for (final pack in GrammarContrastivePack.defaults) {
+        expect(
+          allLessonIds.containsAll(pack.lessonIds),
+          isTrue,
+          reason: 'Pack ${pack.id} references unknown lesson IDs',
+        );
       }
 
       for (final p in passages) {
