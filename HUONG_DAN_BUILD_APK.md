@@ -15,6 +15,7 @@ Tài liệu này hướng dẫn chi tiết từ bước chuẩn bị môi trư�
    - [Cách 2: Chép file APK trực tiếp vào điện thoại](#cách-2-chép-file-apk-trực-tiếp-vào-điện-thoại)
 6. [Cấu hình Ký ứng dụng (Signing Keystore - Tùy chọn Release Production)](#6-cấu-hình-ký-ứng-dụng-signing-keystore---tùy-chọn-release-production)
 7. [Các lỗi thường gặp & Cách khắc phục (Troubleshooting)](#7-các-lỗi-thường-gặp--cách-khắc-phục-troubleshooting)
+8. **Phát hành lên GitHub Releases**: xem hướng dẫn chuẩn & quy trình tự động GitHub Actions tại [`RELEASING.md`](RELEASING.md) *(không commit file `.apk` vào Git branch)*.
 
 ---
 

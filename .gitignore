@@ -44,5 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Release binaries (distribute via GitHub Releases, not Git branches)
+*.apk
+*.aab
+
 # Widget Preview related
 .widget_preview/
