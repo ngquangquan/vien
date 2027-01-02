@@ -435,4 +435,62 @@ class VocabularyRepository {
           ),
         );
   }
+
+  /// Finds offline idioms, phrasal verbs, collocations, and expressions that
+  /// contain [spelling] as a whole word (word-boundary match, never substring
+  /// false positives like "get" inside "together").
+  Future<List<RelatedPhraseSummary>> getRelatedPhrasesForWord(
+    String spelling, {
+    int limit = 12,
+  }) async {
+    final cleaned = spelling.trim().toLowerCase();
+    if (cleaned.length < 2) return const [];
+
+    final candidates =
+        await (db.select(db.phrases)
+              ..where(
+                (p) =>
+                    p.isArchived.equals(0) &
+                    p.normalizedPhrase.like('%$cleaned%'),
+              )
+              ..orderBy([(p) => OrderingTerm(expression: p.phrase)])
+              ..limit(limit * 5))
+            .get();
+
+    if (candidates.isEmpty) return const [];
+
+    final boundary = RegExp(
+      r'(?:^|[^a-z])' + RegExp.escape(cleaned) + r'(?:$|[^a-z])',
+    );
+    final matched = candidates
+        .where((p) {
+          final norm = p.normalizedPhrase.trim();
+          return norm != cleaned && boundary.hasMatch(norm);
+        })
+        .take(limit)
+        .toList();
+
+    if (matched.isEmpty) return const [];
+
+    final phraseIds = matched.map((p) => p.id).toList();
+    final senses =
+        await (db.select(db.phraseSenses)
+              ..where((s) => s.phraseId.isIn(phraseIds))
+              ..orderBy([(s) => OrderingTerm(expression: s.senseNumber)]))
+            .get();
+
+    final firstSenseByPhrase = <String, PhraseSense>{};
+    for (final s in senses) {
+      firstSenseByPhrase.putIfAbsent(s.phraseId, () => s);
+    }
+
+    return [
+      for (final p in matched)
+        RelatedPhraseSummary(
+          phrase: p,
+          meaningVi: firstSenseByPhrase[p.id]?.meaningVi,
+          definitionEn: firstSenseByPhrase[p.id]?.definitionEn,
+        ),
+    ];
+  }
 }

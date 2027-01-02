@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
 import 'package:vien/core/database/app_database.dart';
 import 'package:vien/core/database/seed_service.dart';
 import 'package:vien/core/backup/backup_service.dart';
+import 'package:vien/features/settings/presentation/backup_screen.dart';
 import 'package:vien/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:vien/features/phrases/data/phrases_repository.dart';
 
@@ -167,6 +169,120 @@ void main() {
           db.userSettings,
         )..where((s) => s.key.equals('grammar_progress_v1'))).getSingle();
         expect(restored.valueJson, '{"g1":{"status":"mastered"}}');
+      },
+    );
+
+    test(
+      'Progress-only backup exports compact JSON and safely restores in replace mode without deleting dictionary',
+      () async {
+        // Mark 1 item as mastered and add a skill setting
+        await (db.update(db.learningProgress)
+              ..where((p) => p.studyItemId.equals('sense-run-v1')))
+            .write(
+              const LearningProgressCompanion(
+                status: Value('mastered'),
+                fsrsStability: Value(21.0),
+                mnemonic: Value('Nhớ nhanh'),
+              ),
+            );
+        await db.into(db.userSettings).insertOnConflictUpdate(
+          UserSettingsCompanion.insert(
+            key: 'writing_journal_v1',
+            valueJson: '[{"id":"j1","text":"Hello world."}]',
+            updatedAtMs: 1700000000000,
+          ),
+        );
+
+        final fullJson = await backupService.exportToJsonString();
+        final compactJson = await backupService.exportToJsonString(
+          progressOnly: true,
+        );
+        expect(compactJson.length, lessThan(fullJson.length));
+
+        final preview = backupService.previewBackup(compactJson);
+        expect(preview.isProgressOnly, isTrue);
+        expect(preview.headwordsCount, 0);
+        expect(preview.progressCount, 1);
+        expect(preview.userSettingsCount, 1);
+
+        // Mutate a second item locally + inject a stale unknown studyItemId into JSON
+        final allProg = await db.select(db.learningProgress).get();
+        final otherItem = allProg.firstWhere(
+          (p) => p.studyItemId != 'sense-run-v1',
+        );
+        await (db.update(db.learningProgress)
+              ..where((p) => p.studyItemId.equals(otherItem.studyItemId)))
+            .write(const LearningProgressCompanion(status: Value('learning')));
+
+        final mutatedMap = json.decode(compactJson) as Map<String, dynamic>;
+        (mutatedMap['learningProgress'] as List).add({
+          'studyItemId': 'non-existent-future-item',
+          'status': 'mastered',
+        });
+        (mutatedMap['reviewEvents'] as List).add({
+          'id': 'ev-cross-ver',
+          'studyItemId': 'sense-run-v1',
+          'questionId': 'missing-question-id',
+          'selectedOptionId': 'missing-option-id',
+          'isCorrect': 1,
+          'quality': 4,
+          'studyMode': 'quiz',
+          'answeredAtMs': 1700000000000,
+        });
+
+        await backupService.restoreFromJsonString(
+          json.encode(mutatedMap),
+          replaceMode: true,
+        );
+
+        // Review event preserved with missing FK columns safely nulled
+        final restoredEvent = await (db.select(
+          db.reviewEvents,
+        )..where((e) => e.id.equals('ev-cross-ver'))).getSingle();
+        expect(restoredEvent.studyItemId, 'sense-run-v1');
+        expect(restoredEvent.questionId, isNull);
+        expect(restoredEvent.selectedOptionId, isNull);
+
+        // Dictionary must stay intact
+        expect((await db.select(db.headwords).get()).length, 3);
+        expect((await db.select(db.phrases).get()).length, 2);
+
+        // Restored item retains mastered state; other item resets cleanly to 'new' (not deleted)
+        final restoredRun = await (db.select(db.learningProgress)
+              ..where((p) => p.studyItemId.equals('sense-run-v1')))
+            .getSingle();
+        expect(restoredRun.status, 'mastered');
+        expect(restoredRun.mnemonic, 'Nhớ nhanh');
+
+        final resetOther = await (db.select(db.learningProgress)
+              ..where((p) => p.studyItemId.equals(otherItem.studyItemId)))
+            .getSingle();
+        expect(resetOther.status, 'new');
+      },
+    );
+
+    testWidgets(
+      'BackupScreen supports quick progress export dialog cleanly on 360px phone',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(
+          MaterialApp(home: BackupScreen(backupService: backupService)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Sao lưu nhanh tiến độ (Nhẹ)'), findsOneWidget);
+        expect(find.text('Sao lưu đầy đủ cả từ điển'), findsOneWidget);
+
+        await tester.tap(find.text('Sao lưu nhanh tiến độ (Nhẹ)'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Sao lưu tiến độ thành công'), findsOneWidget);
+        expect(find.textContaining('Dung lượng:'), findsOneWidget);
+        await tester.tap(find.text('Đóng'));
+        await tester.pumpAndSettle();
       },
     );
   });

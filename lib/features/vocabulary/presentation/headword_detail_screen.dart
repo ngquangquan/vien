@@ -5,6 +5,8 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/speak_button.dart';
 import '../../../core/tts/tts_service.dart';
+import '../../phrases/data/phrases_repository.dart';
+import '../../phrases/presentation/phrase_detail_screen.dart';
 import '../data/vocabulary_repository.dart';
 import '../domain/models/vocabulary_models.dart';
 import 'headword_form_screen.dart';
@@ -24,7 +26,12 @@ class HeadwordDetailScreen extends StatefulWidget {
 }
 
 class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
-  late Future<HeadwordDetail?> _detailFuture;
+  late Future<
+      ({
+        HeadwordDetail? detail,
+        List<RelatedPhraseSummary> relatedPhrases,
+      })>
+      _detailFuture;
 
   @override
   void initState() {
@@ -32,15 +39,35 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
     _load();
   }
 
+  Future<
+      ({
+        HeadwordDetail? detail,
+        List<RelatedPhraseSummary> relatedPhrases,
+      })>
+      _fetchData() async {
+    final detail = await widget.vocabRepo.getHeadwordDetail(widget.headwordId);
+    if (detail == null) {
+      return (detail: null, relatedPhrases: const <RelatedPhraseSummary>[]);
+    }
+    final related = await widget.vocabRepo.getRelatedPhrasesForWord(
+      detail.headword.spelling,
+    );
+    return (detail: detail, relatedPhrases: related);
+  }
+
   void _load() {
     setState(() {
-      _detailFuture = widget.vocabRepo.getHeadwordDetail(widget.headwordId);
+      _detailFuture = _fetchData();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<HeadwordDetail?>(
+    return FutureBuilder<
+        ({
+          HeadwordDetail? detail,
+          List<RelatedPhraseSummary> relatedPhrases,
+        })>(
       future: _detailFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -51,7 +78,9 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
           );
         }
 
-        final detail = snapshot.data;
+        final detail = snapshot.data?.detail;
+        final relatedPhrases =
+            snapshot.data?.relatedPhrases ?? const <RelatedPhraseSummary>[];
         if (detail == null) {
           return Scaffold(
             appBar: AppBar(),
@@ -168,12 +197,10 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
             ],
           ),
           body: SafeArea(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                ResponsiveContainer(
-                  maxWidth: 800,
-                  child: Column(
+            child: SingleChildScrollView(
+              child: ResponsiveContainer(
+                maxWidth: 800,
+                child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Card(
@@ -392,9 +419,14 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
                       const SizedBox(height: 16),
                       Row(
                         children: [
-                          const Text(
-                            'Các nét nghĩa (Senses)',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                          const Flexible(
+                            child: Text(
+                              'Các nét nghĩa (Senses)',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                           ),
                           const SizedBox(width: 8),
                           Container(
@@ -579,10 +611,128 @@ class _HeadwordDetailScreenState extends State<HeadwordDetailScreen> {
                           ),
                         );
                       }),
+
+                      if (relatedPhrases.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Cụm từ & Phrasal verbs liên quan',
+                                style: TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.accentColor.withValues(
+                                  alpha: 0.12,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${relatedPhrases.length}',
+                                style: const TextStyle(
+                                  color: AppTheme.accentColor,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        for (final item in relatedPhrases)
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 4,
+                              ),
+                              title: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    item.phrase.phrase,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.accentColor.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      item.phrase.phraseType
+                                          .replaceAll('_', ' ')
+                                          .toUpperCase(),
+                                      style: const TextStyle(
+                                        color: AppTheme.accentColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 10.5,
+                                      ),
+                                    ),
+                                  ),
+                                  if (item.phrase.cefrLevel != null)
+                                    CefrBadge(level: item.phrase.cefrLevel),
+                                ],
+                              ),
+                              subtitle:
+                                  (item.meaningVi?.trim().isNotEmpty == true ||
+                                      item.definitionEn?.trim().isNotEmpty ==
+                                          true)
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 4),
+                                      child: Text(
+                                        item.meaningVi?.trim().isNotEmpty ==
+                                                true
+                                            ? item.meaningVi!.trim()
+                                            : item.definitionEn!.trim(),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
+                                    )
+                                  : null,
+                              trailing: const Icon(
+                                Icons.chevron_right,
+                                color: Colors.grey,
+                              ),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => PhraseDetailScreen(
+                                      phraseId: item.phrase.id,
+                                      phrasesRepo: PhrasesRepository(
+                                        widget.vocabRepo.db,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
                     ],
                   ),
-                ),
-              ],
+              ),
             ),
           ),
         );

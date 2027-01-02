@@ -101,10 +101,14 @@ class SpeakingListeningProgress {
   final double shadowingAccuracySum;
   final int totalDictationAttempts;
   final double dictationAccuracySum;
+  final int totalClozeAttempts;
+  final double clozeAccuracySum;
   final int totalReflexAttempts;
   final int reflexFluentCount;
   final int pronunciationCorrect;
   final int pronunciationTotal;
+  final int? lastListeningAtMs;
+  final int? lastSpeakingAtMs;
   final Map<String, DialogueProgressRecord> dialogueProgress;
   final List<MissedSpeakingSentence> missedSentences;
 
@@ -113,15 +117,55 @@ class SpeakingListeningProgress {
     this.shadowingAccuracySum = 0.0,
     this.totalDictationAttempts = 0,
     this.dictationAccuracySum = 0.0,
+    this.totalClozeAttempts = 0,
+    this.clozeAccuracySum = 0.0,
     this.totalReflexAttempts = 0,
     this.reflexFluentCount = 0,
     this.pronunciationCorrect = 0,
     this.pronunciationTotal = 0,
+    this.lastListeningAtMs,
+    this.lastSpeakingAtMs,
     this.dialogueProgress = const {},
     this.missedSentences = const [],
   });
 
   static const SpeakingListeningProgress empty = SpeakingListeningProgress();
+
+  SpeakingListeningProgress copyWith({
+    int? totalShadowingAttempts,
+    double? shadowingAccuracySum,
+    int? totalDictationAttempts,
+    double? dictationAccuracySum,
+    int? totalClozeAttempts,
+    double? clozeAccuracySum,
+    int? totalReflexAttempts,
+    int? reflexFluentCount,
+    int? pronunciationCorrect,
+    int? pronunciationTotal,
+    int? lastListeningAtMs,
+    int? lastSpeakingAtMs,
+    Map<String, DialogueProgressRecord>? dialogueProgress,
+    List<MissedSpeakingSentence>? missedSentences,
+  }) {
+    return SpeakingListeningProgress(
+      totalShadowingAttempts:
+          totalShadowingAttempts ?? this.totalShadowingAttempts,
+      shadowingAccuracySum: shadowingAccuracySum ?? this.shadowingAccuracySum,
+      totalDictationAttempts:
+          totalDictationAttempts ?? this.totalDictationAttempts,
+      dictationAccuracySum: dictationAccuracySum ?? this.dictationAccuracySum,
+      totalClozeAttempts: totalClozeAttempts ?? this.totalClozeAttempts,
+      clozeAccuracySum: clozeAccuracySum ?? this.clozeAccuracySum,
+      totalReflexAttempts: totalReflexAttempts ?? this.totalReflexAttempts,
+      reflexFluentCount: reflexFluentCount ?? this.reflexFluentCount,
+      pronunciationCorrect: pronunciationCorrect ?? this.pronunciationCorrect,
+      pronunciationTotal: pronunciationTotal ?? this.pronunciationTotal,
+      lastListeningAtMs: lastListeningAtMs ?? this.lastListeningAtMs,
+      lastSpeakingAtMs: lastSpeakingAtMs ?? this.lastSpeakingAtMs,
+      dialogueProgress: dialogueProgress ?? this.dialogueProgress,
+      missedSentences: missedSentences ?? this.missedSentences,
+    );
+  }
 
   double get avgShadowingAccuracy => totalShadowingAttempts <= 0
       ? 0.0
@@ -130,6 +174,10 @@ class SpeakingListeningProgress {
   double get avgDictationAccuracy => totalDictationAttempts <= 0
       ? 0.0
       : (dictationAccuracySum / totalDictationAttempts).clamp(0.0, 1.0);
+
+  double get avgClozeAccuracy => totalClozeAttempts <= 0
+      ? 0.0
+      : (clozeAccuracySum / totalClozeAttempts).clamp(0.0, 1.0);
 
   double get reflexFluencyRate => totalReflexAttempts <= 0
       ? 0.0
@@ -155,10 +203,14 @@ class SpeakingListeningProgress {
     'shadowingAccuracySum': shadowingAccuracySum,
     'totalDictationAttempts': totalDictationAttempts,
     'dictationAccuracySum': dictationAccuracySum,
+    'totalClozeAttempts': totalClozeAttempts,
+    'clozeAccuracySum': clozeAccuracySum,
     'totalReflexAttempts': totalReflexAttempts,
     'reflexFluentCount': reflexFluentCount,
     'pronunciationCorrect': pronunciationCorrect,
     'pronunciationTotal': pronunciationTotal,
+    if (lastListeningAtMs != null) 'lastListeningAtMs': lastListeningAtMs,
+    if (lastSpeakingAtMs != null) 'lastSpeakingAtMs': lastSpeakingAtMs,
     'dialogueProgress': {
       for (final e in dialogueProgress.entries) e.key: e.value.toJson(),
     },
@@ -195,10 +247,15 @@ class SpeakingListeningProgress {
       totalDictationAttempts: json['totalDictationAttempts'] as int? ?? 0,
       dictationAccuracySum:
           (json['dictationAccuracySum'] as num?)?.toDouble() ?? 0.0,
+      totalClozeAttempts: json['totalClozeAttempts'] as int? ?? 0,
+      clozeAccuracySum:
+          (json['clozeAccuracySum'] as num?)?.toDouble() ?? 0.0,
       totalReflexAttempts: json['totalReflexAttempts'] as int? ?? 0,
       reflexFluentCount: json['reflexFluentCount'] as int? ?? 0,
       pronunciationCorrect: json['pronunciationCorrect'] as int? ?? 0,
       pronunciationTotal: json['pronunciationTotal'] as int? ?? 0,
+      lastListeningAtMs: json['lastListeningAtMs'] as int?,
+      lastSpeakingAtMs: json['lastSpeakingAtMs'] as int?,
       dialogueProgress: dlgMap,
       missedSentences: missed,
     );
@@ -297,17 +354,12 @@ class SpeakingRepository {
     required double accuracy,
   }) async {
     final clamped = accuracy.clamp(0.0, 1.0);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = await getProgress();
-    final updated = SpeakingListeningProgress(
+    final updated = prev.copyWith(
       totalShadowingAttempts: prev.totalShadowingAttempts + 1,
       shadowingAccuracySum: prev.shadowingAccuracySum + clamped,
-      totalDictationAttempts: prev.totalDictationAttempts,
-      dictationAccuracySum: prev.dictationAccuracySum,
-      totalReflexAttempts: prev.totalReflexAttempts,
-      reflexFluentCount: prev.reflexFluentCount,
-      pronunciationCorrect: prev.pronunciationCorrect,
-      pronunciationTotal: prev.pronunciationTotal,
-      dialogueProgress: prev.dialogueProgress,
+      lastSpeakingAtMs: nowMs,
       missedSentences: _updateMissedList(
         prev.missedSentences,
         item: item,
@@ -324,17 +376,12 @@ class SpeakingRepository {
     required double accuracy,
   }) async {
     final clamped = accuracy.clamp(0.0, 1.0);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = await getProgress();
-    final updated = SpeakingListeningProgress(
-      totalShadowingAttempts: prev.totalShadowingAttempts,
-      shadowingAccuracySum: prev.shadowingAccuracySum,
+    final updated = prev.copyWith(
       totalDictationAttempts: prev.totalDictationAttempts + 1,
       dictationAccuracySum: prev.dictationAccuracySum + clamped,
-      totalReflexAttempts: prev.totalReflexAttempts,
-      reflexFluentCount: prev.reflexFluentCount,
-      pronunciationCorrect: prev.pronunciationCorrect,
-      pronunciationTotal: prev.pronunciationTotal,
-      dialogueProgress: prev.dialogueProgress,
+      lastListeningAtMs: nowMs,
       missedSentences: _updateMissedList(
         prev.missedSentences,
         item: item,
@@ -346,21 +393,31 @@ class SpeakingRepository {
     return updated;
   }
 
+  Future<SpeakingListeningProgress> recordListeningClozeResult({
+    required double accuracy,
+  }) async {
+    final clamped = accuracy.clamp(0.0, 1.0);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final prev = await getProgress();
+    final updated = prev.copyWith(
+      totalClozeAttempts: prev.totalClozeAttempts + 1,
+      clozeAccuracySum: prev.clozeAccuracySum + clamped,
+      lastListeningAtMs: nowMs,
+    );
+    await _saveProgress(updated);
+    return updated;
+  }
+
   Future<SpeakingListeningProgress> recordReflexResult({
     required SpeakingPracticeItem item,
     required bool fluent,
   }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = await getProgress();
-    final updated = SpeakingListeningProgress(
-      totalShadowingAttempts: prev.totalShadowingAttempts,
-      shadowingAccuracySum: prev.shadowingAccuracySum,
-      totalDictationAttempts: prev.totalDictationAttempts,
-      dictationAccuracySum: prev.dictationAccuracySum,
+    final updated = prev.copyWith(
       totalReflexAttempts: prev.totalReflexAttempts + 1,
       reflexFluentCount: prev.reflexFluentCount + (fluent ? 1 : 0),
-      pronunciationCorrect: prev.pronunciationCorrect,
-      pronunciationTotal: prev.pronunciationTotal,
-      dialogueProgress: prev.dialogueProgress,
+      lastSpeakingAtMs: nowMs,
       missedSentences: _updateMissedList(
         prev.missedSentences,
         item: item,
@@ -375,18 +432,12 @@ class SpeakingRepository {
   Future<SpeakingListeningProgress> recordPronunciationResult({
     required bool correct,
   }) async {
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = await getProgress();
-    final updated = SpeakingListeningProgress(
-      totalShadowingAttempts: prev.totalShadowingAttempts,
-      shadowingAccuracySum: prev.shadowingAccuracySum,
-      totalDictationAttempts: prev.totalDictationAttempts,
-      dictationAccuracySum: prev.dictationAccuracySum,
-      totalReflexAttempts: prev.totalReflexAttempts,
-      reflexFluentCount: prev.reflexFluentCount,
+    final updated = prev.copyWith(
       pronunciationCorrect: prev.pronunciationCorrect + (correct ? 1 : 0),
       pronunciationTotal: prev.pronunciationTotal + 1,
-      dialogueProgress: prev.dialogueProgress,
-      missedSentences: prev.missedSentences,
+      lastSpeakingAtMs: nowMs,
     );
     await _saveProgress(updated);
     return updated;
@@ -414,17 +465,9 @@ class SpeakingRepository {
           : (old?.highestLevelCompleted ?? clampedLevel),
       lastPracticedAtMs: nowMs,
     );
-    final updated = SpeakingListeningProgress(
-      totalShadowingAttempts: prev.totalShadowingAttempts,
-      shadowingAccuracySum: prev.shadowingAccuracySum,
-      totalDictationAttempts: prev.totalDictationAttempts,
-      dictationAccuracySum: prev.dictationAccuracySum,
-      totalReflexAttempts: prev.totalReflexAttempts,
-      reflexFluentCount: prev.reflexFluentCount,
-      pronunciationCorrect: prev.pronunciationCorrect,
-      pronunciationTotal: prev.pronunciationTotal,
+    final updated = prev.copyWith(
       dialogueProgress: map,
-      missedSentences: prev.missedSentences,
+      lastSpeakingAtMs: nowMs,
     );
     await _saveProgress(updated);
     return updated;

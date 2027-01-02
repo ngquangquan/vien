@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../grammar/data/grammar_repository.dart';
+import '../domain/writing_linter.dart';
 
 class WritingTargetWord {
   final String spelling;
@@ -52,22 +53,28 @@ class WritingPrompt {
 
 class WritingDraftEvaluation {
   final int wordCount;
+  final int sentenceCount;
   final List<String> matchedSpellings;
   final List<String> missingSpellings;
   final bool hasCapitalStart;
   final bool hasEndingPunctuation;
+  final List<WritingLintIssue> issues;
   final String feedbackVi;
 
   const WritingDraftEvaluation({
     required this.wordCount,
+    this.sentenceCount = 1,
     required this.matchedSpellings,
     required this.missingSpellings,
     required this.hasCapitalStart,
     required this.hasEndingPunctuation,
+    this.issues = const [],
     required this.feedbackVi,
   });
 
   bool get allTargetsUsed => missingSpellings.isEmpty;
+  int get errorCount =>
+      issues.where((i) => i.severity == WritingLintSeverity.error).length;
 }
 
 class WritingJournalEntry {
@@ -75,6 +82,7 @@ class WritingJournalEntry {
   final List<String> targetWords;
   final List<String> matchedWords;
   final String? grammarHint;
+  final String? templateTitle;
   final String text;
   final int wordCount;
   final int createdAtMs;
@@ -84,6 +92,7 @@ class WritingJournalEntry {
     required this.targetWords,
     required this.matchedWords,
     this.grammarHint,
+    this.templateTitle,
     required this.text,
     required this.wordCount,
     required this.createdAtMs,
@@ -94,6 +103,7 @@ class WritingJournalEntry {
     'targetWords': targetWords,
     'matchedWords': matchedWords,
     'grammarHint': grammarHint,
+    if (templateTitle != null) 'templateTitle': templateTitle,
     'text': text,
     'wordCount': wordCount,
     'createdAtMs': createdAtMs,
@@ -107,6 +117,7 @@ class WritingJournalEntry {
       matchedWords:
           (json['matchedWords'] as List<dynamic>?)?.cast<String>() ?? const [],
       grammarHint: json['grammarHint'] as String?,
+      templateTitle: json['templateTitle'] as String?,
       text: json['text'] as String? ?? '',
       wordCount: json['wordCount'] as int? ?? 0,
       createdAtMs: json['createdAtMs'] as int? ?? 0,
@@ -137,10 +148,10 @@ class WritingRepository {
     return {for (final m in matches) m.group(0)!};
   }
 
-  static Set<String> _buildAcceptedForms(
-    String spelling,
-    Iterable<String> inflections,
-  ) {
+  static Set<String> buildAcceptedForms(
+    String spelling, [
+    Iterable<String> inflections = const [],
+  ]) {
     final base = spelling.trim().toLowerCase();
     final forms = <String>{base};
     for (final inf in inflections) {
@@ -268,7 +279,7 @@ class WritingRepository {
               : entry.sense.definitionEn.trim(),
           partOfSpeech: entry.sense.partOfSpeech,
           cefrLevel: entry.sense.cefrLevel ?? entry.hw.cefrLevel,
-          acceptedForms: _buildAcceptedForms(
+          acceptedForms: buildAcceptedForms(
             entry.hw.spelling,
             infMap[entry.hw.id] ?? const [],
           ),
@@ -326,12 +337,24 @@ class WritingRepository {
         trimmed.isNotEmpty && RegExp(r'^[A-Z]').hasMatch(trimmed);
     final hasPunct =
         trimmed.isNotEmpty && RegExp(r'[.!?]$').hasMatch(trimmed);
+    final sentenceCount = trimmed.isEmpty
+        ? 0
+        : trimmed
+              .split(RegExp(r'[.!?]+'))
+              .where((s) => s.trim().isNotEmpty)
+              .length;
+    final lintIssues = lintEnglishWriting(trimmed);
 
     final notes = <String>[];
     if (missing.isEmpty && targets.isNotEmpty) {
       notes.add('Tuyệt vời! Bạn đã lồng ghép đủ cả ${targets.length} từ mục tiêu.');
     } else if (missing.isNotEmpty) {
       notes.add('Còn thiếu từ mục tiêu: ${missing.join(', ')}.');
+    }
+    if (lintIssues.isNotEmpty) {
+      notes.add(
+        'Phát hiện ${lintIssues.length} điểm cần chỉnh ngữ pháp/chính tả bên dưới.',
+      );
     }
     if (words.length < 8) {
       notes.add('Thử mở rộng thêm chi tiết để đoạn viết dài hơn (~10–30 từ).');
@@ -345,10 +368,12 @@ class WritingRepository {
 
     return WritingDraftEvaluation(
       wordCount: words.length,
+      sentenceCount: sentenceCount,
       matchedSpellings: matched,
       missingSpellings: missing,
       hasCapitalStart: hasCap,
       hasEndingPunctuation: hasPunct,
+      issues: lintIssues,
       feedbackVi: notes.join(' '),
     );
   }
@@ -390,6 +415,7 @@ class WritingRepository {
   Future<WritingJournalEntry> saveEntry({
     required WritingPrompt prompt,
     required String text,
+    String? templateTitle,
   }) async {
     final eval = evaluateDraft(text: text, targets: prompt.targets);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
@@ -398,6 +424,7 @@ class WritingRepository {
       targetWords: [for (final t in prompt.targets) t.spelling],
       matchedWords: eval.matchedSpellings,
       grammarHint: prompt.grammarTitle,
+      templateTitle: templateTitle,
       text: text.trim(),
       wordCount: eval.wordCount,
       createdAtMs: nowMs,
@@ -405,6 +432,43 @@ class WritingRepository {
     final existing = await getEntries();
     await _saveEntries([entry, ...existing]);
     return entry;
+  }
+
+  Future<WritingJournalEntry?> updateEntry({
+    required String id,
+    required String text,
+    List<WritingTargetWord>? targets,
+  }) async {
+    final existing = await getEntries();
+    final idx = existing.indexWhere((e) => e.id == id);
+    if (idx < 0) return null;
+    final old = existing[idx];
+    final effectiveTargets =
+        targets ??
+        [
+          for (final w in old.targetWords)
+            WritingTargetWord(
+              spelling: w,
+              meaningVi: '',
+              partOfSpeech: '',
+              acceptedForms: buildAcceptedForms(w),
+            ),
+        ];
+    final eval = evaluateDraft(text: text, targets: effectiveTargets);
+    final updated = WritingJournalEntry(
+      id: old.id,
+      targetWords: old.targetWords,
+      matchedWords: eval.matchedSpellings,
+      grammarHint: old.grammarHint,
+      templateTitle: old.templateTitle,
+      text: text.trim(),
+      wordCount: eval.wordCount,
+      createdAtMs: old.createdAtMs,
+    );
+    final nextList = List<WritingJournalEntry>.from(existing);
+    nextList[idx] = updated;
+    await _saveEntries(nextList);
+    return updated;
   }
 
   Future<void> deleteEntry(String id) async {

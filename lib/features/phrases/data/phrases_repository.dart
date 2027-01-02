@@ -56,7 +56,10 @@ class PhrasesRepository {
           ..addColumns([db.phraseSenses.phraseId])
           ..where(db.phraseSenses.cefrLevel.isIn(filter.cefrLevels));
 
-        predicates.add(tbl.id.isInQuery(phraseMatchingCefr));
+        predicates.add(
+          tbl.cefrLevel.isIn(filter.cefrLevels) |
+              tbl.id.isInQuery(phraseMatchingCefr),
+        );
       }
 
       if (filter.tagIds.isNotEmpty) {

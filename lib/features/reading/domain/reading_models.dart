@@ -177,3 +177,26 @@ class WordLookupResult {
 
 /// Highlight category for a word token inside a reading passage.
 enum ReadingWordHighlight { none, learning, leech, mastered }
+
+/// Offline vocabulary coverage breakdown for a [ReadingPassage].
+class PassageVocabCoverage {
+  final int totalDictionaryWords;
+  final int masteredCount;
+  final int learningCount;
+  final int newCount;
+  final List<WordLookupResult> topNewWords;
+
+  const PassageVocabCoverage({
+    required this.totalDictionaryWords,
+    required this.masteredCount,
+    required this.learningCount,
+    required this.newCount,
+    required this.topNewWords,
+  });
+
+  int get knownOrLearningCount => masteredCount + learningCount;
+
+  double get knownRatio => totalDictionaryWords <= 0
+      ? 1.0
+      : (knownOrLearningCount / totalDictionaryWords).clamp(0.0, 1.0);
+}

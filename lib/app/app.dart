@@ -52,6 +52,8 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   late final SpeakingRepository speakingRepo;
   late final GrammarRepository grammarRepo;
   late final SpeakingService speakingService;
+  late final Stream<UserPreferences> _prefsStream;
+  UserPreferences _initialPrefs = const UserPreferences();
   bool _isReady = false;
   bool _seedFailed = false;
   double _seedProgress = 0;
@@ -71,6 +73,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     speakingRepo = SpeakingRepository(widget.db);
     grammarRepo = GrammarRepository(widget.db);
     speakingService = SpeakingService();
+    _prefsStream = settingsRepo.watchPreferences();
 
     _initApp();
   }
@@ -101,6 +104,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
 
     try {
       final prefs = await settingsRepo.getPreferences();
+      _initialPrefs = prefs;
       await TtsService().setSpeechRate(prefs.ttsSpeechRate);
     } catch (e) {
       debugPrint('TTS rate load error: $e');
@@ -384,26 +388,38 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
       );
     }
 
-    return MaterialApp(
-      navigatorKey: navigatorKey,
-      title: 'English Learning',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      home: MainScaffold(
-        vocabRepo: vocabRepo,
-        phrasesRepo: phrasesRepo,
-        reviewRepo: reviewRepo,
-        quizRepo: quizRepo,
-        tagsRepo: tagsRepo,
-        settingsRepo: settingsRepo,
-        backupService: backupService,
-        notifService: widget.notifService,
-        speakingRepo: speakingRepo,
-        grammarRepo: grammarRepo,
-        speakingService: speakingService,
-      ),
+    return StreamBuilder<UserPreferences>(
+      stream: _prefsStream,
+      initialData: _initialPrefs,
+      builder: (context, snapshot) {
+        final modeStr = snapshot.data?.themeMode ?? _initialPrefs.themeMode;
+        final resolvedThemeMode = switch (modeStr) {
+          'light' => ThemeMode.light,
+          'dark' => ThemeMode.dark,
+          _ => ThemeMode.system,
+        };
+        return MaterialApp(
+          navigatorKey: navigatorKey,
+          title: 'English Learning',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: resolvedThemeMode,
+          home: MainScaffold(
+            vocabRepo: vocabRepo,
+            phrasesRepo: phrasesRepo,
+            reviewRepo: reviewRepo,
+            quizRepo: quizRepo,
+            tagsRepo: tagsRepo,
+            settingsRepo: settingsRepo,
+            backupService: backupService,
+            notifService: widget.notifService,
+            speakingRepo: speakingRepo,
+            grammarRepo: grammarRepo,
+            speakingService: speakingService,
+          ),
+        );
+      },
     );
   }
 }

@@ -7,6 +7,7 @@ import '../../review/data/review_repository.dart';
 
 enum QuizMode {
   allVocab,
+  learningWeak,
   listening,
   clozeOnly,
   phrases,
@@ -67,6 +68,14 @@ class QuizRepository {
     int limit = 10,
     Random? random,
   }) async {
+    if (mode == QuizMode.learningWeak) {
+      return _buildLearningWeakQuizSession(
+        cefrLevel: cefrLevel,
+        limit: limit,
+        random: random,
+      );
+    }
+
     if (mode == QuizMode.phrases) {
       return _buildPhrasesQuizSession(
         cefrLevel: cefrLevel,
@@ -236,6 +245,298 @@ class QuizRepository {
       limit: limit,
       random: random,
     );
+  }
+
+  /// Builds a targeted quiz exclusively from words the learner is actively
+  /// studying or struggling with (prioritizing leeches & missed items first).
+  Future<List<QuizQuestionDetail>> _buildLearningWeakQuizSession({
+    String? cefrLevel,
+    int limit = 10,
+    Random? random,
+  }) async {
+    final rng = random ?? Random();
+    final lp = db.learningProgress;
+
+    final progressRows =
+        await (db.select(lp)
+              ..where(
+                (p) =>
+                    p.status.isNotValue('new') |
+                    p.isLeech.equals(1) |
+                    p.totalIncorrect.isBiggerThanValue(0),
+              )
+              ..orderBy([
+                (p) => OrderingTerm.desc(p.isLeech),
+                (p) => OrderingTerm.desc(p.totalIncorrect),
+                (p) => OrderingTerm.desc(p.lapses),
+                (p) => OrderingTerm.desc(p.updatedAtMs),
+              ])
+              ..limit(max(40, limit * 4)))
+            .get();
+
+    if (progressRows.isEmpty) return const [];
+
+    final progByItemId = {
+      for (final p in progressRows) p.studyItemId: p,
+    };
+    final itemIds = progByItemId.keys.toList();
+
+    final session = <QuizQuestionDetail>[];
+    final usedTargetIds = <String>{};
+
+    // 1. Prefer stored questions targeting these active/weak study items
+    final storedQuery = db.select(db.questions)
+      ..where(
+        (q) => q.isActive.equals(1) & q.targetItemId.isIn(itemIds),
+      );
+    if (cefrLevel != null && cefrLevel.isNotEmpty) {
+      storedQuery.where((q) => q.cefrLevel.equals(cefrLevel));
+    }
+    final storedQuestions = await storedQuery.get();
+    storedQuestions.sort((a, b) {
+      final pa = progByItemId[a.targetItemId];
+      final pb = progByItemId[b.targetItemId];
+      final leechCmp = (pb?.isLeech ?? 0).compareTo(pa?.isLeech ?? 0);
+      if (leechCmp != 0) return leechCmp;
+      return (pb?.totalIncorrect ?? 0).compareTo(pa?.totalIncorrect ?? 0);
+    });
+
+    for (final q in storedQuestions) {
+      if (q.targetItemId != null && usedTargetIds.contains(q.targetItemId)) {
+        continue;
+      }
+      final hydrated = await _hydrateStoredQuestion(q);
+      if (hydrated == null) continue;
+      final prog = progByItemId[q.targetItemId];
+      final badge = (prog?.isLeech == 1 || (prog?.totalIncorrect ?? 0) > 0)
+          ? 'TỪ HAY SAI'
+          : 'ĐANG HỌC';
+      session.add(
+        QuizQuestionDetail(
+          question: hydrated.question,
+          options: hydrated.options,
+          targetItemTitle: hydrated.targetItemTitle,
+          targetPronunciations: hydrated.targetPronunciations,
+          badgeLabel: badge,
+        ),
+      );
+      if (q.targetItemId != null) usedTargetIds.add(q.targetItemId!);
+      if (session.length >= limit) return session;
+    }
+
+    // 2. Synthesize meaning-choice questions for remaining active/weak senses
+    final remainingIds = itemIds
+        .where((id) => !usedTargetIds.contains(id))
+        .toList();
+    if (remainingIds.isEmpty) return session;
+
+    final targetSenses =
+        await (db.select(db.senses).join([
+                innerJoin(
+                  db.headwords,
+                  db.headwords.id.equalsExp(db.senses.headwordId),
+                ),
+              ])
+              ..where(
+                db.senses.id.isIn(remainingIds) &
+                    db.headwords.isArchived.equals(0) &
+                    db.senses.meaningVi.isNotNull() &
+                    db.senses.meaningVi.isNotIn(const ['']),
+              ))
+            .get();
+
+    final filteredTargets = targetSenses.where((row) {
+      if (cefrLevel == null || cefrLevel.isEmpty) return true;
+      final s = row.readTable(db.senses);
+      final hw = row.readTable(db.headwords);
+      return (s.cefrLevel ?? hw.cefrLevel)?.toUpperCase() ==
+          cefrLevel.toUpperCase();
+    }).toList();
+
+    if (filteredTargets.isNotEmpty) {
+      // Fetch distractor meanings pool
+      final distractorSenses =
+          await (db.select(db.senses)
+                ..where(
+                  (s) => s.meaningVi.isNotNull() & s.meaningVi.isNotIn(const ['']),
+                )
+                ..orderBy([(s) => OrderingTerm.random()])
+                ..limit(40))
+              .get();
+      final meaningPool = distractorSenses
+          .map((s) => (s.meaningVi ?? '').trim())
+          .where((m) => m.isNotEmpty)
+          .toSet()
+          .toList();
+
+      final nowMs = DateTime.now().millisecondsSinceEpoch;
+      for (final row in filteredTargets) {
+        if (session.length >= limit) break;
+        final s = row.readTable(db.senses);
+        final hw = row.readTable(db.headwords);
+        final correctMeaning = (s.meaningVi ?? '').trim();
+        final distractors = meaningPool
+            .where((m) => m != correctMeaning)
+            .toList()
+          ..shuffle(rng);
+        if (distractors.length < 3) continue;
+
+        final qId = 'syn-weak-${s.id}';
+        final rawOpts = [correctMeaning, ...distractors.take(3)]..shuffle(rng);
+        final opts = <QuestionOption>[
+          for (var i = 0; i < rawOpts.length; i++)
+            QuestionOption(
+              id: '$qId-opt-$i',
+              questionId: qId,
+              optionText: rawOpts[i],
+              sortOrder: i,
+              isCorrect: rawOpts[i] == correctMeaning ? 1 : 0,
+            ),
+        ];
+        final prons = await (db.select(
+          db.pronunciations,
+        )..where((p) => p.senseId.equals(s.id) | p.headwordId.equals(hw.id))).get();
+        final prog = progByItemId[s.id];
+        final badge = (prog?.isLeech == 1 || (prog?.totalIncorrect ?? 0) > 0)
+            ? 'TỪ HAY SAI'
+            : 'ĐANG HỌC';
+
+        session.add(
+          QuizQuestionDetail(
+            question: Question(
+              id: qId,
+              targetItemId: s.id,
+              questionType: 'meaning_choice',
+              prompt: 'Chọn nghĩa tiếng Việt đúng của từ "${hw.spelling}":',
+              explanation: '"${hw.spelling}" (${s.partOfSpeech}): $correctMeaning.',
+              cefrLevel: s.cefrLevel ?? hw.cefrLevel,
+              contentOrigin: 'app_generated',
+              isActive: 1,
+              createdAtMs: nowMs,
+            ),
+            options: opts,
+            targetItemTitle: hw.spelling,
+            targetPronunciations: prons,
+            isSynthetic: true,
+            badgeLabel: badge,
+          ),
+        );
+        usedTargetIds.add(s.id);
+      }
+    }
+
+    if (session.length >= limit) return session;
+
+    // 3. Also synthesize questions for active/weak phrases & saved spoken expressions
+    final remainingPhraseIds = itemIds
+        .where((id) => !usedTargetIds.contains(id))
+        .toList();
+    if (remainingPhraseIds.isEmpty) return session;
+
+    final phraseTargets =
+        await (db.select(db.phraseSenses).join([
+                innerJoin(
+                  db.phrases,
+                  db.phrases.id.equalsExp(db.phraseSenses.phraseId),
+                ),
+              ])
+              ..where(
+                db.phraseSenses.id.isIn(remainingPhraseIds) &
+                    db.phrases.isArchived.equals(0),
+              ))
+            .get();
+
+    final filteredPhraseTargets = phraseTargets.where((row) {
+      if (cefrLevel == null || cefrLevel.isEmpty) return true;
+      final ps = row.readTable(db.phraseSenses);
+      final phr = row.readTable(db.phrases);
+      return (ps.cefrLevel ?? phr.cefrLevel)?.toUpperCase() ==
+          cefrLevel.toUpperCase();
+    }).toList();
+
+    if (filteredPhraseTargets.isEmpty) return session;
+
+    final distractorPool = <String>{};
+    final otherPhraseSenses =
+        await (db.select(db.phraseSenses)
+              ..orderBy([(s) => OrderingTerm.random()])
+              ..limit(40))
+            .get();
+    for (final ps in otherPhraseSenses) {
+      final m = (ps.meaningVi?.trim().isNotEmpty == true)
+          ? ps.meaningVi!.trim()
+          : ps.definitionEn.trim();
+      if (m.isNotEmpty) distractorPool.add(m);
+    }
+    if (distractorPool.length < 4) {
+      final wordSenses =
+          await (db.select(db.senses)
+                ..where(
+                  (s) => s.meaningVi.isNotNull() & s.meaningVi.isNotIn(const ['']),
+                )
+                ..limit(20))
+              .get();
+      for (final s in wordSenses) {
+        final m = (s.meaningVi ?? '').trim();
+        if (m.isNotEmpty) distractorPool.add(m);
+      }
+    }
+
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    for (final row in filteredPhraseTargets) {
+      if (session.length >= limit) break;
+      final ps = row.readTable(db.phraseSenses);
+      final phr = row.readTable(db.phrases);
+      final correctMeaning = (ps.meaningVi?.trim().isNotEmpty == true)
+          ? ps.meaningVi!.trim()
+          : ps.definitionEn.trim();
+      if (correctMeaning.isEmpty) continue;
+
+      final distractors = distractorPool
+          .where((m) => m != correctMeaning)
+          .toList()
+        ..shuffle(rng);
+      if (distractors.length < 3) continue;
+
+      final qId = 'syn-weak-phr-${ps.id}';
+      final rawOpts = [correctMeaning, ...distractors.take(3)]..shuffle(rng);
+      final opts = <QuestionOption>[
+        for (var i = 0; i < rawOpts.length; i++)
+          QuestionOption(
+            id: '$qId-opt-$i',
+            questionId: qId,
+            optionText: rawOpts[i],
+            sortOrder: i,
+            isCorrect: rawOpts[i] == correctMeaning ? 1 : 0,
+          ),
+      ];
+      final prog = progByItemId[ps.id];
+      final badge = (prog?.isLeech == 1 || (prog?.totalIncorrect ?? 0) > 0)
+          ? 'CỤM HAY SAI'
+          : 'CỤM ĐANG HỌC';
+
+      session.add(
+        QuizQuestionDetail(
+          question: Question(
+            id: qId,
+            targetItemId: ps.id,
+            questionType: 'meaning_choice',
+            prompt: 'Cụm từ "${phr.phrase}" có nghĩa là gì?',
+            explanation: '"${phr.phrase}": $correctMeaning.',
+            cefrLevel: ps.cefrLevel ?? phr.cefrLevel,
+            contentOrigin: 'app_generated',
+            isActive: 1,
+            createdAtMs: nowMs,
+          ),
+          options: opts,
+          targetItemTitle: phr.phrase,
+          isSynthetic: true,
+          badgeLabel: badge,
+        ),
+      );
+    }
+
+    return session;
   }
 
   Future<List<QuizQuestionDetail>> _synthesizeListeningFromSenses({

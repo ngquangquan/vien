@@ -62,6 +62,7 @@ const _tabs = [
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
   final ValueNotifier<int> _homeRefreshTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _settingsRefreshTick = ValueNotifier<int>(0);
   late final SpeakingRepository _speakingRepo;
   late final GrammarRepository _grammarRepo;
   late final SpeakingService _speakingService;
@@ -77,14 +78,18 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void dispose() {
     _homeRefreshTick.dispose();
+    _settingsRefreshTick.dispose();
     super.dispose();
   }
 
   void _onSelectTab(int idx) {
     final returningHome = idx == 0 && _currentIndex != 0;
+    final openingSettings = idx == 4 && _currentIndex != 4;
     setState(() => _currentIndex = idx);
     if (returningHome) {
       _homeRefreshTick.value++;
+    } else if (openingSettings) {
+      _settingsRefreshTick.value++;
     }
   }
 
@@ -123,6 +128,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         tagsRepo: widget.tagsRepo,
         backupService: widget.backupService,
         notifService: widget.notifService,
+        refreshListenable: _settingsRefreshTick,
       ),
     ];
 

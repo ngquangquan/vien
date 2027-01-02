@@ -14,6 +14,18 @@ class SenseDetail {
   });
 }
 
+class RelatedPhraseSummary {
+  final Phrase phrase;
+  final String? meaningVi;
+  final String? definitionEn;
+
+  const RelatedPhraseSummary({
+    required this.phrase,
+    this.meaningVi,
+    this.definitionEn,
+  });
+}
+
 class HeadwordDetail {
   final Headword headword;
   final List<Pronunciation> pronunciations;

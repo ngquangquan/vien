@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
@@ -17,6 +18,7 @@ class SettingsScreen extends StatefulWidget {
   final TagsRepository tagsRepo;
   final BackupService backupService;
   final NotificationService notifService;
+  final ValueListenable<int>? refreshListenable;
 
   const SettingsScreen({
     super.key,
@@ -24,6 +26,7 @@ class SettingsScreen extends StatefulWidget {
     required this.tagsRepo,
     required this.backupService,
     required this.notifService,
+    this.refreshListenable,
   });
 
   @override
@@ -40,7 +43,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    widget.refreshListenable?.addListener(_onExternalRefresh);
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant SettingsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshListenable != widget.refreshListenable) {
+      oldWidget.refreshListenable?.removeListener(_onExternalRefresh);
+      widget.refreshListenable?.addListener(_onExternalRefresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.refreshListenable?.removeListener(_onExternalRefresh);
+    super.dispose();
+  }
+
+  void _onExternalRefresh() {
+    if (mounted) _load();
   }
 
   Future<void> _load() async {
@@ -54,6 +77,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _updateDailyGoal(int goal) async {
     final updated = _prefs.copyWith(dailyGoal: goal);
+    await widget.settingsRepo.savePreferences(updated);
+    if (!mounted) return;
+    setState(() => _prefs = updated);
+  }
+
+  Future<void> _updateThemeMode(String mode) async {
+    final updated = _prefs.copyWith(themeMode: mode);
     await widget.settingsRepo.savePreferences(updated);
     if (!mounted) return;
     setState(() => _prefs = updated);
@@ -453,9 +483,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               Icon(Icons.record_voice_over_outlined, color: AppTheme.primaryColor),
                               SizedBox(width: 8),
-                              Text(
-                                'Giọng đọc & Phát âm (Offline TTS)',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              Expanded(
+                                child: Text(
+                                  'Giọng đọc & Phát âm (Offline TTS)',
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                ),
                               ),
                             ],
                           ),
@@ -522,6 +554,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                               ),
                             ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  // Theme Appearance Selector
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.brightness_6_outlined,
+                                color: AppTheme.primaryColor,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Giao diện hiển thị',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          SegmentedButton<String>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(
+                                value: 'system',
+                                icon: Icon(Icons.phone_android, size: 16),
+                                label: Text('Theo máy'),
+                              ),
+                              ButtonSegment(
+                                value: 'light',
+                                icon: Icon(Icons.light_mode_outlined, size: 16),
+                                label: Text('Sáng'),
+                              ),
+                              ButtonSegment(
+                                value: 'dark',
+                                icon: Icon(Icons.dark_mode_outlined, size: 16),
+                                label: Text('Tối'),
+                              ),
+                            ],
+                            selected: {_prefs.themeMode},
+                            onSelectionChanged: (set) =>
+                                _updateThemeMode(set.first),
                           ),
                         ],
                       ),

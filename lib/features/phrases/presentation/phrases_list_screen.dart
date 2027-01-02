@@ -24,9 +24,11 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
   String? _selectedType;
+  String? _selectedCefr;
   bool _onlyArchived = false;
   LearningStatusFilter _statusFilter = LearningStatusFilter.all;
 
+  final List<String> _cefrList = ['A1', 'A2', 'B1', 'B2', 'C1'];
   final List<String> _types = [
     'idiom',
     'collocation',
@@ -57,6 +59,7 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
     return PhraseFilter(
       query: _searchQuery,
       phraseTypes: _selectedType != null ? [_selectedType!] : const [],
+      cefrLevels: _selectedCefr != null ? [_selectedCefr!] : const [],
       onlyArchived: _onlyArchived,
       statusFilter: _statusFilter,
     );
@@ -111,7 +114,7 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
             ),
           ),
 
-          // Types Filter Pills
+          // Types & CEFR Filter Pills
           SizedBox(
             height: 44,
             child: ListView(
@@ -128,10 +131,31 @@ class _PhrasesListScreenState extends State<PhrasesListScreen> {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChip(
-                      label: Text(t.toUpperCase()),
+                      label: Text(t.replaceAll('_', ' ').toUpperCase()),
                       selected: _selectedType == t,
                       onSelected: (sel) =>
                           setState(() => _selectedType = sel ? t : null),
+                    ),
+                  );
+                }),
+                const VerticalDivider(width: 16),
+                FilterChip(
+                  label: const Text('Mọi CEFR'),
+                  selected: _selectedCefr == null,
+                  onSelected: (_) => setState(() => _selectedCefr = null),
+                ),
+                const SizedBox(width: 8),
+                ..._cefrList.map((c) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: FilterChip(
+                      label: Text(c),
+                      selected: _selectedCefr == c,
+                      selectedColor: AppTheme.getCefrColor(
+                        c,
+                      ).withValues(alpha: 0.2),
+                      onSelected: (sel) =>
+                          setState(() => _selectedCefr = sel ? c : null),
                     ),
                   );
                 }),

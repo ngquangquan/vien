@@ -8,20 +8,20 @@
 
 | Tính năng | Mô tả |
 |-----------|-------|
-| 📖 Từ điển CEFR & Xếp loại | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, lọc trạng thái học, **Kiểm tra xếp loại Từ vựng (15 câu A1→C1)** & đưa thẳng vào nhóm học |
+| 📖 Từ điển CEFR & Xếp loại | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, **liên kết tự động tới Cụm từ & Phrasal verbs liên quan**, lọc trạng thái học, **thẻ chủ đề (Tag)** & CEFR A1–C1 (cả Từ vựng lẫn Cụm từ), **Kiểm tra xếp loại Từ vựng (15 câu A1→C1)** & đưa thẳng vào nhóm học |
 | 📝 Ngữ pháp chuyên sâu (A1–C1) | **50 bài học / 6 chặng dễ → khó** (**479+ bài tập** đủ 6 dạng kể cả Chuyển đổi câu & Việt→Anh, sơ đồ màu S-V-O, trục thời gian 12 thì, bài giảng tương tác, sổ tay 12 thì & động từ bất quy tắc, **8 bộ Phân biệt cặp dễ nhầm**, **40 đoạn văn ngữ cảnh Cloze**, **Xếp loại & Thi vượt mốc CEFR**, chấm sao 1–3⭐, tách riêng trình độ `preferredGrammarCefr` & tích hợp sâu vào Ôn tập hôm nay) |
-| 🎧 Luyện Nghe (Listening) | **Chép chính tả (Dictation)** 2 chế độ (*Gõ phím* / *Ghép từ*), chọn giọng US/UK & tốc độ chậm, gợi ý 2 cấp, chấm từng từ LCS, lưu câu yếu; cùng **Nghe hiểu ẩn văn bản** cho 40 bài đọc |
-| 📚 Đọc hiểu & Custom Reader | **40 bài đọc hiểu A1–C1** + **Dán bài tiếng Anh bất kỳ**, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS từng đoạn, chế độ *Nghe ẩn chữ → mở Transcript*, dịch song ngữ & câu hỏi hiểu bài |
+| 🎧 Luyện Nghe (Listening) | **Chép chính tả (Dictation)** với **3 nguồn câu** (*Từ điển · Đang học FSRS · 45 Hội thoại*), 2 chế độ (*Gõ phím* / *Ghép từ*), giọng US/UK & tốc độ chậm, gợi ý 2 cấp, chấm LCS, lưu câu yếu; **Điền từ nghe (Listening Cloze)** theo đoạn văn cho toàn bộ 40 bài đọc (+ bài tự dán) kèm hộp từ gợi ý & chữ cái đầu; cùng **Nghe hiểu ẩn văn bản** |
+| 📚 Đọc hiểu & Custom Reader | **40 bài đọc hiểu A1–C1** + **Dán bài tiếng Anh bất kỳ**, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, **thống kê độ phủ từ vựng bài đọc + thêm nhanh top từ mới vào FSRS**, **tô sáng đoạn đang đọc TTS & nút nghe từng đoạn**, chế độ *Nghe ẩn chữ → mở Transcript*, dịch song ngữ & câu hỏi hiểu bài |
 | 🗣️ Luyện nói, Hội thoại & Phát âm | **45 hội thoại đóng vai 3 cấp độ** (*Đọc theo · Từ khóa · Ẩn chữ thực chiến*, lịch sử chat, tự chuyển lượt rảnh tay, chạm `keyExpressions` ghép câu & lưu FSRS) + **8 tình huống rẽ nhánh nhiều kết cục** + **30 Hỏi–Đáp Phản xạ nhanh (Q&A)** + **16 Cụm chữa cháy (Survival Chunks)** + Shadowing ưu tiên từ đang học FSRS + đánh dấu **trọng âm câu & nhịp ngắt `|`** + so sánh giọng **A/B** + sóng âm mic thời gian thực (Android & iOS) + **Luyện phát âm** (*64 cặp âm Minimal Pairs* + *120 bài đuôi `-ed/-s`* + *45 trọng âm từ* + *24 bài Nối âm / Giảm âm Connected Speech*); chấm nói LCS đa biến thể |
-| ✍️ Luyện Viết & Nhật ký | Tự gợi ý **2–3 từ vựng vừa học FSRS** + **1 cấu trúc ngữ pháp** để viết đoạn ngắn; nhận diện trực tiếp cả dạng chia (`inflections`), nghe lại đoạn tự viết bằng TTS & lưu vào **Sổ câu tự viết** |
+| ✍️ Luyện Viết & Nhật ký | **2 chế độ** (*Từ vựng FSRS* kèm ngữ pháp gợi ý & **12 Mẫu viết thực tế A1–C1**: email, tin nhắn, review, báo cáo, đề xuất kèm checklist, khung câu chạm chèn & bài mẫu), **Bộ soát lỗi ngữ pháp/chính tả 100% offline** (13 nhóm lỗi người Việt hay gặp + **1 chạm Sửa nhanh**), nhận diện cả dạng chia (`inflections`), nghe lại TTS & **Sổ viết cho phép mở chỉnh sửa lại** |
 | 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** kết hợp ngữ pháp & phân biệt dễ nhầm + chế độ **Ôn nhanh (~8 thẻ)** + tự điều tiết từ mới theo 3 mức ưu tiên ôn yếu (`Củng cố` / `Cân bằng` / `Mở rộng`) |
 | 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) cho cả từ vựng & ngữ pháp (kèm hậu quả ôn lại sau 6 giờ khi làm sai) |
 | 🔍 Kiểm tra chéo & Từ khó | Chèn ~10% kiểm tra ngẫu nhiên từ đã thuộc; tự gắn cờ **Từ khó (Leech)** sau ≥ 4 lần quên kèm ghi chú **Mẹo nhớ (Mnemonic)** |
-| 💬 Cụm từ & Quiz đa chế độ | **529 idioms**, **239 phrasal verbs**, **150 collocations** (A2–C1) + **5.469 câu Quiz** với 4 chế độ (*Từ vựng · Nghe chọn · Điền vào câu · Cụm từ & Idioms*) và **vòng sửa câu sai cuối phiên** |
+| 💬 Cụm từ & Quiz đa chế độ | **529 idioms**, **239 phrasal verbs**, **150 collocations** (A2–C1) + **5.469 câu Quiz** với **5 chế độ** (*Từ vựng · **Từ đang học / Hay sai (FSRS)** · Nghe chọn · Điền vào câu · Cụm từ & Idioms*) và **vòng sửa câu sai cuối phiên** |
 | 🔔 Thông báo trắc nghiệm đa dạng | Trắc nghiệm **3 đáp án A / B / C** ngay trên thanh thông báo (cả khi app đóng): từ vựng (*Anh→Việt · Việt→Anh · Điền vào câu*), ngữ pháp (*Điền từ · Tìm lỗi sai · Phân biệt cặp dễ nhầm ẩn tên thì*), và **Phát âm đuôi `-ed` / `-s/-es`** (`/t/-/d/-/ɪd/`, `/s/-/z/-/ɪz/`), phản hồi tức thì & đồng bộ FSRS |
-| 📊 Bản đồ 6 kỹ năng & Hoạt động tuần | **Bản đồ tiến độ 6 kỹ năng** (*Từ vựng · Ngữ pháp · Nghe · Nói · Đọc · Viết*), biểu đồ **Hoạt động 7 ngày qua**, **Dự báo ôn 7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** trên Trang chủ |
-| 💾 Backup / Restore | Xuất nhập JSON offline đầy đủ (tương thích ngược v1/v2/v3, tự động bao gồm tiến độ ngữ pháp, nghe–nói, bài đọc tự nhập & sổ viết), chế độ merge hoặc replace |
-| 🌙 Dark mode | Material 3 tự động theo giao diện hệ thống, hỗ trợ cả mobile và màn hình rộng |
+| 📊 Trang chủ, Onboarding 30s & 6 kỹ năng | **Thiết lập lộ trình 30 giây** (*Mục tiêu · Trình độ CEFR · Nhịp học/ngày*), **Lộ trình 3 việc hôm nay** tự chấm theo hoạt động thực tế offline, **Bản đồ tiến độ 6 kỹ năng**, biểu đồ **Hoạt động 7 ngày qua**, **Dự báo ôn 7 ngày tới** và **tỷ lệ nhớ thực tế 30 ngày** |
+| 💾 Backup / Restore | Xuất nhập JSON offline siêu nhanh theo lô (loại bỏ hoàn toàn N+1 query), hỗ trợ **2 chế độ**: **Sao lưu nhanh chỉ tiến độ học** (nhẹ vài chục KB: FSRS, Ngữ pháp, Nghe/Nói, Đọc, Sổ viết & Cài đặt) và **Sao lưu đầy đủ cả từ điển** (tương thích ngược v1–v3, merge hoặc replace an toàn) |
+| 🌙 Giao diện Sáng / Tối | Material 3 cho phép chọn trực tiếp **Theo máy / Sáng / Tối** ngay trong Cài đặt (áp dụng tức thì), hỗ trợ cả mobile (`360px+`) và màn hình rộng |
 
 ---
 
@@ -54,7 +54,7 @@ lib/
 │   ├── speaking/                # SpeakingService (Android & iOS offline recording, mic meter & on-device STT)
 │   └── tts/                     # TtsService (US/UK pronunciation & speaker pitch)
 └── features/
-    ├── home/                    # Dashboard, 7-day FSRS forecast, retention rate, leech shortcut
+    ├── home/                    # Dashboard, 30s quick onboarding, daily 3-step checklist, 7-day FSRS forecast, retention rate
     ├── vocabulary/              # Headwords, senses, inflections, status filters, add-to-study
     ├── phrases/                 # Idioms, phrasal verbs, collocations
     ├── reading/                 # Graded reading passages (A1-C1), tap-to-lookup, highlights & quiz
@@ -62,10 +62,10 @@ lib/
     │   ├── data/                # ReviewRepository (session planner, FSRS persistence, analytics)
     │   ├── domain/              # LearningSessionEngine, AutoGrader, FsrsScheduler, ClozeHelper
     │   └── presentation/        # ReviewScreen (working set, choices, cloze, dictation, mnemonic, speaking)
-    ├── grammar/                 # 46 lessons, guided teaching, 6 exercise types, passages, placement/gate exams, 6-track map
-    ├── listening/               # Dictation (typing & word bank) + Listening Comprehension hub
+    ├── grammar/                 # 50 lessons, guided teaching, 6 exercise types, passages, placement/gate exams, 6-track map
+    ├── listening/               # Dictation (Dictionary/FSRS/45 Dialogues), Listening Cloze & Comprehension hub
     ├── speaking/                # Shadowing, Q&A Rapid Fire, Survival Chunks, 45 dialogues (3-level roleplay), 8 branching scenarios, pronunciation & Connected Speech drills, LCS SpeechEvaluator
-    ├── writing/                 # Active Writing Studio (inflection-aware target matching) & persistent Journal
+    ├── writing/                 # Active Writing Studio (FSRS prompts, 12 templates, offline grammar linter) & editable Journal
     ├── quiz/                    # Multi-mode quiz (vocab, listening, cloze, phrases) + mistake retry + VocabPlacementScreen
     ├── tags/                    # Tag management
     └── settings/                # User preferences, reminder settings, backup UI

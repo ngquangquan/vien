@@ -24,6 +24,8 @@ import '../../vocabulary/data/vocabulary_repository.dart';
 import '../../vocabulary/presentation/vocabulary_list_screen.dart';
 import '../../writing/data/writing_repository.dart';
 import '../../writing/presentation/writing_studio_screen.dart';
+import '../domain/daily_checklist.dart';
+import 'quick_onboarding_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VocabularyRepository vocabRepo;
@@ -34,6 +36,8 @@ class HomeScreen extends StatefulWidget {
   final NotificationService? notifService;
   final SpeakingRepository? speakingRepo;
   final GrammarRepository? grammarRepo;
+  final ReadingRepository? readingRepo;
+  final DialogueRepository? dialogueRepo;
   final SpeakingService? speakingService;
   final ValueListenable<int>? refreshListenable;
 
@@ -47,6 +51,8 @@ class HomeScreen extends StatefulWidget {
     this.notifService,
     this.speakingRepo,
     this.grammarRepo,
+    this.readingRepo,
+    this.dialogueRepo,
     this.speakingService,
     this.refreshListenable,
   });
@@ -74,6 +80,15 @@ class _HomeScreenState extends State<HomeScreen> {
   int _dialogueTotalCount = 45;
   int _writingJournalCount = 0;
   SpeakingListeningProgress _speakingProgress = SpeakingListeningProgress.empty;
+  DailyActivitySnapshot _dailyActivity = const DailyActivitySnapshot(
+    reviewedToday: 0,
+    dailyGoal: 10,
+    didListeningToday: false,
+    didSpeakingToday: false,
+    didReadingToday: false,
+    didGrammarToday: false,
+    didWritingToday: false,
+  );
   bool _isLoading = true;
   int _loadGeneration = 0;
 
@@ -112,6 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final grammarRepo =
         widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
     final dueGrammar = await grammarRepo.getDueLessons();
+    final grammarProgress = await grammarRepo.getProgressMap();
     final grammarMistakes = await grammarRepo.getMistakeEntries();
     final grammarStats = await grammarRepo.getCategoryMasteryStats();
     final grammarEarnedStars = grammarStats.fold<int>(
@@ -126,7 +142,8 @@ class _HomeScreenState extends State<HomeScreen> {
       0,
       (sum, s) => sum + s.totalLessons,
     );
-    final readingRepo = ReadingRepository(widget.vocabRepo.db);
+    final readingRepo =
+        widget.readingRepo ?? ReadingRepository(widget.vocabRepo.db);
     final readingProgress = await readingRepo.getProgressMap();
     int readingTotal = 40;
     int readingCompleted = 0;
@@ -147,7 +164,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final speakingProgress = await speakingRepo.getProgress();
     int dialogueTotal = 45;
     try {
-      dialogueTotal = await DialogueRepository().getTotalCount();
+      dialogueTotal = await (widget.dialogueRepo ?? DialogueRepository())
+          .getTotalCount();
     } catch (_) {
       dialogueTotal = 45;
     }
@@ -156,6 +174,29 @@ class _HomeScreenState extends State<HomeScreen> {
       grammarRepo: grammarRepo,
     );
     final writingEntries = await writingRepo.getEntries();
+    final now = DateTime.now();
+    final dailyActivity = DailyActivitySnapshot(
+      reviewedToday: dailyProgress.reviewedToday,
+      dailyGoal: prefs.dailyGoal,
+      didListeningToday: isTimestampToday(
+        speakingProgress.lastListeningAtMs,
+        now: now,
+      ),
+      didSpeakingToday:
+          isTimestampToday(speakingProgress.lastSpeakingAtMs, now: now) ||
+          speakingProgress.dialogueProgress.values.any(
+            (d) => isTimestampToday(d.lastPracticedAtMs, now: now),
+          ),
+      didReadingToday: readingProgress.values.any(
+        (r) => isTimestampToday(r.lastReadAtMs, now: now),
+      ),
+      didGrammarToday: grammarProgress.values.any(
+        (g) => isTimestampToday(g.lastPracticedAtMs, now: now),
+      ),
+      didWritingToday: writingEntries.any(
+        (w) => isTimestampToday(w.createdAtMs, now: now),
+      ),
+    );
     if (mounted && gen == _loadGeneration) {
       setState(() {
         _stats = stats;
@@ -172,9 +213,75 @@ class _HomeScreenState extends State<HomeScreen> {
         _dialogueTotalCount = dialogueTotal > 0 ? dialogueTotal : 45;
         _writingJournalCount = writingEntries.length;
         _speakingProgress = speakingProgress;
+        _dailyActivity = dailyActivity;
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _openQuickOnboarding() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuickOnboardingScreen(
+          settingsRepo: widget.settingsRepo,
+          quizRepo: widget.quizRepo,
+          notifService: widget.notifService,
+        ),
+      ),
+    );
+    if (changed == true && mounted) {
+      _loadData();
+    }
+  }
+
+  Future<void> _openChecklistAction(DailyChecklistAction action) async {
+    final grammarRepo =
+        widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
+    final speakingRepo =
+        widget.speakingRepo ?? SpeakingRepository(widget.vocabRepo.db);
+    final readingRepo = ReadingRepository(widget.vocabRepo.db);
+    final writingRepo = WritingRepository(
+      widget.vocabRepo.db,
+      grammarRepo: grammarRepo,
+    );
+
+    final Widget screen = switch (action) {
+      DailyChecklistAction.review => ReviewScreen(
+        reviewRepo: widget.reviewRepo,
+        settingsRepo: widget.settingsRepo,
+        speakingService: widget.speakingService,
+        notifService: widget.notifService,
+        grammarRepo: grammarRepo,
+      ),
+      DailyChecklistAction.listening => ListeningHubScreen(
+        speakingRepo: speakingRepo,
+        readingRepo: readingRepo,
+        vocabRepo: widget.vocabRepo,
+        settingsRepo: widget.settingsRepo,
+      ),
+      DailyChecklistAction.speaking => SpeakingHubScreen(
+        speakingRepo: speakingRepo,
+        settingsRepo: widget.settingsRepo,
+        speakingService: widget.speakingService,
+      ),
+      DailyChecklistAction.reading => ReadingListScreen(
+        readingRepo: readingRepo,
+        vocabRepo: widget.vocabRepo,
+      ),
+      DailyChecklistAction.grammar => GrammarListScreen(
+        grammarRepo: grammarRepo,
+        settingsRepo: widget.settingsRepo,
+        speakingService: widget.speakingService,
+      ),
+      DailyChecklistAction.writing => WritingStudioScreen(
+        writingRepo: writingRepo,
+        settingsRepo: widget.settingsRepo,
+      ),
+    };
+
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    if (mounted) _loadData();
   }
 
   @override
@@ -193,9 +300,21 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Icon(Icons.auto_stories, color: AppTheme.primaryColor),
             SizedBox(width: 8),
-            Text('English Learning'),
+            Flexible(
+              child: Text(
+                'English Learning',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
+        actions: [
+          IconButton(
+            onPressed: _openQuickOnboarding,
+            tooltip: 'Thiết lập lộ trình học (30 giây)',
+            icon: const Icon(Icons.tune_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -208,6 +327,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+            if (!_prefs.onboardingCompleted &&
+                ((_stats['learning'] ?? 0) +
+                        (_stats['review'] ?? 0) +
+                        (_stats['mastered'] ?? 0)) <
+                    10) ...[
+              _buildQuickOnboardingBanner(context),
+              const SizedBox(height: 16),
+            ],
             StreamBuilder<int>(
               stream: widget.reviewRepo.watchStartedDueCount(),
               builder: (context, snapshot) {
@@ -233,8 +360,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             'Học & Ôn tập thông minh',
@@ -387,8 +517,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         const Text(
                           'Mục tiêu hàng ngày',
@@ -398,6 +531,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             Container(
                               padding: const EdgeInsets.symmetric(
@@ -453,6 +587,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
+            const SizedBox(height: 16),
+            _buildDailyChecklistCard(context),
+
             const SizedBox(height: 24),
             const Text(
               'Khám phá & Học tập',
@@ -472,7 +609,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   childAspectRatio = 1.35;
                 } else if (constraints.maxWidth < 330) {
                   crossAxisCount = 1;
-                  childAspectRatio = 2.4;
+                  childAspectRatio = 1.9;
                 }
 
                 return GridView.count(
@@ -561,10 +698,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     _buildActionCard(
                       context,
-                      title: 'Luyện Nghe (Dictation)',
-                      subtitle: _speakingProgress.totalDictationAttempts > 0
-                          ? 'Đã chép ${_speakingProgress.totalDictationAttempts} câu · TB ${(_speakingProgress.avgDictationAccuracy * 100).round()}%'
-                          : 'Chép chính tả & Nghe hiểu $_readingTotalCount bài',
+                      title: 'Luyện Nghe (Listening)',
+                      subtitle: (_speakingProgress.totalDictationAttempts +
+                                  _speakingProgress.totalClozeAttempts) >
+                              0
+                          ? '${_speakingProgress.totalDictationAttempts} chép · ${_speakingProgress.totalClozeAttempts} điền từ'
+                          : 'Dictation · Điền từ Cloze · $_readingTotalCount bài',
                       icon: Icons.headphones_rounded,
                       color: const Color(0xFF0284C7),
                       onTap: () async {
@@ -617,7 +756,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: 'Luyện Viết & Nhật ký',
                       subtitle: _writingJournalCount > 0
                           ? 'Đã lưu $_writingJournalCount bài tự viết'
-                          : 'Đặt câu từ vựng vừa học',
+                          : '12 mẫu viết & soát lỗi offline',
                       icon: Icons.edit_note_rounded,
                       color: const Color(0xFFEA580C),
                       onTap: () async {
@@ -865,6 +1004,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
@@ -873,6 +1014,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.grey, fontSize: 12),
                   ),
                 ],
@@ -929,8 +1072,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final grammarRatio = _grammarMaxStars == 0
         ? 0.0
         : (_grammarEarnedStars / _grammarMaxStars).clamp(0.0, 1.0);
-    final listeningRatio = (_speakingProgress.totalDictationAttempts / 30.0)
-        .clamp(0.0, 1.0);
+    final listeningAttempts =
+        _speakingProgress.totalDictationAttempts +
+        _speakingProgress.totalClozeAttempts;
+    final listeningRatio = (listeningAttempts / 30.0).clamp(0.0, 1.0);
+    final listeningAvgPct = listeningAttempts <= 0
+        ? 0
+        : (((_speakingProgress.dictationAccuracySum +
+                    _speakingProgress.clozeAccuracySum) /
+                listeningAttempts) *
+            100)
+            .round();
     final speakingRatio = _dialogueTotalCount == 0
         ? 0.0
         : (_speakingProgress.completedDialoguesCount / _dialogueTotalCount)
@@ -979,9 +1131,9 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
       (
-        label: 'Nghe (Dictation)',
-        detail: _speakingProgress.totalDictationAttempts > 0
-            ? '${_speakingProgress.totalDictationAttempts} câu · TB ${(_speakingProgress.avgDictationAccuracy * 100).round()}%'
+        label: 'Nghe (Dictation & Cloze)',
+        detail: listeningAttempts > 0
+            ? '$listeningAttempts bài · TB $listeningAvgPct%'
             : 'Chưa luyện',
         ratio: listeningRatio,
         color: const Color(0xFF0284C7),
@@ -1088,9 +1240,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: AppTheme.primaryColor,
                 ),
                 SizedBox(width: 6),
-                Text(
-                  'Bản đồ tiến độ 6 kỹ năng',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                Expanded(
+                  child: Text(
+                    'Bản đồ tiến độ 6 kỹ năng',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                  ),
                 ),
               ],
             ),
@@ -1113,20 +1267,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           children: [
                             Icon(r.icon, size: 16, color: r.color),
                             const SizedBox(width: 8),
-                            Text(
-                              r.label,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 13.5,
+                            Expanded(
+                              child: Text(
+                                r.label,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13.5,
+                                ),
                               ),
                             ),
-                            const Spacer(),
-                            Text(
-                              r.detail,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: cs.onSurfaceVariant,
-                                fontWeight: FontWeight.w500,
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                r.detail,
+                                textAlign: TextAlign.right,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: cs.onSurfaceVariant,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
                           ],
@@ -1297,8 +1458,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 const Text(
                   'Dự báo ôn tập 7 ngày (FSRS)',
@@ -1380,6 +1544,257 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildQuickOnboardingBanner(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      color: AppTheme.accentColor.withValues(alpha: 0.08),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: AppTheme.accentColor.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.rocket_launch_rounded,
+                  color: AppTheme.accentColor,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Thiết lập lộ trình 30 giây',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Chọn mục tiêu, trình độ CEFR và thời lượng mỗi ngày để Vien tự tạo checklist 3 việc phù hợp 100% offline.',
+              style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.accentColor,
+                  ),
+                  onPressed: _openQuickOnboarding,
+                  icon: const Icon(Icons.tune_rounded, size: 18),
+                  label: const Text('Thiết lập ngay (30s)'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    await widget.settingsRepo.savePreferences(
+                      _prefs.copyWith(onboardingCompleted: true),
+                    );
+                    if (mounted) _loadData();
+                  },
+                  child: const Text('Để sau'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDailyChecklistCard(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final items = buildDailyChecklist(
+      learningGoal: _prefs.learningGoal,
+      activity: _dailyActivity,
+    );
+    final doneCount = items.where((i) => i.completed).length;
+    final allDone = doneCount == items.length;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                const Text(
+                  'Lộ trình 3 việc hôm nay',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15.5),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color:
+                        (allDone
+                                ? AppTheme.greenColor
+                                : AppTheme.primaryColor)
+                            .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '$doneCount/${items.length} xong',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: allDone
+                          ? AppTheme.greenColor
+                          : AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: _openQuickOnboarding,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Text(
+                      learningGoalLabelVi(_prefs.learningGoal),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: cs.onSurfaceVariant,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < items.length; i++) ...[
+              InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => _openChecklistAction(items[i].action),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: items[i].completed
+                        ? AppTheme.greenColor.withValues(alpha: 0.08)
+                        : cs.surfaceContainerHighest.withValues(alpha: 0.35),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: items[i].completed
+                          ? AppTheme.greenColor.withValues(alpha: 0.4)
+                          : cs.outlineVariant.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: items[i].completed
+                              ? AppTheme.greenColor
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: items[i].completed
+                                ? AppTheme.greenColor
+                                : AppTheme.primaryColor,
+                            width: 1.6,
+                          ),
+                        ),
+                        child: items[i].completed
+                            ? const Icon(
+                                Icons.check,
+                                size: 15,
+                                color: Colors.white,
+                              )
+                            : Text(
+                                '${i + 1}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              items[i].titleVi,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.5,
+                                decoration: items[i].completed
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                                color: items[i].completed
+                                    ? cs.onSurfaceVariant
+                                    : cs.onSurface,
+                              ),
+                            ),
+                            Text(
+                              items[i].subtitleVi,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        items[i].completed
+                            ? Icons.verified_outlined
+                            : Icons.chevron_right_rounded,
+                        size: 20,
+                        color: items[i].completed
+                            ? AppTheme.greenColor
+                            : cs.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (i < items.length - 1) const SizedBox(height: 8),
+            ],
+            if (allDone) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Tuyệt vời! Bạn đã hoàn thành trọn vẹn lộ trình 3 việc hôm nay.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.greenColor,
+                ),
+              ),
+            ],
           ],
         ),
       ),

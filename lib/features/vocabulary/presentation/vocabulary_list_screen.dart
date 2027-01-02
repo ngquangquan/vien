@@ -9,6 +9,7 @@ import '../../../shared/widgets/cefr_badge.dart';
 import '../../quiz/data/quiz_repository.dart';
 import '../../quiz/presentation/vocab_placement_screen.dart';
 import '../../settings/data/settings_repository.dart';
+import '../../tags/data/tags_repository.dart';
 import '../data/vocabulary_repository.dart';
 import '../domain/models/vocabulary_models.dart';
 import 'headword_detail_screen.dart';
@@ -35,11 +36,13 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
   String _searchQuery = '';
   String? _selectedCefr;
   String? _selectedPos;
+  Tag? _selectedTag;
   bool? _isFavorite;
   bool _onlyArchived = false;
   LearningStatusFilter _statusFilter = LearningStatusFilter.all;
+  late final TagsRepository _tagsRepo;
 
-  final List<String> _cefrList = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  final List<String> _cefrList = ['A1', 'A2', 'B1', 'B2', 'C1'];
   final List<String> _posList = [
     'noun',
     'verb',
@@ -49,6 +52,12 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
   ];
 
   Timer? _searchDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _tagsRepo = TagsRepository(widget.vocabRepo.db);
+  }
 
   @override
   void dispose() {
@@ -71,9 +80,80 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
       query: _searchQuery,
       cefrLevels: _selectedCefr != null ? [_selectedCefr!] : const [],
       partsOfSpeech: _selectedPos != null ? [_selectedPos!] : const [],
+      tagIds: _selectedTag != null ? [_selectedTag!.id] : const [],
       isFavorite: _isFavorite,
       onlyArchived: _onlyArchived,
       statusFilter: _statusFilter,
+    );
+  }
+
+  Future<void> _pickTagFilter() async {
+    final tags = await _tagsRepo.getAllTags();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Lọc từ vựng theo thẻ chủ đề (Tag)',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              ),
+            ),
+            if (tags.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'Chưa có thẻ chủ đề nào.',
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.clear_all),
+                      title: const Text('Tất cả chủ đề'),
+                      selected: _selectedTag == null,
+                      onTap: () {
+                        setState(() => _selectedTag = null);
+                        Navigator.pop(ctx);
+                      },
+                    ),
+                    for (final tag in tags)
+                      ListTile(
+                        leading: const Icon(Icons.label_outline, size: 20),
+                        title: Text(tag.name),
+                        subtitle: Text(
+                          tag.category.toUpperCase(),
+                          style: const TextStyle(fontSize: 11.5),
+                        ),
+                        selected: _selectedTag?.id == tag.id,
+                        trailing: _selectedTag?.id == tag.id
+                            ? const Icon(
+                                Icons.check,
+                                color: AppTheme.primaryColor,
+                              )
+                            : null,
+                        onTap: () {
+                          setState(() => _selectedTag = tag);
+                          Navigator.pop(ctx);
+                        },
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -220,6 +300,20 @@ class _VocabularyListScreenState extends State<VocabularyListScreen> {
                           setState(() => _statusFilter = entry.$1),
                     ),
                   ),
+                const VerticalDivider(width: 12),
+                FilterChip(
+                  avatar: const Icon(Icons.label_outline, size: 16),
+                  label: Text(
+                    _selectedTag == null
+                        ? 'Thẻ chủ đề'
+                        : 'Thẻ: ${_selectedTag!.name}',
+                  ),
+                  selected: _selectedTag != null,
+                  onSelected: (_) => _pickTagFilter(),
+                  onDeleted: _selectedTag != null
+                      ? () => setState(() => _selectedTag = null)
+                      : null,
+                ),
               ],
             ),
           ),

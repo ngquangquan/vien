@@ -410,6 +410,229 @@ class ReadingRepository {
         );
   }
 
+  /// Adds multiple unstarted study items to the focused working set in one
+  /// transaction and returns how many items were added.
+  Future<int> addManyToWorkingSet(Iterable<String> studyItemIds) async {
+    final ids = studyItemIds.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return 0;
+    var added = 0;
+    await db.transaction(() async {
+      for (final id in ids) {
+        await addToWorkingSet(id);
+        added++;
+      }
+    });
+    return added;
+  }
+
+  static const Set<String> _coverageStopwords = {
+    'the',
+    'and',
+    'for',
+    'that',
+    'this',
+    'with',
+    'from',
+    'have',
+    'has',
+    'had',
+    'was',
+    'were',
+    'are',
+    'not',
+    'but',
+    'you',
+    'your',
+    'they',
+    'them',
+    'their',
+    'she',
+    'her',
+    'his',
+    'him',
+    'its',
+    'our',
+    'who',
+    'what',
+    'when',
+    'where',
+    'which',
+    'can',
+    'will',
+    'all',
+    'one',
+    'out',
+    'into',
+    'about',
+  };
+
+  /// Computes 100% offline vocabulary coverage for [passage] against the local
+  /// Oxford dictionary and ranks the most valuable unstarted words to add to FSRS.
+  Future<PassageVocabCoverage> analyzePassageVocabulary(
+    ReadingPassage passage, {
+    int maxSuggestions = 6,
+  }) async {
+    final rawTokens = <String>{};
+    for (final m in RegExp(r'[A-Za-z]{3,}').allMatches(passage.fullEnglishText)) {
+      final tok = m.group(0)!.toLowerCase();
+      if (!_coverageStopwords.contains(tok)) {
+        rawTokens.add(tok);
+      }
+    }
+    if (rawTokens.isEmpty) {
+      return const PassageVocabCoverage(
+        totalDictionaryWords: 0,
+        masteredCount: 0,
+        learningCount: 0,
+        newCount: 0,
+        topNewWords: [],
+      );
+    }
+
+    // Collect candidate stems alongside raw tokens so inflected words resolve in bulk
+    final candidateLookups = <String>{...rawTokens};
+    for (final tok in rawTokens) {
+      candidateLookups.addAll(_candidateStems(tok));
+    }
+
+    final resolvedHwById = <String, Headword>{};
+    final lookupList = candidateLookups.toList();
+    // Chunk SQL IN queries safely below SQLite's 999-parameter limit
+    for (var i = 0; i < lookupList.length; i += 400) {
+      final chunk = lookupList.sublist(i, min(i + 400, lookupList.length));
+      final directRows = await (db.select(db.headwords)
+            ..where(
+              (h) => h.normalizedSpelling.isIn(chunk) & h.isArchived.equals(0),
+            ))
+          .get();
+      for (final hw in directRows) {
+        resolvedHwById[hw.id] = hw;
+      }
+    }
+
+    final tokenList = rawTokens.toList();
+    for (var i = 0; i < tokenList.length; i += 400) {
+      final chunk = tokenList.sublist(i, min(i + 400, tokenList.length));
+      final infRows = await (db.select(db.inflections).join([
+              innerJoin(
+                db.headwords,
+                db.headwords.id.equalsExp(db.inflections.headwordId),
+              ),
+            ])
+              ..where(
+                db.inflections.form.lower().isIn(chunk) &
+                    db.headwords.isArchived.equals(0),
+              ))
+          .get();
+      for (final row in infRows) {
+        final hw = row.readTable(db.headwords);
+        resolvedHwById[hw.id] = hw;
+      }
+    }
+
+    if (resolvedHwById.isEmpty) {
+      return const PassageVocabCoverage(
+        totalDictionaryWords: 0,
+        masteredCount: 0,
+        learningCount: 0,
+        newCount: 0,
+        topNewWords: [],
+      );
+    }
+
+    final hwIds = resolvedHwById.keys.toList();
+    final primarySenseByHw = <String, Sense>{};
+    for (var i = 0; i < hwIds.length; i += 400) {
+      final chunk = hwIds.sublist(i, min(i + 400, hwIds.length));
+      final senseRows =
+          await (db.select(db.senses)
+                ..where((s) => s.headwordId.isIn(chunk) & s.isActive.equals(1))
+                ..orderBy([(s) => OrderingTerm(expression: s.senseNumber)]))
+              .get();
+      for (final s in senseRows) {
+        primarySenseByHw.putIfAbsent(s.headwordId, () => s);
+      }
+    }
+
+    final senseIds = primarySenseByHw.values.map((s) => s.id).toList();
+    final progBySenseId = <String, LearningProgressData>{};
+    for (var i = 0; i < senseIds.length; i += 400) {
+      final chunk = senseIds.sublist(i, min(i + 400, senseIds.length));
+      final progRows = await (db.select(
+        db.learningProgress,
+      )..where((p) => p.studyItemId.isIn(chunk))).get();
+      for (final p in progRows) {
+        progBySenseId[p.studyItemId] = p;
+      }
+    }
+
+    final keyWordSet = passage.keyWords.map((k) => k.trim().toLowerCase()).toSet();
+    int cefrRank(String? lvl) => switch (lvl?.toUpperCase()) {
+      'C1' => 5,
+      'B2' => 4,
+      'B1' => 3,
+      'A2' => 2,
+      'A1' => 1,
+      _ => 0,
+    };
+
+    var mastered = 0;
+    var learning = 0;
+    var newCount = 0;
+    final unstartedScored = <({int score, WordLookupResult item})>[];
+
+    for (final entry in primarySenseByHw.entries) {
+      final hw = resolvedHwById[entry.key]!;
+      final sense = entry.value;
+      final prog = progBySenseId[sense.id];
+      final status = prog?.status ?? 'new';
+
+      if (status == 'mastered') {
+        mastered++;
+      } else if (status != 'new' || prog?.learningStep != null) {
+        learning++;
+      } else {
+        newCount++;
+        final level = sense.cefrLevel ?? hw.cefrLevel;
+        final isKey = keyWordSet.contains(hw.normalizedSpelling);
+        final score =
+            (isKey ? 100 : 0) + cefrRank(level) * 10 + hw.spelling.length.clamp(0, 12);
+        unstartedScored.add((
+          score: score,
+          item: WordLookupResult(
+            headwordId: hw.id,
+            primaryStudyItemId: sense.id,
+            spelling: hw.spelling,
+            ipa: null,
+            cefrLevel: level,
+            partOfSpeech: sense.partOfSpeech,
+            definitionEn: sense.definitionEn,
+            meaningVi: sense.meaningVi,
+            status: 'new',
+            inWorkingSet: false,
+            isLeech: false,
+          ),
+        ));
+      }
+    }
+
+    unstartedScored.sort((a, b) {
+      final cmp = b.score.compareTo(a.score);
+      if (cmp != 0) return cmp;
+      return a.item.spelling.compareTo(b.item.spelling);
+    });
+
+    return PassageVocabCoverage(
+      totalDictionaryWords: primarySenseByHw.length,
+      masteredCount: mastered,
+      learningCount: learning,
+      newCount: newCount,
+      topNewWords: [
+        for (final entry in unstartedScored.take(maxSuggestions)) entry.item,
+      ],
+    );
+  }
+
   static List<String> _candidateStems(String word) {
     final stems = <String>[];
     void add(String s) {

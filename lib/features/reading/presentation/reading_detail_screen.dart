@@ -33,11 +33,13 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
   static final RegExp _tokenPattern = RegExp(r"([A-Za-z]+(?:['’][A-Za-z]+)*|[^A-Za-z]+)");
 
   Map<String, ReadingWordHighlight> _highlights = const {};
+  PassageVocabCoverage? _vocabCoverage;
   final List<TapGestureRecognizer> _recognizers = [];
 
   bool _showVietnamese = false;
   bool _slowAudio = false;
   bool _isSpeakingPassage = false;
+  int? _speakingParagraphIndex;
   int _speakRunId = 0;
   late bool _hideTextForListening;
   TtsAccent _accent = TtsAccent.us;
@@ -70,17 +72,37 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
 
   Future<void> _loadHighlights() async {
     final map = await widget.readingRepo.getTrackedWordHighlights();
+    PassageVocabCoverage? coverage = _vocabCoverage;
+    if (!_hideTextForListening) {
+      coverage = await widget.readingRepo.analyzePassageVocabulary(
+        widget.passage,
+      );
+    }
     if (!mounted) return;
-    setState(() => _highlights = map);
+    setState(() {
+      _highlights = map;
+      _vocabCoverage = coverage;
+    });
   }
 
-  List<String> _buildSpeakableChunks() {
-    final chunks = <String>[];
-    for (final p in widget.passage.paragraphs) {
-      final text = p.en.trim();
+  Future<void> _setHideTextForListening(bool hide) async {
+    setState(() => _hideTextForListening = hide);
+    if (!hide && _vocabCoverage == null) {
+      final coverage = await widget.readingRepo.analyzePassageVocabulary(
+        widget.passage,
+      );
+      if (!mounted) return;
+      setState(() => _vocabCoverage = coverage);
+    }
+  }
+
+  List<({int paragraphIndex, String text})> _buildSpeakableChunks() {
+    final chunks = <({int paragraphIndex, String text})>[];
+    for (var pIdx = 0; pIdx < widget.passage.paragraphs.length; pIdx++) {
+      final text = widget.passage.paragraphs[pIdx].en.trim();
       if (text.isEmpty) continue;
       if (text.length <= 1200) {
-        chunks.add(text);
+        chunks.add((paragraphIndex: pIdx, text: text));
         continue;
       }
       // Split very long pasted paragraphs by sentence so Android TTS buffer
@@ -89,13 +111,15 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
       final buf = StringBuffer();
       for (final s in sentences) {
         if (buf.length + s.length > 900 && buf.isNotEmpty) {
-          chunks.add(buf.toString().trim());
+          chunks.add((paragraphIndex: pIdx, text: buf.toString().trim()));
           buf.clear();
         }
         buf.write(s);
         buf.write(' ');
       }
-      if (buf.isNotEmpty) chunks.add(buf.toString().trim());
+      if (buf.isNotEmpty) {
+        chunks.add((paragraphIndex: pIdx, text: buf.toString().trim()));
+      }
     }
     return chunks;
   }
@@ -104,18 +128,29 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
     if (_isSpeakingPassage) {
       _speakRunId++;
       await TtsService().stop();
-      if (mounted) setState(() => _isSpeakingPassage = false);
+      if (mounted) {
+        setState(() {
+          _isSpeakingPassage = false;
+          _speakingParagraphIndex = null;
+        });
+      }
       return;
     }
     final runId = ++_speakRunId;
     final chunks = _buildSpeakableChunks();
     if (chunks.isEmpty) return;
 
-    setState(() => _isSpeakingPassage = true);
+    setState(() {
+      _isSpeakingPassage = true;
+      _speakingParagraphIndex = chunks.first.paragraphIndex;
+    });
     for (var i = 0; i < chunks.length; i++) {
       if (!mounted || _speakRunId != runId) return;
+      if (_speakingParagraphIndex != chunks[i].paragraphIndex) {
+        setState(() => _speakingParagraphIndex = chunks[i].paragraphIndex);
+      }
       await TtsService().speakAndWait(
-        chunks[i],
+        chunks[i].text,
         accent: _accent,
         customRate: _slowAudio ? 0.38 : 0.5,
       );
@@ -125,8 +160,59 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
       }
     }
     if (mounted && _speakRunId == runId) {
-      setState(() => _isSpeakingPassage = false);
+      setState(() {
+        _isSpeakingPassage = false;
+        _speakingParagraphIndex = null;
+      });
     }
+  }
+
+  Future<void> _speakSingleParagraph(int paragraphIndex) async {
+    if (paragraphIndex < 0 || paragraphIndex >= widget.passage.paragraphs.length) {
+      return;
+    }
+    if (_isSpeakingPassage && _speakingParagraphIndex == paragraphIndex) {
+      await _toggleSpeakPassage();
+      return;
+    }
+    final text = widget.passage.paragraphs[paragraphIndex].en.trim();
+    if (text.isEmpty) return;
+    final runId = ++_speakRunId;
+    await TtsService().stop();
+    if (!mounted || _speakRunId != runId) return;
+    setState(() {
+      _isSpeakingPassage = true;
+      _speakingParagraphIndex = paragraphIndex;
+    });
+    await TtsService().speakAndWait(
+      text,
+      accent: _accent,
+      customRate: _slowAudio ? 0.38 : 0.5,
+    );
+    if (mounted && _speakRunId == runId) {
+      setState(() {
+        _isSpeakingPassage = false;
+        _speakingParagraphIndex = null;
+      });
+    }
+  }
+
+  Future<void> _batchAddNewWords(List<WordLookupResult> words) async {
+    final batch = words.take(3).toList();
+    if (batch.isEmpty) return;
+    final count = await widget.readingRepo.addManyToWorkingSet(
+      batch.map((w) => w.primaryStudyItemId),
+    );
+    if (!mounted) return;
+    await _loadHighlights();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Đã thêm $count từ mới (${batch.map((w) => w.spelling).join(', ')}) vào nhóm học FSRS!',
+        ),
+      ),
+    );
   }
 
   Future<void> _onTapWord(String token) async {
@@ -397,8 +483,10 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
     if (!mounted) return;
     setState(() {
       _quizSubmitted = true;
-      _hideTextForListening = false; // Auto-reveal transcript after submitting
     });
+    if (_hideTextForListening) {
+      _setHideTextForListening(false);
+    }
   }
 
   @override
@@ -418,8 +506,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
         title: Text(passage.topic),
         actions: [
           IconButton(
-            onPressed: () =>
-                setState(() => _hideTextForListening = !_hideTextForListening),
+            onPressed: () => _setHideTextForListening(!_hideTextForListening),
             tooltip: _hideTextForListening
                 ? 'Hiện văn bản (Transcript)'
                 : 'Chế độ Nghe hiểu (Ẩn chữ)',
@@ -503,8 +590,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                       _hideTextForListening ? 'Đang ẩn chữ' : 'Nghe ẩn chữ',
                     ),
                     selected: _hideTextForListening,
-                    onSelected: (v) =>
-                        setState(() => _hideTextForListening = v),
+                    onSelected: _setHideTextForListening,
                   ),
                 ],
               ),
@@ -520,6 +606,11 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                     _legendDot(AppTheme.amberColor, 'Từ khóa bài'),
                   ],
                 ),
+                if (_vocabCoverage != null &&
+                    _vocabCoverage!.totalDictionaryWords > 0) ...[
+                  const SizedBox(height: 12),
+                  _buildVocabCoverageCard(context, _vocabCoverage!),
+                ],
               ],
               const SizedBox(height: 14),
 
@@ -562,8 +653,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                         ),
                         const SizedBox(height: 14),
                         OutlinedButton.icon(
-                          onPressed: () =>
-                              setState(() => _hideTextForListening = false),
+                          onPressed: () => _setHideTextForListening(false),
                           icon: const Icon(Icons.visibility_outlined),
                           label: const Text('Mở văn bản (Transcript) ngay'),
                         ),
@@ -574,15 +664,89 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
               else
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(18),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var i = 0; i < passage.paragraphs.length; i++) ...[
-                          Text.rich(
-                            _buildInteractiveParagraph(
-                              context,
-                              passage.paragraphs[i].en,
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+                            decoration: BoxDecoration(
+                              color: _speakingParagraphIndex == i
+                                  ? AppTheme.primaryColor.withValues(
+                                      alpha: 0.08,
+                                    )
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border(
+                                left: BorderSide(
+                                  color: _speakingParagraphIndex == i
+                                      ? AppTheme.primaryColor
+                                      : Colors.transparent,
+                                  width: 3,
+                                ),
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Text.rich(
+                                        _buildInteractiveParagraph(
+                                          context,
+                                          passage.paragraphs[i].en,
+                                        ),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 32,
+                                        minHeight: 32,
+                                      ),
+                                      tooltip: _speakingParagraphIndex == i
+                                          ? 'Dừng đoạn này'
+                                          : 'Nghe đoạn ${i + 1}',
+                                      icon: Icon(
+                                        _speakingParagraphIndex == i
+                                            ? Icons.stop_circle_outlined
+                                            : Icons.volume_up_outlined,
+                                        size: 19,
+                                        color: _speakingParagraphIndex == i
+                                            ? AppTheme.primaryColor
+                                            : cs.onSurfaceVariant,
+                                      ),
+                                      onPressed: () => _speakSingleParagraph(i),
+                                    ),
+                                  ],
+                                ),
+                                if (_speakingParagraphIndex == i) ...[
+                                  const SizedBox(height: 4),
+                                  const Row(
+                                    children: [
+                                      Icon(
+                                        Icons.graphic_eq_rounded,
+                                        size: 14,
+                                        color: AppTheme.primaryColor,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Đang đọc đoạn này...',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppTheme.primaryColor,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                           if (_showVietnamese &&
@@ -607,7 +771,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                             ),
                           ],
                           if (i < passage.paragraphs.length - 1)
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 12),
                         ],
                       ],
                     ),
@@ -844,6 +1008,107 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                   'Giải thích: ${q.explanation}',
                   style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
                 ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVocabCoverageCard(
+    BuildContext context,
+    PassageVocabCoverage coverage,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final pct = (coverage.knownRatio * 100).round();
+    final batchCount = coverage.topNewWords.length >= 3
+        ? 3
+        : coverage.topNewWords.length;
+
+    return Card(
+      color: AppTheme.primaryColor.withValues(alpha: 0.06),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.pie_chart_outline_rounded,
+                  size: 18,
+                  color: AppTheme.primaryColor,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Phủ từ vựng bài đọc: $pct% (${coverage.knownOrLearningCount}/${coverage.totalDictionaryWords} từ)',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: coverage.knownRatio,
+                minHeight: 7,
+                backgroundColor: cs.outlineVariant.withValues(alpha: 0.4),
+                color: pct >= 80 ? AppTheme.greenColor : AppTheme.primaryColor,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Đã thuộc: ${coverage.masteredCount} · Đang học: ${coverage.learningCount} · Từ mới: ${coverage.newCount}',
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+            if (coverage.topNewWords.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              const Text(
+                'Từ mới nổi bật (chạm để xem nghĩa):',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12.5),
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final w in coverage.topNewWords)
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            w.spelling,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          if (w.cefrLevel != null) ...[
+                            const SizedBox(width: 4),
+                            CefrBadge(level: w.cefrLevel),
+                          ],
+                        ],
+                      ),
+                      onPressed: () => _onTapWord(w.spelling),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => _batchAddNewWords(coverage.topNewWords),
+                icon: const Icon(Icons.playlist_add_rounded, size: 18),
+                label: Text('Thêm nhanh $batchCount từ mới vào FSRS'),
               ),
             ],
           ],

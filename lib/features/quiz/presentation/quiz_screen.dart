@@ -125,6 +125,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Widget _buildModeSelectorBar() {
     const modes = [
       (QuizMode.allVocab, 'Từ vựng', Icons.menu_book_outlined),
+      (QuizMode.learningWeak, 'Từ đang học / Yếu', Icons.track_changes_rounded),
       (QuizMode.listening, 'Nghe chọn', Icons.headphones_rounded),
       (QuizMode.clozeOnly, 'Điền vào câu', Icons.short_text_rounded),
       (QuizMode.phrases, 'Cụm từ & Idioms', Icons.format_quote_rounded),
@@ -268,8 +269,10 @@ class _QuizScreenState extends State<QuizScreen> {
                           color: Colors.grey.shade400,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Chưa có câu hỏi trắc nghiệm nào khớp bộ lọc này.',
+                        Text(
+                          _selectedMode == QuizMode.learningWeak
+                              ? 'Chưa có từ đang học hoặc từ hay sai nào khớp bộ lọc này. Hãy học vài từ hoặc bỏ lọc CEFR nhé!'
+                              : 'Chưa có câu hỏi trắc nghiệm nào khớp bộ lọc này.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),

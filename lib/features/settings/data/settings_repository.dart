@@ -43,6 +43,7 @@ class UserPreferences {
   final List<String> preferredGrammarCefr;
   final List<String> preferredTags;
   final bool darkTheme;
+  final String themeMode; // 'system' | 'light' | 'dark'
 
   // Study Reminder Settings
   final bool reminderEnabled;
@@ -67,6 +68,8 @@ class UserPreferences {
   final bool reviewAllowSpeaking;
   final bool reviewIncludeGrammar;
   final String studyFocusMode; // 'consolidate' | 'balanced' | 'expand'
+  final bool onboardingCompleted;
+  final String learningGoal; // 'communication' | 'work' | 'exam' | 'general'
 
   const UserPreferences({
     this.dailyGoal = 10,
@@ -76,6 +79,7 @@ class UserPreferences {
     this.preferredGrammarCefr = const [],
     this.preferredTags = const [],
     this.darkTheme = false,
+    this.themeMode = 'system',
     this.reminderEnabled = true,
     this.reminderMode = 'fixed',
     this.reminderFixedTimes = const ['08:00', '20:00'],
@@ -96,6 +100,8 @@ class UserPreferences {
     this.reviewAllowSpeaking = true,
     this.reviewIncludeGrammar = true,
     this.studyFocusMode = 'balanced',
+    this.onboardingCompleted = false,
+    this.learningGoal = 'communication',
   });
 
   StudyFocusMode get focusMode => StudyFocusMode.fromKey(studyFocusMode);
@@ -106,6 +112,7 @@ class UserPreferences {
     List<String>? preferredGrammarCefr,
     List<String>? preferredTags,
     bool? darkTheme,
+    String? themeMode,
     bool? reminderEnabled,
     String? reminderMode,
     List<String>? reminderFixedTimes,
@@ -126,13 +133,16 @@ class UserPreferences {
     bool? reviewAllowSpeaking,
     bool? reviewIncludeGrammar,
     String? studyFocusMode,
+    bool? onboardingCompleted,
+    String? learningGoal,
   }) {
     return UserPreferences(
       dailyGoal: dailyGoal ?? this.dailyGoal,
       preferredCefr: preferredCefr ?? this.preferredCefr,
       preferredGrammarCefr: preferredGrammarCefr ?? this.preferredGrammarCefr,
       preferredTags: preferredTags ?? this.preferredTags,
-      darkTheme: darkTheme ?? this.darkTheme,
+      darkTheme: darkTheme ?? (themeMode != null ? themeMode == 'dark' : this.darkTheme),
+      themeMode: themeMode ?? this.themeMode,
       reminderEnabled: reminderEnabled ?? this.reminderEnabled,
       reminderMode: reminderMode ?? this.reminderMode,
       reminderFixedTimes: reminderFixedTimes ?? this.reminderFixedTimes,
@@ -159,6 +169,8 @@ class UserPreferences {
       reviewAllowSpeaking: reviewAllowSpeaking ?? this.reviewAllowSpeaking,
       reviewIncludeGrammar: reviewIncludeGrammar ?? this.reviewIncludeGrammar,
       studyFocusMode: studyFocusMode ?? this.studyFocusMode,
+      onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+      learningGoal: learningGoal ?? this.learningGoal,
     );
   }
 
@@ -167,7 +179,8 @@ class UserPreferences {
     'preferredCefr': preferredCefr,
     'preferredGrammarCefr': preferredGrammarCefr,
     'preferredTags': preferredTags,
-    'darkTheme': darkTheme,
+    'darkTheme': themeMode == 'dark' || (themeMode == 'system' && darkTheme),
+    'themeMode': themeMode,
     'reminderEnabled': reminderEnabled,
     'reminderMode': reminderMode,
     'reminderFixedTimes': reminderFixedTimes,
@@ -188,6 +201,8 @@ class UserPreferences {
     'reviewAllowSpeaking': reviewAllowSpeaking,
     'reviewIncludeGrammar': reviewIncludeGrammar,
     'studyFocusMode': studyFocusMode,
+    'onboardingCompleted': onboardingCompleted,
+    'learningGoal': learningGoal,
   };
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) {
@@ -201,6 +216,12 @@ class UserPreferences {
       preferredTags:
           (json['preferredTags'] as List<dynamic>?)?.cast<String>() ?? const [],
       darkTheme: json['darkTheme'] as bool? ?? false,
+      themeMode: switch (json['themeMode'] as String?) {
+        'light' => 'light',
+        'dark' => 'dark',
+        'system' => 'system',
+        _ => (json['darkTheme'] as bool? ?? false) ? 'dark' : 'system',
+      },
       reminderEnabled: json['reminderEnabled'] as bool? ?? true,
       reminderMode: json['reminderMode'] as String? ?? 'fixed',
       reminderFixedTimes:
@@ -231,6 +252,9 @@ class UserPreferences {
       studyFocusMode: StudyFocusMode.fromKey(
         json['studyFocusMode'] as String?,
       ).key,
+      // Existing saved configs without this key belong to returning users.
+      onboardingCompleted: json['onboardingCompleted'] as bool? ?? true,
+      learningGoal: json['learningGoal'] as String? ?? 'communication',
     );
   }
 }
@@ -246,8 +270,17 @@ class SettingsRepository {
     final row = await (db.select(
       db.userSettings,
     )..where((s) => s.key.equals(_prefKey))).getSingleOrNull();
-    if (row == null) return const UserPreferences();
+    return _decodeRow(row);
+  }
 
+  Stream<UserPreferences> watchPreferences() {
+    return (db.select(db.userSettings)..where((s) => s.key.equals(_prefKey)))
+        .watchSingleOrNull()
+        .map(_decodeRow);
+  }
+
+  UserPreferences _decodeRow(UserSetting? row) {
+    if (row == null) return const UserPreferences();
     try {
       final jsonMap = json.decode(row.valueJson) as Map<String, dynamic>;
       return UserPreferences.fromJson(jsonMap);
