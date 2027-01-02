@@ -342,39 +342,44 @@ class _ReminderSettingsScreenState extends State<ReminderSettingsScreen> {
       await widget.settingsRepo.savePreferences(updated);
 
       if (_enabled) {
-        final granted = await widget.notifService.requestPermission();
-        if (!granted && mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Cảnh báo: Quyền thông báo đang bị tắt trong Cài đặt hệ thống của máy!',
-              ),
-              backgroundColor: AppTheme.redColor,
-              duration: Duration(seconds: 4),
-            ),
-          );
-        }
-        final scheduled = await widget.notifService.scheduleFromCron(
-          cronExpression: finalCron,
-          title: 'Đã đến giờ học từ vựng!',
-          body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
-          payload: '/review',
-          preferredCefr: updated.preferredCefr,
-          preferredGrammarCefr: updated.preferredGrammarCefr,
-          includeIdioms: updated.reminderIncludeIdioms,
-          includeGrammar: updated.reminderIncludeGrammar,
-          spacedRepetition: updated.reminderSpacedRepetition,
+        final granted = await widget.notifService.requestPermission(
+          requestExactAlarms: true,
         );
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Đã lưu và lên lịch $scheduled mốc thông báo học tập!',
+        if (!granted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Đã lưu lịch nhắc, nhưng quyền thông báo đang tắt trong Cài đặt thiết bị!',
+                ),
+                backgroundColor: AppTheme.redColor,
+                duration: Duration(seconds: 4),
               ),
-              backgroundColor: AppTheme.greenColor,
-            ),
+            );
+          }
+        } else {
+          final scheduled = await widget.notifService.scheduleFromCron(
+            cronExpression: finalCron,
+            title: 'Đã đến giờ học từ vựng!',
+            body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
+            payload: '/review',
+            preferredCefr: updated.preferredCefr,
+            preferredGrammarCefr: updated.preferredGrammarCefr,
+            includeIdioms: updated.reminderIncludeIdioms,
+            includeGrammar: updated.reminderIncludeGrammar,
+            spacedRepetition: updated.reminderSpacedRepetition,
           );
+
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Đã lưu và lên lịch $scheduled mốc thông báo học tập!',
+                ),
+                backgroundColor: AppTheme.greenColor,
+              ),
+            );
+          }
         }
       } else {
         await widget.notifService.cancelAll();

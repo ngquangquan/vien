@@ -61,7 +61,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, int> _stats = {};
   DailyStudyProgress _dailyProgress = const DailyStudyProgress(
     reviewedToday: 0,
@@ -89,14 +89,35 @@ class _HomeScreenState extends State<HomeScreen> {
     didGrammarToday: false,
     didWritingToday: false,
   );
+  bool _hasNotifPermission = true;
+  bool _requestingNotifPerm = false;
   bool _isLoading = true;
   int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.refreshListenable?.addListener(_onExternalRefresh);
     _loadData();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _prefs.reminderEnabled &&
+        widget.notifService != null) {
+      _recheckNotifPermissionOnResume();
+    }
+  }
+
+  Future<void> _recheckNotifPermissionOnResume() async {
+    try {
+      final granted = await widget.notifService!.hasNotificationPermission();
+      if (!mounted || granted == _hasNotifPermission) return;
+      setState(() => _hasNotifPermission = granted);
+    } catch (_) {}
   }
 
   @override
@@ -110,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.refreshListenable?.removeListener(_onExternalRefresh);
     super.dispose();
   }
@@ -174,6 +196,14 @@ class _HomeScreenState extends State<HomeScreen> {
       grammarRepo: grammarRepo,
     );
     final writingEntries = await writingRepo.getEntries();
+    var hasNotifPerm = true;
+    if (prefs.reminderEnabled && widget.notifService != null) {
+      try {
+        hasNotifPerm = await widget.notifService!.hasNotificationPermission();
+      } catch (_) {
+        hasNotifPerm = true;
+      }
+    }
     final now = DateTime.now();
     final dailyActivity = DailyActivitySnapshot(
       reviewedToday: dailyProgress.reviewedToday,
@@ -214,6 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _writingJournalCount = writingEntries.length;
         _speakingProgress = speakingProgress;
         _dailyActivity = dailyActivity;
+        _hasNotifPermission = hasNotifPerm;
         _isLoading = false;
       });
     }
@@ -333,6 +364,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         (_stats['mastered'] ?? 0)) <
                     10) ...[
               _buildQuickOnboardingBanner(context),
+              const SizedBox(height: 16),
+            ] else if (_prefs.reminderEnabled &&
+                widget.notifService != null &&
+                !_hasNotifPermission) ...[
+              _buildNotifPermissionBanner(context),
               const SizedBox(height: 16),
             ],
             StreamBuilder<int>(
@@ -1543,6 +1579,120 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                 ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotifPermissionBanner(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      color: AppTheme.amberColor.withValues(alpha: 0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: AppTheme.amberColor.withValues(alpha: 0.4)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(
+                  Icons.notifications_active_outlined,
+                  color: AppTheme.amberColor,
+                  size: 20,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Chưa cấp quyền thông báo nhắc học',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Cấp quyền 1 chạm để nhận nhắc học & câu hỏi trắc nghiệm A/B/C ngay trên thanh thông báo.',
+              style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.amberColor,
+                    foregroundColor: Colors.black87,
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  onPressed: _requestingNotifPerm
+                      ? null
+                      : () async {
+                          final notif = widget.notifService;
+                          if (notif == null) return;
+                          final messenger = ScaffoldMessenger.of(context);
+                          setState(() => _requestingNotifPerm = true);
+                          try {
+                            final granted = await notif.requestPermission();
+                            if (granted) {
+                              try {
+                                await notif.scheduleFromCron(
+                                  cronExpression: _prefs.reminderCronExpression,
+                                  title: 'Đã đến giờ ôn tập tiếng Anh!',
+                                  body:
+                                      'Dành vài phút hoàn thành mục tiêu ${_prefs.dailyGoal} lượt hôm nay nhé.',
+                                  payload: '/review',
+                                  preferredCefr: _prefs.preferredCefr,
+                                  preferredGrammarCefr:
+                                      _prefs.preferredGrammarCefr,
+                                  includeIdioms: _prefs.reminderIncludeIdioms,
+                                  includeGrammar: _prefs.reminderIncludeGrammar,
+                                  spacedRepetition:
+                                      _prefs.reminderSpacedRepetition,
+                                );
+                              } catch (_) {}
+                            }
+                            if (!mounted) return;
+                            setState(() => _hasNotifPermission = granted);
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  granted
+                                      ? 'Đã bật thông báo nhắc học & trắc nghiệm A/B/C!'
+                                      : 'Bạn chưa cấp quyền thông báo — có thể bật lại trong Cài đặt thiết bị.',
+                                ),
+                              ),
+                            );
+                          } finally {
+                            if (mounted) {
+                              setState(() => _requestingNotifPerm = false);
+                            }
+                          }
+                        },
+                  icon: const Icon(Icons.check_circle_outline, size: 17),
+                  label: const Text('Cấp quyền ngay'),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final updated = _prefs.copyWith(reminderEnabled: false);
+                    await widget.settingsRepo.savePreferences(updated);
+                    try {
+                      await widget.notifService?.cancelAll();
+                    } catch (_) {}
+                    if (mounted) _loadData();
+                  },
+                  child: const Text('Tắt nhắc học'),
+                ),
+              ],
             ),
           ],
         ),

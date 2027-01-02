@@ -188,6 +188,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
     try {
       final prefs = await widget.settingsRepo.getPreferences();
       if (!prefs.reminderEnabled) return;
+      if (!await notif.hasNotificationPermission()) return;
       await notif.scheduleFromCron(
         cronExpression: prefs.reminderCronExpression,
         title: 'Đã đến giờ học từ vựng!',

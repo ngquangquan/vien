@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
+import 'package:vien/core/notifications/notification_service.dart';
 import 'package:vien/features/grammar/data/grammar_repository.dart';
 import 'package:vien/features/home/domain/daily_checklist.dart';
 import 'package:vien/features/home/presentation/home_screen.dart';
@@ -15,6 +16,53 @@ import 'package:vien/features/speaking/data/dialogue_repository.dart';
 import 'package:vien/features/speaking/data/speaking_repository.dart';
 import 'package:vien/features/vocabulary/data/vocabulary_repository.dart';
 import 'package:vien/features/writing/data/writing_repository.dart';
+
+class _FakeNotificationService extends NotificationService {
+  bool granted;
+  bool nextRequestResult;
+  int requestCalls = 0;
+  int scheduleCalls = 0;
+  int cancelCalls = 0;
+  String? lastCron;
+
+  _FakeNotificationService({
+    this.granted = false,
+    this.nextRequestResult = true,
+  });
+
+  @override
+  Future<bool> hasNotificationPermission() async => granted;
+
+  @override
+  Future<bool> requestPermission({bool requestExactAlarms = false}) async {
+    requestCalls++;
+    granted = nextRequestResult;
+    return granted;
+  }
+
+  @override
+  Future<int> scheduleFromCron({
+    required String cronExpression,
+    required String title,
+    required String body,
+    int? occurrencesToSchedule,
+    String? payload,
+    List<String>? preferredCefr,
+    List<String>? preferredGrammarCefr,
+    bool? includeIdioms,
+    bool? includeGrammar,
+    bool? spacedRepetition,
+  }) async {
+    scheduleCalls++;
+    lastCron = cronExpression;
+    return 10;
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    cancelCalls++;
+  }
+}
 
 void main() {
   group('DailyChecklist & UserPreferences onboarding', () {
@@ -232,5 +280,100 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(Duration.zero);
     });
+
+    testWidgets(
+      'QuickOnboardingScreen saves notification preset and requests permission on save',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        final fakeNotif = _FakeNotificationService(
+          granted: false,
+          nextRequestResult: true,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: QuickOnboardingScreen(
+              settingsRepo: settingsRepo,
+              quizRepo: quizRepo,
+              notifService: fakeNotif,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('3 buổi (8h, 12h, 20h)'));
+        await tester.tap(find.text('3 buổi (8h, 12h, 20h)'));
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(find.text('Lưu lộ trình & Bắt đầu học'));
+        await tester.tap(find.text('Lưu lộ trình & Bắt đầu học'));
+        await tester.pumpAndSettle();
+
+        final saved = await settingsRepo.getPreferences();
+        expect(saved.dailyGoal, 15);
+        expect(saved.studyFocusMode, 'balanced');
+        expect(saved.reminderEnabled, isTrue);
+        expect(saved.reminderCronExpression, '0 8,12,20 * * *');
+        expect(saved.reminderFixedTimes, ['08:00', '12:00', '20:00']);
+        expect(fakeNotif.requestCalls, 1);
+        expect(fakeNotif.scheduleCalls, 1);
+        expect(fakeNotif.lastCron, '0 8,12,20 * * *');
+      },
+    );
+
+    testWidgets(
+      'HomeScreen shows 1-tap notification permission banner when OS permission is missing',
+      (tester) async {
+        tester.view.physicalSize = const Size(360, 780);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        // User already completed onboarding with reminders enabled, but OS permission not granted
+        await settingsRepo.savePreferences(
+          const UserPreferences(
+            onboardingCompleted: true,
+            reminderEnabled: true,
+          ),
+        );
+        final fakeNotif = _FakeNotificationService(
+          granted: false,
+          nextRequestResult: true,
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: HomeScreen(
+              vocabRepo: vocabRepo,
+              phrasesRepo: phrasesRepo,
+              reviewRepo: reviewRepo,
+              quizRepo: quizRepo,
+              settingsRepo: settingsRepo,
+              notifService: fakeNotif,
+              speakingRepo: speakingRepo,
+              grammarRepo: grammarRepo,
+              readingRepo: ReadingRepository(db, rawPassagesJson: '{"passages":[]}'),
+              dialogueRepo: DialogueRepository(rawDialoguesJson: '{"dialogues":[]}'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Chưa cấp quyền thông báo nhắc học'), findsOneWidget);
+        expect(find.text('Cấp quyền ngay'), findsOneWidget);
+
+        await tester.tap(find.text('Cấp quyền ngay'));
+        await tester.pumpAndSettle();
+
+        expect(fakeNotif.requestCalls, 1);
+        expect(fakeNotif.scheduleCalls, 1);
+        expect(find.text('Chưa cấp quyền thông báo nhắc học'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+      },
+    );
   });
 }

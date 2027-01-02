@@ -33,8 +33,11 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   UserPreferences _prefs = const UserPreferences();
+  bool _hasNotifPermission = true;
+  bool _requestingNotifPerm = false;
   bool _isLoading = true;
 
   final List<String> _cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1'];
@@ -43,8 +46,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.refreshListenable?.addListener(_onExternalRefresh);
     _load();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed &&
+        mounted &&
+        _prefs.reminderEnabled) {
+      _refreshNotifPermission();
+    }
+  }
+
+  Future<void> _refreshNotifPermission() async {
+    final granted = await widget.notifService.hasNotificationPermission();
+    if (!mounted || granted == _hasNotifPermission) return;
+    setState(() => _hasNotifPermission = granted);
   }
 
   @override
@@ -58,6 +77,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.refreshListenable?.removeListener(_onExternalRefresh);
     super.dispose();
   }
@@ -68,9 +88,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _load() async {
     final prefs = await widget.settingsRepo.getPreferences();
+    var hasPerm = true;
+    if (prefs.reminderEnabled) {
+      hasPerm = await widget.notifService.hasNotificationPermission();
+    }
     if (!mounted) return;
     setState(() {
       _prefs = prefs;
+      _hasNotifPermission = hasPerm;
       _isLoading = false;
     });
   }
@@ -95,7 +120,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     setState(() => _prefs = updated);
 
-    if (updated.reminderEnabled) {
+    if (updated.reminderEnabled &&
+        await widget.notifService.hasNotificationPermission()) {
       await widget.notifService.scheduleFromCron(
         cronExpression: updated.reminderCronExpression,
         title: 'Đã đến giờ ôn tập tiếng Anh!',
@@ -126,7 +152,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     setState(() => _prefs = updated);
 
-    if (updated.reminderEnabled) {
+    if (updated.reminderEnabled &&
+        await widget.notifService.hasNotificationPermission()) {
       await widget.notifService.scheduleFromCron(
         cronExpression: updated.reminderCronExpression,
         title: 'Đã đến giờ ôn tập tiếng Anh!',
@@ -155,7 +182,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (!mounted) return;
     setState(() => _prefs = updated);
 
-    if (updated.reminderEnabled) {
+    if (updated.reminderEnabled &&
+        await widget.notifService.hasNotificationPermission()) {
       await widget.notifService.scheduleFromCron(
         cronExpression: updated.reminderCronExpression,
         title: 'Đã đến giờ ôn tập tiếng Anh!',
@@ -382,41 +410,157 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           subtitle: Text(
-                            reminderDesc,
+                            _prefs.reminderEnabled && !_hasNotifPermission
+                                ? 'Chưa cấp quyền thông báo từ hệ thống'
+                                : reminderDesc,
                             style: TextStyle(
                               color: _prefs.reminderEnabled
-                                  ? AppTheme.primaryColor
+                                  ? (_hasNotifPermission
+                                        ? AppTheme.primaryColor
+                                        : AppTheme.amberColor)
                                   : Colors.grey,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                           value: _prefs.reminderEnabled,
-                          onChanged: (val) async {
-                            final updated = _prefs.copyWith(reminderEnabled: val);
-                            await widget.settingsRepo.savePreferences(updated);
-                            if (!mounted) return;
-                            setState(() => _prefs = updated);
-                            if (val) {
-                              await widget.notifService.requestPermission();
-                              await widget.notifService.scheduleFromCron(
-                                cronExpression: updated.reminderCronExpression,
-                                title: 'Đã đến giờ ôn tập tiếng Anh!',
-                                body:
-                                    'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
-                                payload: '/review',
-                                preferredCefr: updated.preferredCefr,
-                                preferredGrammarCefr:
-                                    updated.preferredGrammarCefr,
-                                includeIdioms: updated.reminderIncludeIdioms,
-                                includeGrammar: updated.reminderIncludeGrammar,
-                                spacedRepetition:
-                                    updated.reminderSpacedRepetition,
-                              );
-                            } else {
-                              await widget.notifService.cancelAll();
-                            }
-                          },
+                          onChanged: _requestingNotifPerm
+                              ? null
+                              : (val) async {
+                                  final messenger = ScaffoldMessenger.of(context);
+                                  final updated = _prefs.copyWith(
+                                    reminderEnabled: val,
+                                  );
+                                  setState(() {
+                                    _prefs = updated;
+                                    _requestingNotifPerm = true;
+                                  });
+                                  try {
+                                    await widget.settingsRepo.savePreferences(
+                                      updated,
+                                    );
+                                    if (!mounted) return;
+                                    if (val) {
+                                      final granted = await widget.notifService
+                                          .requestPermission();
+                                      if (granted) {
+                                        await widget.notifService
+                                            .scheduleFromCron(
+                                          cronExpression:
+                                              updated.reminderCronExpression,
+                                          title: 'Đã đến giờ ôn tập tiếng Anh!',
+                                          body:
+                                              'Dành vài phút hoàn thành mục tiêu ${updated.dailyGoal} từ hôm nay nhé.',
+                                          payload: '/review',
+                                          preferredCefr: updated.preferredCefr,
+                                          preferredGrammarCefr:
+                                              updated.preferredGrammarCefr,
+                                          includeIdioms:
+                                              updated.reminderIncludeIdioms,
+                                          includeGrammar:
+                                              updated.reminderIncludeGrammar,
+                                          spacedRepetition:
+                                              updated.reminderSpacedRepetition,
+                                        );
+                                      } else {
+                                        messenger.showSnackBar(
+                                          const SnackBar(
+                                            content: Text(
+                                              'Quyền thông báo đang bị tắt — hãy bật Cho phép thông báo trong Cài đặt thiết bị.',
+                                            ),
+                                            backgroundColor: AppTheme.redColor,
+                                          ),
+                                        );
+                                      }
+                                      if (mounted) {
+                                        setState(
+                                          () => _hasNotifPermission = granted,
+                                        );
+                                      }
+                                    } else {
+                                      await widget.notifService.cancelAll();
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(
+                                        () => _requestingNotifPerm = false,
+                                      );
+                                    }
+                                  }
+                                },
                         ),
+                        if (_prefs.reminderEnabled && !_hasNotifPermission) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.notifications_off_outlined,
+                              color: AppTheme.amberColor,
+                            ),
+                            title: const Text(
+                              'Cấp quyền thông báo ngay',
+                              style: TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: const Text(
+                              'Cần cấp quyền để Android/iOS hiển thị nhắc học & trắc nghiệm A/B/C',
+                              style: TextStyle(fontSize: 12),
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            enabled: !_requestingNotifPerm,
+                            onTap: _requestingNotifPerm
+                                ? null
+                                : () async {
+                                    final messenger =
+                                        ScaffoldMessenger.of(context);
+                                    setState(() => _requestingNotifPerm = true);
+                                    try {
+                                      final granted = await widget.notifService
+                                          .requestPermission();
+                                      if (granted) {
+                                        await widget.notifService
+                                            .scheduleFromCron(
+                                          cronExpression:
+                                              _prefs.reminderCronExpression,
+                                          title:
+                                              'Đã đến giờ ôn tập tiếng Anh!',
+                                          body:
+                                              'Dành vài phút hoàn thành mục tiêu ${_prefs.dailyGoal} từ hôm nay nhé.',
+                                          payload: '/review',
+                                          preferredCefr: _prefs.preferredCefr,
+                                          preferredGrammarCefr:
+                                              _prefs.preferredGrammarCefr,
+                                          includeIdioms:
+                                              _prefs.reminderIncludeIdioms,
+                                          includeGrammar:
+                                              _prefs.reminderIncludeGrammar,
+                                          spacedRepetition:
+                                              _prefs.reminderSpacedRepetition,
+                                        );
+                                      }
+                                      if (!mounted) return;
+                                      setState(
+                                        () => _hasNotifPermission = granted,
+                                      );
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            granted
+                                                ? 'Đã cấp quyền và lên lịch nhắc học!'
+                                                : 'Bạn chưa cấp quyền — vui lòng bật trong Cài đặt thiết bị > Ứng dụng > Vien.',
+                                          ),
+                                          backgroundColor: granted
+                                              ? AppTheme.greenColor
+                                              : AppTheme.redColor,
+                                        ),
+                                      );
+                                    } finally {
+                                      if (mounted) {
+                                        setState(
+                                          () => _requestingNotifPerm = false,
+                                        );
+                                      }
+                                    }
+                                  },
+                          ),
+                        ],
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(
@@ -429,7 +573,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
-                            final changed = await Navigator.push<bool>(
+                            await Navigator.push<bool>(
                               context,
                               MaterialPageRoute(
                                 builder: (ctx) => ReminderSettingsScreen(
@@ -438,7 +582,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 ),
                               ),
                             );
-                            if (changed == true) {
+                            if (mounted) {
                               _load();
                             }
                           },
@@ -454,15 +598,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             subtitle: const Text('Kiểm tra âm thanh và hiển thị'),
                             trailing: const Icon(Icons.send, size: 18),
                             onTap: () async {
-                              await widget.notifService.requestPermission();
-                              await widget.notifService.sendTestNotification();
-                              if (context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                              final messenger = ScaffoldMessenger.of(context);
+                              final granted =
+                                  await widget.notifService.requestPermission();
+                              if (mounted) {
+                                setState(() => _hasNotifPermission = granted);
+                              }
+                              if (!granted) {
+                                messenger.showSnackBar(
                                   const SnackBar(
-                                    content: Text('Đã gửi thông báo kiểm tra!'),
+                                    content: Text(
+                                      'Quyền thông báo đang bị tắt! Vui lòng bật Cho phép thông báo trong Cài đặt thiết bị.',
+                                    ),
+                                    backgroundColor: AppTheme.redColor,
                                   ),
                                 );
+                                return;
                               }
+                              await widget.notifService.sendTestNotification();
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                  content: Text('Đã gửi thông báo kiểm tra!'),
+                                ),
+                              );
                             },
                           ),
                         ],

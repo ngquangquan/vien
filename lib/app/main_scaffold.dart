@@ -7,6 +7,7 @@ import '../core/utils/responsive.dart';
 import '../features/grammar/data/grammar_repository.dart';
 import '../features/grammar/presentation/grammar_list_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/home/presentation/quick_onboarding_screen.dart';
 import '../features/phrases/data/phrases_repository.dart';
 import '../features/quiz/data/quiz_repository.dart';
 import '../features/review/data/review_repository.dart';
@@ -31,6 +32,7 @@ class MainScaffold extends StatefulWidget {
   final SpeakingRepository? speakingRepo;
   final GrammarRepository? grammarRepo;
   final SpeakingService? speakingService;
+  final bool autoOpenOnboarding;
 
   const MainScaffold({
     super.key,
@@ -45,6 +47,7 @@ class MainScaffold extends StatefulWidget {
     this.speakingRepo,
     this.grammarRepo,
     this.speakingService,
+    this.autoOpenOnboarding = false,
   });
 
   @override
@@ -67,12 +70,40 @@ class _MainScaffoldState extends State<MainScaffold> {
   late final GrammarRepository _grammarRepo;
   late final SpeakingService _speakingService;
 
+  bool _didPromptOnboarding = false;
+
   @override
   void initState() {
     super.initState();
     _speakingRepo = widget.speakingRepo ?? SpeakingRepository(widget.vocabRepo.db);
     _grammarRepo = widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
     _speakingService = widget.speakingService ?? SpeakingService();
+    if (widget.autoOpenOnboarding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _maybeOpenInitialOnboarding();
+      });
+    }
+  }
+
+  Future<void> _maybeOpenInitialOnboarding() async {
+    if (_didPromptOnboarding || !mounted) return;
+    _didPromptOnboarding = true;
+    final launchPayload = await widget.notifService.getLaunchPayload();
+    if (launchPayload != null || !mounted) return;
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => QuickOnboardingScreen(
+          settingsRepo: widget.settingsRepo,
+          quizRepo: widget.quizRepo,
+          notifService: widget.notifService,
+        ),
+      ),
+    );
+    if (changed == true && mounted) {
+      _homeRefreshTick.value++;
+      _settingsRefreshTick.value++;
+    }
   }
 
   @override

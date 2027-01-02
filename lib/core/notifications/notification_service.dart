@@ -1395,7 +1395,37 @@ class NotificationService {
     return launchDetails?.notificationResponse?.payload;
   }
 
-  Future<bool> requestPermission() async {
+  /// Returns whether OS notification display permission is currently granted.
+  /// Defaults to `true` on desktop platforms or test environments without a
+  /// native notification plugin bound.
+  Future<bool> hasNotificationPermission() async {
+    if (_isDesktop) return true;
+    try {
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      if (androidImpl != null) {
+        final enabled = await androidImpl.areNotificationsEnabled();
+        return enabled ?? true;
+      }
+
+      final iosImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      if (iosImpl != null) {
+        final status = await iosImpl.checkPermissions();
+        return status?.isEnabled ?? true;
+      }
+    } catch (e) {
+      debugPrint('NotificationService hasNotificationPermission failed: $e');
+    }
+    return true;
+  }
+
+  Future<bool> requestPermission({bool requestExactAlarms = false}) async {
+    if (_isDesktop) return true;
     try {
       final androidImpl = _plugin
           .resolvePlatformSpecificImplementation<
@@ -1403,14 +1433,19 @@ class NotificationService {
           >();
       if (androidImpl != null) {
         final areEnabled = await androidImpl.areNotificationsEnabled();
+        var granted = areEnabled ?? true;
         if (areEnabled == false) {
-          final granted = await androidImpl.requestNotificationsPermission();
-          return granted ?? false;
+          granted = (await androidImpl.requestNotificationsPermission()) ?? false;
         }
-        try {
-          await androidImpl.requestExactAlarmsPermission();
-        } catch (_) {}
-        return areEnabled ?? true;
+        if (granted && requestExactAlarms) {
+          try {
+            final canExact = await androidImpl.canScheduleExactNotifications();
+            if (canExact == false) {
+              await androidImpl.requestExactAlarmsPermission();
+            }
+          } catch (_) {}
+        }
+        return granted;
       }
 
       final iosImpl = _plugin
@@ -2839,6 +2874,21 @@ class NotificationService {
 
       int scheduledCount = 0;
       final isDesktop = _isDesktop;
+      var canUseExactAlarms = true;
+      if (!isDesktop) {
+        try {
+          final androidImpl = _plugin
+              .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin
+              >();
+          if (androidImpl != null) {
+            canUseExactAlarms =
+                (await androidImpl.canScheduleExactNotifications()) ?? true;
+          }
+        } catch (_) {
+          canUseExactAlarms = false;
+        }
+      }
       final scheduledEntries = <({String studyItemId, int scheduledAtMs})>[];
 
       for (int i = 0; i < effectiveUpcoming.length; i++) {
@@ -3038,6 +3088,9 @@ class NotificationService {
         } else {
           // On Mobile (Android / iOS): Use zonedSchedule with precise timestamp
           final tzTarget = tz.TZDateTime.from(targetDt, tz.local);
+          final primaryMode = canUseExactAlarms
+              ? AndroidScheduleMode.exactAllowWhileIdle
+              : AndroidScheduleMode.inexactAllowWhileIdle;
 
           try {
             await _plugin.zonedSchedule(
@@ -3049,30 +3102,35 @@ class NotificationService {
                 bigText: expandedBody,
                 quizOptions: quiz,
               ),
-              androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+              androidScheduleMode: primaryMode,
               payload: notificationPayload,
             );
             slotScheduled = true;
           } catch (e) {
-            debugPrint(
-              'Exact alarm scheduling failed for item $i, retrying with inexact: $e',
-            );
-            try {
-              await _plugin.zonedSchedule(
-                id: notifId,
-                title: notificationTitle,
-                body: _bodyFor(notificationBody, expandedBody),
-                scheduledDate: tzTarget,
-                notificationDetails: _buildNotificationDetails(
-                  bigText: expandedBody,
-                  quizOptions: quiz,
-                ),
-                androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-                payload: notificationPayload,
+            if (primaryMode == AndroidScheduleMode.exactAllowWhileIdle) {
+              canUseExactAlarms = false;
+              debugPrint(
+                'Exact alarm scheduling failed for item $i, retrying with inexact: $e',
               );
-              slotScheduled = true;
-            } catch (e2) {
-              debugPrint('Failed to schedule item $i at $targetDt: $e2');
+              try {
+                await _plugin.zonedSchedule(
+                  id: notifId,
+                  title: notificationTitle,
+                  body: _bodyFor(notificationBody, expandedBody),
+                  scheduledDate: tzTarget,
+                  notificationDetails: _buildNotificationDetails(
+                    bigText: expandedBody,
+                    quizOptions: quiz,
+                  ),
+                  androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+                  payload: notificationPayload,
+                );
+                slotScheduled = true;
+              } catch (e2) {
+                debugPrint('Failed to schedule item $i at $targetDt: $e2');
+              }
+            } else {
+              debugPrint('Failed to schedule item $i at $targetDt: $e');
             }
           }
         }

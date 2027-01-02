@@ -54,6 +54,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
   late final SpeakingService speakingService;
   late final Stream<UserPreferences> _prefsStream;
   UserPreferences _initialPrefs = const UserPreferences();
+  bool _shouldAutoOpenOnboarding = false;
   bool _isReady = false;
   bool _seedFailed = false;
   double _seedProgress = 0;
@@ -106,6 +107,14 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
       final prefs = await settingsRepo.getPreferences();
       _initialPrefs = prefs;
       await TtsService().setSpeechRate(prefs.ttsSpeechRate);
+      if (!prefs.onboardingCompleted) {
+        final stats = await reviewRepo.getLearningStats();
+        final started =
+            (stats['learning'] ?? 0) +
+            (stats['review'] ?? 0) +
+            (stats['mastered'] ?? 0);
+        _shouldAutoOpenOnboarding = started < 10;
+      }
     } catch (e) {
       debugPrint('TTS rate load error: $e');
     }
@@ -137,6 +146,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
     try {
       final prefs = await settingsRepo.getPreferences();
       if (!prefs.reminderEnabled) return;
+      if (!await widget.notifService.hasNotificationPermission()) return;
       if (onlyIfLow) {
         await widget.notifService.rescheduleFromCronIfNeeded(
           cronExpression: prefs.reminderCronExpression,
@@ -417,6 +427,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
             speakingRepo: speakingRepo,
             grammarRepo: grammarRepo,
             speakingService: speakingService,
+            autoOpenOnboarding: _shouldAutoOpenOnboarding,
           ),
         );
       },

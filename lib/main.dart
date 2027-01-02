@@ -32,17 +32,19 @@ Future<void> backgroundRescheduleReminders() async {
     await notifService.initialize();
 
     if (prefs.reminderEnabled) {
-      await notifService.scheduleFromCron(
-        cronExpression: prefs.reminderCronExpression,
-        title: 'Đã đến giờ học từ vựng!',
-        body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
-        payload: '/review',
-        preferredCefr: prefs.preferredCefr,
-        preferredGrammarCefr: prefs.preferredGrammarCefr,
-        includeIdioms: prefs.reminderIncludeIdioms,
-        includeGrammar: prefs.reminderIncludeGrammar,
-        spacedRepetition: prefs.reminderSpacedRepetition,
-      );
+      if (await notifService.hasNotificationPermission()) {
+        await notifService.scheduleFromCron(
+          cronExpression: prefs.reminderCronExpression,
+          title: 'Đã đến giờ học từ vựng!',
+          body: 'Dành vài phút ôn tập từ vựng và làm trắc nghiệm hôm nay nhé.',
+          payload: '/review',
+          preferredCefr: prefs.preferredCefr,
+          preferredGrammarCefr: prefs.preferredGrammarCefr,
+          includeIdioms: prefs.reminderIncludeIdioms,
+          includeGrammar: prefs.reminderIncludeGrammar,
+          spacedRepetition: prefs.reminderSpacedRepetition,
+        );
+      }
     } else {
       await notifService.cancelAll();
     }
