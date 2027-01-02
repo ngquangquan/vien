@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
@@ -16,6 +17,7 @@ import '../../reading/presentation/reading_list_screen.dart';
 import '../../review/data/review_repository.dart';
 import '../../review/presentation/review_screen.dart';
 import '../../settings/data/settings_repository.dart';
+import '../../speaking/data/dialogue_repository.dart';
 import '../../speaking/data/speaking_repository.dart';
 import '../../speaking/presentation/speaking_hub_screen.dart';
 import '../../vocabulary/data/vocabulary_repository.dart';
@@ -33,6 +35,7 @@ class HomeScreen extends StatefulWidget {
   final SpeakingRepository? speakingRepo;
   final GrammarRepository? grammarRepo;
   final SpeakingService? speakingService;
+  final ValueListenable<int>? refreshListenable;
 
   const HomeScreen({
     super.key,
@@ -45,6 +48,7 @@ class HomeScreen extends StatefulWidget {
     this.speakingRepo,
     this.grammarRepo,
     this.speakingService,
+    this.refreshListenable,
   });
 
   @override
@@ -62,21 +66,45 @@ class _HomeScreenState extends State<HomeScreen> {
   StudyAnalytics _analytics = StudyAnalytics.empty;
   int _dueGrammarCount = 0;
   int _grammarMistakeCount = 0;
+  int _grammarTotalLessons = 50;
   int _grammarEarnedStars = 0;
-  int _grammarMaxStars = 138;
+  int _grammarMaxStars = 150;
   int _readingCompletedCount = 0;
-  int _readingTotalCount = 20;
+  int _readingTotalCount = 40;
+  int _dialogueTotalCount = 45;
   int _writingJournalCount = 0;
   SpeakingListeningProgress _speakingProgress = SpeakingListeningProgress.empty;
   bool _isLoading = true;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    widget.refreshListenable?.addListener(_onExternalRefresh);
     _loadData();
   }
 
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshListenable != widget.refreshListenable) {
+      oldWidget.refreshListenable?.removeListener(_onExternalRefresh);
+      widget.refreshListenable?.addListener(_onExternalRefresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.refreshListenable?.removeListener(_onExternalRefresh);
+    super.dispose();
+  }
+
+  void _onExternalRefresh() {
+    if (mounted) _loadData();
+  }
+
   Future<void> _loadData() async {
+    final gen = ++_loadGeneration;
     final stats = await widget.reviewRepo.getLearningStats();
     final dailyProgress = await widget.reviewRepo.getDailyStudyProgress();
     final prefs = await widget.settingsRepo.getPreferences();
@@ -94,9 +122,13 @@ class _HomeScreenState extends State<HomeScreen> {
       0,
       (sum, s) => sum + s.maxStars,
     );
+    final grammarTotalLessons = grammarStats.fold<int>(
+      0,
+      (sum, s) => sum + s.totalLessons,
+    );
     final readingRepo = ReadingRepository(widget.vocabRepo.db);
     final readingProgress = await readingRepo.getProgressMap();
-    int readingTotal = 20;
+    int readingTotal = 40;
     int readingCompleted = 0;
     try {
       final passages = await readingRepo.getPassages();
@@ -105,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
           .where((p) => (readingProgress[p.id]?.completedCount ?? 0) > 0)
           .length;
     } catch (_) {
-      readingTotal = 20;
+      readingTotal = 40;
       readingCompleted = readingProgress.values
           .where((p) => p.completedCount > 0)
           .length;
@@ -113,12 +145,18 @@ class _HomeScreenState extends State<HomeScreen> {
     final speakingRepo =
         widget.speakingRepo ?? SpeakingRepository(widget.vocabRepo.db);
     final speakingProgress = await speakingRepo.getProgress();
+    int dialogueTotal = 45;
+    try {
+      dialogueTotal = await DialogueRepository().getTotalCount();
+    } catch (_) {
+      dialogueTotal = 45;
+    }
     final writingRepo = WritingRepository(
       widget.vocabRepo.db,
       grammarRepo: grammarRepo,
     );
     final writingEntries = await writingRepo.getEntries();
-    if (mounted) {
+    if (mounted && gen == _loadGeneration) {
       setState(() {
         _stats = stats;
         _dailyProgress = dailyProgress;
@@ -126,10 +164,12 @@ class _HomeScreenState extends State<HomeScreen> {
         _analytics = analytics;
         _dueGrammarCount = dueGrammar.length;
         _grammarMistakeCount = grammarMistakes.length;
+        _grammarTotalLessons = grammarTotalLessons > 0 ? grammarTotalLessons : 50;
         _grammarEarnedStars = grammarEarnedStars;
-        _grammarMaxStars = grammarMaxStars > 0 ? grammarMaxStars : 138;
+        _grammarMaxStars = grammarMaxStars > 0 ? grammarMaxStars : 150;
         _readingCompletedCount = readingCompleted;
-        _readingTotalCount = readingTotal > 0 ? readingTotal : 20;
+        _readingTotalCount = readingTotal > 0 ? readingTotal : 40;
+        _dialogueTotalCount = dialogueTotal > 0 ? dialogueTotal : 45;
         _writingJournalCount = writingEntries.length;
         _speakingProgress = speakingProgress;
         _isLoading = false;
@@ -500,7 +540,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ? '$_grammarMistakeCount câu sai · $_dueGrammarCount bài cần ôn'
                           : (_dueGrammarCount > 0
                                 ? '$_dueGrammarCount bài cần ôn (FSRS)'
-                                : '46 bài học dễ → khó & 12 Thì'),
+                                : '$_grammarTotalLessons bài học dễ → khó & 12 Thì'),
                       icon: Icons.spellcheck,
                       color: const Color(0xFFEC4899),
                       onTap: () async {
@@ -524,7 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: 'Luyện Nghe (Dictation)',
                       subtitle: _speakingProgress.totalDictationAttempts > 0
                           ? 'Đã chép ${_speakingProgress.totalDictationAttempts} câu · TB ${(_speakingProgress.avgDictationAccuracy * 100).round()}%'
-                          : 'Chép chính tả & Nghe hiểu 20 bài',
+                          : 'Chép chính tả & Nghe hiểu $_readingTotalCount bài',
                       icon: Icons.headphones_rounded,
                       color: const Color(0xFF0284C7),
                       onTap: () async {
@@ -550,10 +590,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       context,
                       title: 'Luyện nói & Shadowing',
                       subtitle: _speakingProgress.completedDialoguesCount > 0
-                          ? '${_speakingProgress.completedDialoguesCount}/24 hội thoại · TB ${(_speakingProgress.avgShadowingAccuracy * 100).round()}%'
+                          ? '${_speakingProgress.completedDialoguesCount}/$_dialogueTotalCount hội thoại · TB ${(_speakingProgress.avgShadowingAccuracy * 100).round()}%'
                           : (_speakingProgress.totalShadowingAttempts > 0
                                 ? '${_speakingProgress.totalShadowingAttempts} lượt · TB ${(_speakingProgress.avgShadowingAccuracy * 100).round()}%'
-                                : 'Phản xạ & Nghe rảnh tay'),
+                                : '$_dialogueTotalCount hội thoại · Phản xạ & Phát âm'),
                       icon: Icons.record_voice_over,
                       color: const Color(0xFF10B981),
                       onTap: () async {
@@ -891,8 +931,10 @@ class _HomeScreenState extends State<HomeScreen> {
         : (_grammarEarnedStars / _grammarMaxStars).clamp(0.0, 1.0);
     final listeningRatio = (_speakingProgress.totalDictationAttempts / 30.0)
         .clamp(0.0, 1.0);
-    final speakingRatio = (_speakingProgress.completedDialoguesCount / 24.0)
-        .clamp(0.0, 1.0);
+    final speakingRatio = _dialogueTotalCount == 0
+        ? 0.0
+        : (_speakingProgress.completedDialoguesCount / _dialogueTotalCount)
+              .clamp(0.0, 1.0);
     final readingRatio = _readingTotalCount == 0
         ? 0.0
         : (_readingCompletedCount / _readingTotalCount).clamp(0.0, 1.0);
@@ -963,8 +1005,9 @@ class _HomeScreenState extends State<HomeScreen> {
       (
         label: 'Nói & Hội thoại',
         detail: _speakingProgress.completedDialoguesCount > 0 ||
-                _speakingProgress.totalShadowingAttempts > 0
-            ? '${_speakingProgress.completedDialoguesCount}/24 hội thoại · ${_speakingProgress.totalShadowingAttempts} lượt nói'
+                _speakingProgress.totalShadowingAttempts > 0 ||
+                _speakingProgress.totalReflexAttempts > 0
+            ? '${_speakingProgress.completedDialoguesCount}/$_dialogueTotalCount hội thoại · ${_speakingProgress.totalShadowingAttempts + _speakingProgress.totalReflexAttempts} lượt nói'
             : 'Chưa luyện',
         ratio: speakingRatio,
         color: const Color(0xFF10B981),

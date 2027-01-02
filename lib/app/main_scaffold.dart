@@ -61,6 +61,7 @@ const _tabs = [
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  final ValueNotifier<int> _homeRefreshTick = ValueNotifier<int>(0);
   late final SpeakingRepository _speakingRepo;
   late final GrammarRepository _grammarRepo;
   late final SpeakingService _speakingService;
@@ -71,6 +72,20 @@ class _MainScaffoldState extends State<MainScaffold> {
     _speakingRepo = widget.speakingRepo ?? SpeakingRepository(widget.vocabRepo.db);
     _grammarRepo = widget.grammarRepo ?? GrammarRepository(widget.vocabRepo.db);
     _speakingService = widget.speakingService ?? SpeakingService();
+  }
+
+  @override
+  void dispose() {
+    _homeRefreshTick.dispose();
+    super.dispose();
+  }
+
+  void _onSelectTab(int idx) {
+    final returningHome = idx == 0 && _currentIndex != 0;
+    setState(() => _currentIndex = idx);
+    if (returningHome) {
+      _homeRefreshTick.value++;
+    }
   }
 
   @override
@@ -86,6 +101,7 @@ class _MainScaffoldState extends State<MainScaffold> {
         speakingRepo: _speakingRepo,
         grammarRepo: _grammarRepo,
         speakingService: _speakingService,
+        refreshListenable: _homeRefreshTick,
       ),
       VocabularyListScreen(
         vocabRepo: widget.vocabRepo,
@@ -120,8 +136,7 @@ class _MainScaffoldState extends State<MainScaffold> {
               right: false,
               child: NavigationRail(
                 selectedIndex: _currentIndex,
-                onDestinationSelected: (idx) =>
-                    setState(() => _currentIndex = idx),
+                onDestinationSelected: _onSelectTab,
                 labelType: NavigationRailLabelType.all,
                 leading: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 16),
@@ -174,7 +189,7 @@ class _MainScaffoldState extends State<MainScaffold> {
       body: IndexedStack(index: _currentIndex, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
+        onDestinationSelected: _onSelectTab,
         destinations: [
           for (final (icon, selectedIcon, label) in _tabs)
             NavigationDestination(

@@ -225,6 +225,7 @@ class _EnglishLearningAppState extends State<EnglishLearningApp>
             body: SafeArea(
               child: PronunciationDrillView(
                 speakingService: speakingService,
+                speakingRepo: speakingRepo,
                 initialMode: parsed.isWordStress
                     ? PronunciationDrillMode.wordStress
                     : PronunciationDrillMode.endingSounds,

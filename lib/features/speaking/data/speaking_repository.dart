@@ -1,20 +1,24 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/database/study_item_store.dart';
 import '../domain/sentence_cleaner.dart';
 
 class DialogueProgressRecord {
   final String dialogueId;
   final int completedCount;
   final double bestAccuracy;
+  final int highestLevelCompleted; // 1 = guided, 2 = semi-guided, 3 = blind
   final int lastPracticedAtMs;
 
   const DialogueProgressRecord({
     required this.dialogueId,
     required this.completedCount,
     required this.bestAccuracy,
+    this.highestLevelCompleted = 1,
     required this.lastPracticedAtMs,
   });
 
@@ -22,6 +26,7 @@ class DialogueProgressRecord {
     'dialogueId': dialogueId,
     'completedCount': completedCount,
     'bestAccuracy': bestAccuracy,
+    'highestLevelCompleted': highestLevelCompleted,
     'lastPracticedAtMs': lastPracticedAtMs,
   };
 
@@ -30,6 +35,7 @@ class DialogueProgressRecord {
       dialogueId: json['dialogueId'] as String? ?? '',
       completedCount: json['completedCount'] as int? ?? 0,
       bestAccuracy: (json['bestAccuracy'] as num?)?.toDouble() ?? 0.0,
+      highestLevelCompleted: json['highestLevelCompleted'] as int? ?? 1,
       lastPracticedAtMs: json['lastPracticedAtMs'] as int? ?? 0,
     );
   }
@@ -42,7 +48,7 @@ class MissedSpeakingSentence {
   final String sentenceVi;
   final String meaningVi;
   final String? cefrLevel;
-  final String source; // 'shadowing' | 'dictation'
+  final String source; // 'shadowing' | 'dictation' | 'reflex'
   final double lastAccuracy;
 
   const MissedSpeakingSentence({
@@ -95,6 +101,10 @@ class SpeakingListeningProgress {
   final double shadowingAccuracySum;
   final int totalDictationAttempts;
   final double dictationAccuracySum;
+  final int totalReflexAttempts;
+  final int reflexFluentCount;
+  final int pronunciationCorrect;
+  final int pronunciationTotal;
   final Map<String, DialogueProgressRecord> dialogueProgress;
   final List<MissedSpeakingSentence> missedSentences;
 
@@ -103,6 +113,10 @@ class SpeakingListeningProgress {
     this.shadowingAccuracySum = 0.0,
     this.totalDictationAttempts = 0,
     this.dictationAccuracySum = 0.0,
+    this.totalReflexAttempts = 0,
+    this.reflexFluentCount = 0,
+    this.pronunciationCorrect = 0,
+    this.pronunciationTotal = 0,
     this.dialogueProgress = const {},
     this.missedSentences = const [],
   });
@@ -117,8 +131,21 @@ class SpeakingListeningProgress {
       ? 0.0
       : (dictationAccuracySum / totalDictationAttempts).clamp(0.0, 1.0);
 
-  int get completedDialoguesCount =>
-      dialogueProgress.values.where((d) => d.completedCount > 0).length;
+  double get reflexFluencyRate => totalReflexAttempts <= 0
+      ? 0.0
+      : (reflexFluentCount / totalReflexAttempts).clamp(0.0, 1.0);
+
+  double get pronunciationAccuracy => pronunciationTotal <= 0
+      ? 0.0
+      : (pronunciationCorrect / pronunciationTotal).clamp(0.0, 1.0);
+
+  int get completedDialoguesCount => dialogueProgress.entries
+      .where((e) => !e.key.startsWith('br-') && e.value.completedCount > 0)
+      .length;
+
+  int get completedBranchingCount => dialogueProgress.entries
+      .where((e) => e.key.startsWith('br-') && e.value.completedCount > 0)
+      .length;
 
   List<MissedSpeakingSentence> missedBySource(String source) =>
       missedSentences.where((m) => m.source == source).toList();
@@ -128,6 +155,10 @@ class SpeakingListeningProgress {
     'shadowingAccuracySum': shadowingAccuracySum,
     'totalDictationAttempts': totalDictationAttempts,
     'dictationAccuracySum': dictationAccuracySum,
+    'totalReflexAttempts': totalReflexAttempts,
+    'reflexFluentCount': reflexFluentCount,
+    'pronunciationCorrect': pronunciationCorrect,
+    'pronunciationTotal': pronunciationTotal,
     'dialogueProgress': {
       for (final e in dialogueProgress.entries) e.key: e.value.toJson(),
     },
@@ -164,6 +195,10 @@ class SpeakingListeningProgress {
       totalDictationAttempts: json['totalDictationAttempts'] as int? ?? 0,
       dictationAccuracySum:
           (json['dictationAccuracySum'] as num?)?.toDouble() ?? 0.0,
+      totalReflexAttempts: json['totalReflexAttempts'] as int? ?? 0,
+      reflexFluentCount: json['reflexFluentCount'] as int? ?? 0,
+      pronunciationCorrect: json['pronunciationCorrect'] as int? ?? 0,
+      pronunciationTotal: json['pronunciationTotal'] as int? ?? 0,
       dialogueProgress: dlgMap,
       missedSentences: missed,
     );
@@ -192,9 +227,11 @@ class SpeakingPracticeItem {
 
 class SpeakingRepository {
   static const String _progressSettingKey = 'speaking_progress_v1';
-  static const int _maxMissedSentences = 20;
+  static const int _maxMissedPerSource = 20;
+  static const _uuid = Uuid();
 
   final AppDatabase db;
+  late final _studyItems = StudyItemStore(db);
 
   SpeakingRepository(this.db);
 
@@ -233,11 +270,12 @@ class SpeakingRepository {
     required String source,
     required double accuracy,
   }) {
-    final updated = current
-        .where((m) => !(m.id == item.id && m.source == source))
+    final others = current.where((m) => m.source != source).toList();
+    final sameSource = current
+        .where((m) => m.source == source && m.id != item.id)
         .toList();
     if (accuracy < 0.8) {
-      updated.insert(
+      sameSource.insert(
         0,
         MissedSpeakingSentence(
           id: item.id,
@@ -251,7 +289,7 @@ class SpeakingRepository {
         ),
       );
     }
-    return updated.take(_maxMissedSentences).toList();
+    return [...sameSource.take(_maxMissedPerSource), ...others];
   }
 
   Future<SpeakingListeningProgress> recordShadowingResult({
@@ -265,6 +303,10 @@ class SpeakingRepository {
       shadowingAccuracySum: prev.shadowingAccuracySum + clamped,
       totalDictationAttempts: prev.totalDictationAttempts,
       dictationAccuracySum: prev.dictationAccuracySum,
+      totalReflexAttempts: prev.totalReflexAttempts,
+      reflexFluentCount: prev.reflexFluentCount,
+      pronunciationCorrect: prev.pronunciationCorrect,
+      pronunciationTotal: prev.pronunciationTotal,
       dialogueProgress: prev.dialogueProgress,
       missedSentences: _updateMissedList(
         prev.missedSentences,
@@ -288,6 +330,10 @@ class SpeakingRepository {
       shadowingAccuracySum: prev.shadowingAccuracySum,
       totalDictationAttempts: prev.totalDictationAttempts + 1,
       dictationAccuracySum: prev.dictationAccuracySum + clamped,
+      totalReflexAttempts: prev.totalReflexAttempts,
+      reflexFluentCount: prev.reflexFluentCount,
+      pronunciationCorrect: prev.pronunciationCorrect,
+      pronunciationTotal: prev.pronunciationTotal,
       dialogueProgress: prev.dialogueProgress,
       missedSentences: _updateMissedList(
         prev.missedSentences,
@@ -300,11 +346,59 @@ class SpeakingRepository {
     return updated;
   }
 
+  Future<SpeakingListeningProgress> recordReflexResult({
+    required SpeakingPracticeItem item,
+    required bool fluent,
+  }) async {
+    final prev = await getProgress();
+    final updated = SpeakingListeningProgress(
+      totalShadowingAttempts: prev.totalShadowingAttempts,
+      shadowingAccuracySum: prev.shadowingAccuracySum,
+      totalDictationAttempts: prev.totalDictationAttempts,
+      dictationAccuracySum: prev.dictationAccuracySum,
+      totalReflexAttempts: prev.totalReflexAttempts + 1,
+      reflexFluentCount: prev.reflexFluentCount + (fluent ? 1 : 0),
+      pronunciationCorrect: prev.pronunciationCorrect,
+      pronunciationTotal: prev.pronunciationTotal,
+      dialogueProgress: prev.dialogueProgress,
+      missedSentences: _updateMissedList(
+        prev.missedSentences,
+        item: item,
+        source: 'reflex',
+        accuracy: fluent ? 1.0 : 0.0,
+      ),
+    );
+    await _saveProgress(updated);
+    return updated;
+  }
+
+  Future<SpeakingListeningProgress> recordPronunciationResult({
+    required bool correct,
+  }) async {
+    final prev = await getProgress();
+    final updated = SpeakingListeningProgress(
+      totalShadowingAttempts: prev.totalShadowingAttempts,
+      shadowingAccuracySum: prev.shadowingAccuracySum,
+      totalDictationAttempts: prev.totalDictationAttempts,
+      dictationAccuracySum: prev.dictationAccuracySum,
+      totalReflexAttempts: prev.totalReflexAttempts,
+      reflexFluentCount: prev.reflexFluentCount,
+      pronunciationCorrect: prev.pronunciationCorrect + (correct ? 1 : 0),
+      pronunciationTotal: prev.pronunciationTotal + 1,
+      dialogueProgress: prev.dialogueProgress,
+      missedSentences: prev.missedSentences,
+    );
+    await _saveProgress(updated);
+    return updated;
+  }
+
   Future<SpeakingListeningProgress> recordDialogueResult({
     required String dialogueId,
     required double accuracy,
+    int level = 1,
   }) async {
     final clamped = accuracy.clamp(0.0, 1.0);
+    final clampedLevel = level.clamp(1, 3);
     final nowMs = DateTime.now().millisecondsSinceEpoch;
     final prev = await getProgress();
     final map = Map<String, DialogueProgressRecord>.from(prev.dialogueProgress);
@@ -315,6 +409,9 @@ class SpeakingRepository {
       bestAccuracy: clamped > (old?.bestAccuracy ?? 0.0)
           ? clamped
           : (old?.bestAccuracy ?? clamped),
+      highestLevelCompleted: clampedLevel > (old?.highestLevelCompleted ?? 0)
+          ? clampedLevel
+          : (old?.highestLevelCompleted ?? clampedLevel),
       lastPracticedAtMs: nowMs,
     );
     final updated = SpeakingListeningProgress(
@@ -322,6 +419,10 @@ class SpeakingRepository {
       shadowingAccuracySum: prev.shadowingAccuracySum,
       totalDictationAttempts: prev.totalDictationAttempts,
       dictationAccuracySum: prev.dictationAccuracySum,
+      totalReflexAttempts: prev.totalReflexAttempts,
+      reflexFluentCount: prev.reflexFluentCount,
+      pronunciationCorrect: prev.pronunciationCorrect,
+      pronunciationTotal: prev.pronunciationTotal,
       dialogueProgress: map,
       missedSentences: prev.missedSentences,
     );
@@ -329,9 +430,173 @@ class SpeakingRepository {
     return updated;
   }
 
+  /// Strips trailing ellipsis (`...` / `…`) so saved spoken frames work cleanly
+  /// in FSRS Cloze masking, typing hints, and TTS.
+  static String cleanExpressionForFsrs(String raw) {
+    return raw
+        .trim()
+        .replaceAll(RegExp(r'(\.\.\.|…)+[?!.,]*$'), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+  }
+
+  static String normalizeExpressionKey(String raw) =>
+      cleanExpressionForFsrs(raw).toLowerCase();
+
+  /// Returns normalized keys of expressions/phrases already saved in the
+  /// local phrase library (for showing "Đã lưu FSRS" badges offline).
+  Future<Set<String>> getSavedExpressionSet() async {
+    final rows = await (db.select(
+      db.phrases,
+    )..where((p) => p.isArchived.equals(0))).get();
+    return rows.map((r) => normalizeExpressionKey(r.normalizedPhrase)).toSet();
+  }
+
+  /// Saves a dialogue key expression into the offline `phrases` / FSRS
+  /// learning deck (`status: 'learning'`). If the phrase already exists,
+  /// promotes its first sense into the active learning set instead of
+  /// duplicating rows.
+  ///
+  /// Returns `true` if newly added or promoted to learning, `false` if it was
+  /// already in active learning/review/mastered.
+  Future<bool> saveExpressionToFsrs({
+    required String expression,
+    required String cefrLevel,
+    String? exampleEn,
+    String? exampleVi,
+    String? dialogueTitleVi,
+  }) async {
+    final cleanExpr = cleanExpressionForFsrs(expression);
+    if (cleanExpr.isEmpty) return false;
+    final normalized = cleanExpr.toLowerCase();
+    final now = DateTime.now().millisecondsSinceEpoch;
+
+    final existing = await (db.select(
+      db.phrases,
+    )..where((p) => p.normalizedPhrase.equals(normalized))).getSingleOrNull();
+
+    if (existing != null) {
+      final firstSense =
+          await (db.select(db.phraseSenses)
+                ..where((s) => s.phraseId.equals(existing.id))
+                ..orderBy([(s) => OrderingTerm(expression: s.senseNumber)])
+                ..limit(1))
+              .getSingleOrNull();
+      if (firstSense != null) {
+        final prog = await (db.select(
+          db.learningProgress,
+        )..where((p) => p.studyItemId.equals(firstSense.id))).getSingleOrNull();
+        if (prog == null) {
+          await db
+              .into(db.learningProgress)
+              .insert(
+                LearningProgressCompanion.insert(
+                  studyItemId: firstSense.id,
+                  status: 'learning',
+                  learningStep: const Value(0),
+                  updatedAtMs: now,
+                ),
+              );
+          return true;
+        }
+        if (prog.status == 'new') {
+          await (db.update(
+            db.learningProgress,
+          )..where((p) => p.studyItemId.equals(firstSense.id))).write(
+            LearningProgressCompanion(
+              status: const Value('learning'),
+              learningStep: const Value(0),
+              updatedAtMs: Value(now),
+            ),
+          );
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final phraseId = 'expr-${_uuid.v4()}';
+    final senseId = 'ps-${_uuid.v4()}';
+    final level = cefrLevel.trim().isEmpty ? 'A1' : cefrLevel.trim().toUpperCase();
+    final meaningVi = (exampleVi != null && exampleVi.trim().isNotEmpty)
+        ? exampleVi.trim()
+        : (dialogueTitleVi != null && dialogueTitleVi.trim().isNotEmpty
+              ? 'Mẫu câu giao tiếp ($dialogueTitleVi)'
+              : 'Mẫu câu giao tiếp thông dụng');
+    final defEn = (exampleEn != null && exampleEn.trim().isNotEmpty)
+        ? 'Spoken expression used in context: "${exampleEn.trim()}"'
+        : 'Common spoken expression: "$cleanExpr"';
+
+    await db.transaction(() async {
+      await db
+          .into(db.phrases)
+          .insert(
+            PhrasesCompanion.insert(
+              id: phraseId,
+              phrase: cleanExpr,
+              normalizedPhrase: normalized,
+              phraseType: 'expression',
+              cefrLevel: Value(level),
+              notes: Value(
+                dialogueTitleVi != null ? 'Từ hội thoại: $dialogueTitleVi' : null,
+              ),
+              createdAtMs: now,
+              updatedAtMs: now,
+            ),
+          );
+
+      await _studyItems.save(
+        senseId,
+        itemType: 'phrase_sense',
+        tags: const [],
+        examples: [
+          if (exampleEn != null && exampleEn.trim().isNotEmpty)
+            Example(
+              id: _uuid.v4(),
+              studyItemId: senseId,
+              englishText: exampleEn.trim(),
+              vietnameseText: exampleVi?.trim(),
+              note: null,
+              sortOrder: 1,
+            ),
+        ],
+        now: now,
+      );
+
+      await db
+          .into(db.phraseSenses)
+          .insert(
+            PhraseSensesCompanion.insert(
+              id: senseId,
+              phraseId: phraseId,
+              senseNumber: const Value(1),
+              partOfSpeech: const Value('expression'),
+              definitionEn: defEn,
+              meaningVi: Value(meaningVi),
+              cefrLevel: Value(level),
+              registerLabel: const Value('spoken'),
+              domainLabel: const Value('conversation'),
+            ),
+          );
+
+      await (db.update(
+        db.learningProgress,
+      )..where((p) => p.studyItemId.equals(senseId))).write(
+        LearningProgressCompanion(
+          status: const Value('learning'),
+          learningStep: const Value(0),
+          updatedAtMs: Value(now),
+        ),
+      );
+    });
+
+    return true;
+  }
+
   Future<List<SpeakingPracticeItem>> getPracticeSentences({
     int limit = 20,
     List<String> preferredCefr = const [],
+    bool prioritizeLearning = false,
   }) async {
     if (limit <= 0) return const [];
     final normalizedCefr = preferredCefr
@@ -340,7 +605,10 @@ class SpeakingRepository {
         .toSet()
         .toList();
 
-    Future<List<SpeakingPracticeItem>> queryBatch(List<String> cefrFilter) async {
+    Future<List<SpeakingPracticeItem>> queryBatch(
+      List<String> cefrFilter, {
+      required bool onlyLearning,
+    }) async {
       final results = <SpeakingPracticeItem>[];
       final itemHeadwordIds = <String, String>{};
       final itemSenseIds = <String, String>{};
@@ -356,6 +624,14 @@ class SpeakingRepository {
             (db.senses.cefrLevel.isIn(cefrFilter) |
                 (db.senses.cefrLevel.isNull() &
                     db.headwords.cefrLevel.isIn(cefrFilter)));
+      }
+      if (onlyLearning) {
+        final activeIds = db.selectOnly(db.learningProgress)
+          ..addColumns([db.learningProgress.studyItemId])
+          ..where(
+            db.learningProgress.status.isIn(const ['learning', 'review']),
+          );
+        wordWhere = wordWhere & db.senses.id.isInQuery(activeIds);
       }
 
       final wordRows =
@@ -412,6 +688,14 @@ class SpeakingRepository {
               (db.phraseSenses.cefrLevel.isIn(cefrFilter) |
                   (db.phraseSenses.cefrLevel.isNull() &
                       db.phrases.cefrLevel.isIn(cefrFilter)));
+        }
+        if (onlyLearning) {
+          final activeIds = db.selectOnly(db.learningProgress)
+            ..addColumns([db.learningProgress.studyItemId])
+            ..where(
+              db.learningProgress.status.isIn(const ['learning', 'review']),
+            );
+          phraseWhere = phraseWhere & db.phraseSenses.id.isInQuery(activeIds);
         }
 
         final phraseRows =
@@ -535,9 +819,22 @@ class SpeakingRepository {
       return results;
     }
 
-    var list = await queryBatch(normalizedCefr);
+    if (prioritizeLearning) {
+      final learned = await queryBatch(normalizedCefr, onlyLearning: true);
+      if (learned.length >= limit) return learned;
+      final extra = await queryBatch(normalizedCefr, onlyLearning: false);
+      final seen = learned.map((e) => e.id).toSet();
+      final combined = <SpeakingPracticeItem>[
+        ...learned,
+        for (final item in extra)
+          if (seen.add(item.id)) item,
+      ];
+      if (combined.isNotEmpty) return combined.take(limit).toList();
+    }
+
+    var list = await queryBatch(normalizedCefr, onlyLearning: false);
     if (list.isEmpty && normalizedCefr.isNotEmpty) {
-      list = await queryBatch(const []);
+      list = await queryBatch(const [], onlyLearning: false);
     }
     return list;
   }

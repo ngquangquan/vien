@@ -65,6 +65,7 @@ class TtsService {
     TtsAccent accent = TtsAccent.us,
     double? customRate,
     String? languageOverride,
+    double? pitch,
   }) async {
     final cleanText = text.trim();
     if (cleanText.isEmpty) return;
@@ -76,6 +77,7 @@ class TtsService {
     try {
       await _flutterTts.stop();
       await _flutterTts.setLanguage(languageOverride ?? accent.locale);
+      await _flutterTts.setPitch((pitch ?? 1.0).clamp(0.5, 2.0));
 
       if (customRate != null) {
         await _flutterTts.setSpeechRate(customRate.clamp(0.1, 1.0));
@@ -96,6 +98,7 @@ class TtsService {
     TtsAccent accent = TtsAccent.us,
     double? customRate,
     String? languageOverride,
+    double? pitch,
     Duration? timeout,
   }) async {
     final cleanText = text.trim();
@@ -115,6 +118,7 @@ class TtsService {
       await _flutterTts.stop();
       await _flutterTts.awaitSpeakCompletion(true);
       await _flutterTts.setLanguage(languageOverride ?? accent.locale);
+      await _flutterTts.setPitch((pitch ?? 1.0).clamp(0.5, 2.0));
       await _flutterTts.setSpeechRate(
         (customRate ?? _speechRate).clamp(0.1, 1.0),
       );

@@ -877,15 +877,17 @@ class _ListeningHubScreenState extends State<ListeningHubScreen> {
               icon: const Icon(Icons.shuffle),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(
+              const Tab(
                 icon: Icon(Icons.edit_note_rounded),
                 text: 'Chép chính tả',
               ),
               Tab(
-                icon: Icon(Icons.headphones_rounded),
-                text: 'Nghe hiểu (20 bài)',
+                icon: const Icon(Icons.headphones_rounded),
+                text: _passages.isEmpty
+                    ? 'Nghe hiểu'
+                    : 'Nghe hiểu (${_passages.length} bài)',
               ),
             ],
           ),

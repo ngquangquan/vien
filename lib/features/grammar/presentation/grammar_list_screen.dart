@@ -959,7 +959,7 @@ class _GrammarListScreenState extends State<GrammarListScreen> {
         buildTile(
           title: 'Đoạn văn ngữ cảnh',
           subtitle: _passages.isEmpty
-              ? '20 bài Cloze'
+              ? 'Bài đọc Cloze'
               : '$completedPassages/${_passages.length} bài ≥80%',
           icon: Icons.article_outlined,
           color: const Color(0xFF0D9488),

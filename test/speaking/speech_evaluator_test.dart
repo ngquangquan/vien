@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vien/core/database/app_database.dart';
+import 'package:vien/features/review/domain/cloze_helper.dart';
 import 'package:vien/features/speaking/data/speaking_repository.dart';
 import 'package:vien/features/speaking/domain/speech_evaluator.dart';
 
@@ -55,6 +56,67 @@ void main() {
         spokenText: 'They had not left because they will stay until ten',
       );
       expect(contrRes.accuracy, 1.0);
+    });
+
+    test('uses true LCS so repeated words or >4-word skips do not drift tail matches', () {
+      final res = evaluateSpeech(
+        expectedSentence:
+            'I think we should take the morning train to the station tomorrow',
+        spokenText: 'I think to the station tomorrow',
+      );
+      // Skipped 6 words ("we should take the morning train"), yet tail aligns cleanly.
+      expect(res.tokens[0].matched, isTrue); // I
+      expect(res.tokens[1].matched, isTrue); // think
+      expect(res.tokens[8].matched, isTrue); // to
+      expect(res.tokens[9].matched, isTrue); // the
+      expect(res.tokens[10].matched, isTrue); // station
+      expect(res.tokens[11].matched, isTrue); // tomorrow
+      expect(res.matchedCount, 6);
+    });
+
+    test('supports acceptable alternatives, content-word accuracy, and spoken forms', () {
+      final altRes = evaluateSpeech(
+        expectedSentence: 'Can I have a medium iced latte, please?',
+        alternatives: const ["I'd like a medium iced latte, please."],
+        spokenText: 'I would like a medium iced latte please',
+      );
+      expect(altRes.accuracy, 1.0);
+      expect(altRes.isCommunicativePass, isTrue);
+
+      final spokenRes = evaluateSpeech(
+        expectedSentence:
+            'What is the price? It is \$6.50 and we leave at 6:30 to go home.',
+        spokenText:
+            "what's the price it's six dollars fifty and we leave at six thirty to go home",
+      );
+      expect(spokenRes.accuracy, 1.0);
+
+      final wannaRes = evaluateSpeech(
+        expectedSentence: 'I want to buy 25 apples.',
+        spokenText: 'I wanna buy twenty five apples',
+      );
+      expect(wannaRes.accuracy, 1.0);
+
+      final hundredRes = evaluateSpeech(
+        expectedSentence: 'It costs one hundred dollars.',
+        spokenText: 'It costs 100 dollars',
+      );
+      expect(hundredRes.accuracy, 1.0);
+
+      final contentPass = evaluateSpeech(
+        expectedSentence: 'Could you please tell me the train schedule?',
+        spokenText: 'tell train schedule',
+        requiredKeywords: const ['train', 'schedule'],
+      );
+      expect(contentPass.keywordsSatisfied, isTrue);
+      expect(contentPass.contentWordAccuracy, 1.0);
+      expect(contentPass.isCommunicativePass, isTrue);
+
+      final keywords = extractContentKeywords(
+        'Can I have a medium iced latte, please?',
+      );
+      expect(keywords, containsAll(['medium', 'iced', 'latte']));
+      expect(keywords, isNot(contains('a')));
     });
   });
 
@@ -173,6 +235,131 @@ void main() {
       expect(items, hasLength(1));
       expect(items.first.targetWord, 'admire');
       expect(items.first.sentenceEn, 'I really admire your enthusiasm.');
+    });
+
+    test('persists reflex, pronunciation, dialogue level, FSRS expressions, and prioritizes learning words', () async {
+      const now = 1700000000000;
+      for (final entry in [
+        ('hw-learn', 'negotiate', 'learning', 'We need to negotiate a fair price today.'),
+        ('hw-new', 'garden', 'new', 'The garden looks peaceful after the rain.'),
+      ]) {
+        await db.into(db.headwords).insert(
+          HeadwordsCompanion.insert(
+            id: entry.$1,
+            spelling: entry.$2,
+            normalizedSpelling: entry.$2,
+            cefrLevel: const Value('B1'),
+            createdAtMs: now,
+            updatedAtMs: now,
+          ),
+        );
+        await db.into(db.studyItems).insert(
+          StudyItemsCompanion.insert(
+            id: 'sense-${entry.$1}',
+            itemType: 'sense',
+            createdAtMs: now,
+          ),
+        );
+        await db.into(db.senses).insert(
+          SensesCompanion.insert(
+            id: 'sense-${entry.$1}',
+            headwordId: entry.$1,
+            senseNumber: 1,
+            partOfSpeech: 'verb',
+            definitionEn: 'def',
+            meaningVi: const Value('nghĩa'),
+            cefrLevel: const Value('B1'),
+          ),
+        );
+        await db.into(db.learningProgress).insert(
+          LearningProgressCompanion.insert(
+            studyItemId: 'sense-${entry.$1}',
+            status: entry.$3,
+            updatedAtMs: now,
+          ),
+        );
+        await db.into(db.examples).insert(
+          ExamplesCompanion.insert(
+            id: 'ex-${entry.$1}',
+            studyItemId: 'sense-${entry.$1}',
+            englishText: entry.$4,
+            vietnameseText: const Value('Ví dụ'),
+          ),
+        );
+      }
+
+      // Prioritizing active FSRS learning words surfaces them first.
+      final prioritized = await repo.getPracticeSentences(
+        limit: 1,
+        prioritizeLearning: true,
+      );
+      expect(prioritized, hasLength(1));
+      expect(prioritized.first.targetWord, 'negotiate');
+
+      // Reflex & pronunciation persistence
+      final r1 = await repo.recordReflexResult(
+        item: prioritized.first,
+        fluent: false,
+      );
+      expect(r1.totalReflexAttempts, 1);
+      expect(r1.reflexFluentCount, 0);
+      expect(r1.missedBySource('reflex'), hasLength(1));
+
+      final r2 = await repo.recordReflexResult(
+        item: prioritized.first,
+        fluent: true,
+      );
+      expect(r2.totalReflexAttempts, 2);
+      expect(r2.reflexFluentCount, 1);
+      expect(r2.missedBySource('reflex'), isEmpty);
+
+      await repo.recordPronunciationResult(correct: true);
+      final p2 = await repo.recordPronunciationResult(correct: false);
+      expect(p2.pronunciationCorrect, 1);
+      expect(p2.pronunciationTotal, 2);
+      expect(p2.pronunciationAccuracy, closeTo(0.5, 0.001));
+
+      // Dialogue level persistence keeps highest level completed
+      await repo.recordDialogueResult(
+        dialogueId: 'dlg-a1-coffee',
+        accuracy: 0.85,
+        level: 3,
+      );
+      final dlgProg = await repo.recordDialogueResult(
+        dialogueId: 'dlg-a1-coffee',
+        accuracy: 0.9,
+        level: 1,
+      );
+      expect(dlgProg.dialogueProgress['dlg-a1-coffee']!.highestLevelCompleted, 3);
+      expect(dlgProg.dialogueProgress['dlg-a1-coffee']!.bestAccuracy, 0.9);
+
+      // Save key expression into FSRS (strips trailing "..." for clean Cloze & typing)
+      final added = await repo.saveExpressionToFsrs(
+        expression: 'Can I have...',
+        cefrLevel: 'A1',
+        exampleEn: 'Can I have a medium iced latte, please?',
+        exampleVi: 'Cho mình một ly latte đá cỡ vừa nhé.',
+        dialogueTitleVi: 'Gọi đồ uống tại quán cà phê',
+      );
+      expect(added, isTrue);
+      final savedSet = await repo.getSavedExpressionSet();
+      expect(savedSet, contains('can i have'));
+
+      final storedPhrase = await (db.select(db.phrases)).getSingle();
+      expect(storedPhrase.phrase, 'Can I have');
+      expect(
+        maskTargetWordInSentence(
+          'Can I have a medium iced latte, please?',
+          storedPhrase.phrase,
+        ),
+        '_____ a medium iced latte, please?',
+      );
+
+      final duplicate = await repo.saveExpressionToFsrs(
+        expression: 'Can I have...',
+        cefrLevel: 'A1',
+      );
+      expect(duplicate, isFalse);
     });
   });
 }

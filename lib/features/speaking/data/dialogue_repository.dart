@@ -12,7 +12,7 @@ class DialogueRepository {
 
   DialogueRepository({this._rawDialoguesJson});
 
-  Future<List<SpeakingDialogue>> getDialogues({String? cefrLevel}) async {
+  Future<List<SpeakingDialogue>> _loadAll() async {
     if (_cached == null) {
       final raw = _rawDialoguesJson ?? await rootBundle.loadString(_assetPath);
       final decoded = json.decode(raw) as Map<String, dynamic>;
@@ -21,13 +21,25 @@ class DialogueRepository {
           .map((e) => SpeakingDialogue.fromJson(e as Map<String, dynamic>))
           .toList();
     }
+    return _cached!;
+  }
 
-    if (cefrLevel == null || cefrLevel.trim().isEmpty) {
-      return _cached!;
+  Future<int> getTotalCount() async => (await _loadAll()).length;
+
+  Future<List<SpeakingDialogue>> getDialogues({
+    String? cefrLevel,
+    String? topicCategory,
+  }) async {
+    Iterable<SpeakingDialogue> items = await _loadAll();
+
+    if (cefrLevel != null && cefrLevel.trim().isNotEmpty) {
+      final target = cefrLevel.trim().toUpperCase();
+      items = items.where((d) => d.cefrLevel.toUpperCase() == target);
     }
-    final target = cefrLevel.trim().toUpperCase();
-    return _cached!
-        .where((d) => d.cefrLevel.toUpperCase() == target)
-        .toList();
+    if (topicCategory != null && topicCategory.trim().isNotEmpty) {
+      final targetCat = topicCategory.trim();
+      items = items.where((d) => d.topicCategory == targetCat);
+    }
+    return items.toList();
   }
 }

@@ -40,6 +40,8 @@ class SpeakingBridge(
     private var mediaPlayer: MediaPlayer? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var pendingPermissionResult: MethodChannel.Result? = null
+    private var lastRmsEmitMs: Long = 0L
+    private var amplitudeRunnable: Runnable? = null
 
     init {
         channel.setMethodCallHandler(this)
@@ -146,6 +148,7 @@ class SpeakingBridge(
                 start()
             }
             mediaRecorder = recorder
+            startAmplitudePolling()
             result.success(recordingFile.absolutePath)
         } catch (e: Exception) {
             releaseRecorder()
@@ -154,6 +157,7 @@ class SpeakingBridge(
     }
 
     private fun stopRecording(result: MethodChannel.Result) {
+        stopAmplitudePolling()
         try {
             mediaRecorder?.let { recorder ->
                 try {
@@ -225,7 +229,13 @@ class SpeakingBridge(
                 recognizer.setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) {}
                     override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
+                    override fun onRmsChanged(rmsdB: Float) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastRmsEmitMs < 80L) return
+                        lastRmsEmitMs = now
+                        val normalized = ((rmsdB + 2.0f) / 12.0f).coerceIn(0f, 1f)
+                        channel.invokeMethod("onMicLevel", normalized.toDouble())
+                    }
                     override fun onBufferReceived(buffer: ByteArray?) {}
                     override fun onEndOfSpeech() {}
                     override fun onEvent(eventType: Int, params: Bundle?) {}
@@ -279,7 +289,32 @@ class SpeakingBridge(
         }
     }
 
+    private fun startAmplitudePolling() {
+        stopAmplitudePolling()
+        val runnable = object : Runnable {
+            override fun run() {
+                val rec = mediaRecorder ?: return
+                try {
+                    val amp = rec.maxAmplitude
+                    val normalized = (amp / 16000.0).coerceIn(0.0, 1.0)
+                    channel.invokeMethod("onMicLevel", normalized)
+                } catch (_: Exception) {
+                    return
+                }
+                mainHandler.postDelayed(this, 100L)
+            }
+        }
+        amplitudeRunnable = runnable
+        mainHandler.postDelayed(runnable, 100L)
+    }
+
+    private fun stopAmplitudePolling() {
+        amplitudeRunnable?.let { mainHandler.removeCallbacks(it) }
+        amplitudeRunnable = null
+    }
+
     private fun releaseRecorder() {
+        stopAmplitudePolling()
         try {
             mediaRecorder?.release()
         } catch (_: Exception) {}

@@ -6,6 +6,9 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'app_database.dart';
 
+Map<String, dynamic> _decodeJsonMap(String raw) =>
+    json.decode(raw) as Map<String, dynamic>;
+
 /// Manages seeding of initial/updated content into the database.
 ///
 /// Architecture: manifest-based, per-file versioning.
@@ -14,8 +17,8 @@ import 'app_database.dart';
 ///   `seed_file:<relative-path>`.
 /// - Only files whose manifest version exceeds the installed version are
 ///   processed — unchanged files are never read after first install.
-/// - Files are loaded one at a time so RAM stays bounded even with
-///   thousands of entries spread across many files.
+/// - Large JSON files are parsed in a background isolate via [compute] and
+///   written with Drift [Batch] operations to keep UI startup smooth.
 ///
 /// To add new data: edit the relevant file and bump its version in manifest.json.
 class SeedService {
@@ -23,6 +26,7 @@ class SeedService {
 
   static const String _manifestPath = 'assets/seed/manifest.json';
   static const String _seedFileKeyPrefix = 'seed_file:';
+  static const int _backgroundDecodeThresholdBytes = 64 * 1024;
 
   SeedService(this.db);
 
@@ -123,7 +127,9 @@ class SeedService {
   }) async {
     try {
       final raw = await rootBundle.loadString(assetPath);
-      final data = json.decode(raw) as Map<String, dynamic>;
+      final data = raw.length > _backgroundDecodeThresholdBytes
+          ? await compute(_decodeJsonMap, raw)
+          : _decodeJsonMap(raw);
       await _runSeedTransaction(data, replaceExisting: replaceExisting);
 
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -142,8 +148,8 @@ class SeedService {
     }
   }
 
-  /// Core seed logic. Processes whichever sections are present in [data].
-  /// All inserts use [insertOnConflictUpdate] — safe to run multiple times.
+  /// Core seed logic. Processes whichever sections are present in [data]
+  /// using batched upserts in strict foreign-key topological order.
   Future<void> _runSeedTransaction(
     Map<String, dynamic> data, {
     bool replaceExisting = false,
@@ -154,76 +160,103 @@ class SeedService {
       }
       final now = DateTime.now().millisecondsSinceEpoch;
 
-      // 1. Content sources
-      for (final s in (data['sources'] as List<dynamic>? ?? [])) {
-        final src = s as Map<String, dynamic>;
-        await db
-            .into(db.contentSources)
-            .insertOnConflictUpdate(
-              ContentSourcesCompanion.insert(
-                id: src['id'] as String,
-                name: src['name'] as String,
-                licence: Value(src['licence'] as String?),
-                url: Value(src['url'] as String?),
-              ),
-            );
+      final sourceRows = <ContentSourcesCompanion>[];
+      for (final s in _maps(data['sources'])) {
+        sourceRows.add(
+          ContentSourcesCompanion.insert(
+            id: s['id'] as String,
+            name: s['name'] as String,
+            licence: Value(s['licence'] as String?),
+            url: Value(s['url'] as String?),
+          ),
+        );
       }
 
-      // 2. Tags
-      for (final t in (data['tags'] as List<dynamic>? ?? [])) {
-        final tag = t as Map<String, dynamic>;
-        await db
-            .into(db.tags)
-            .insertOnConflictUpdate(
-              TagsCompanion.insert(
-                id: tag['id'] as String,
-                slug: tag['slug'] as String,
-                name: tag['name'] as String,
-                category: tag['category'] as String,
-                description: Value(tag['description'] as String?),
-              ),
-            );
+      final tagRows = <TagsCompanion>[];
+      for (final tag in _maps(data['tags'])) {
+        tagRows.add(
+          TagsCompanion.insert(
+            id: tag['id'] as String,
+            slug: tag['slug'] as String,
+            name: tag['name'] as String,
+            category: tag['category'] as String,
+            description: Value(tag['description'] as String?),
+          ),
+        );
       }
 
-      // 3. Headwords
-      for (final hw in (data['headwords'] as List<dynamic>? ?? [])) {
-        final hwMap = hw as Map<String, dynamic>;
+      final headwordRows = <HeadwordsCompanion>[];
+      final pronunciationRows = <PronunciationsCompanion>[];
+      final inflectionRows = <InflectionsCompanion>[];
+      final studyItemRows = <StudyItemsCompanion>[];
+      final senseRows = <SensesCompanion>[];
+      final itemTagRows = <ItemTagsCompanion>[];
+      final exampleRows = <ExamplesCompanion>[];
+      final progressRows = <LearningProgressCompanion>[];
+
+      void collectTagsAndExamples(
+        Map<String, dynamic> sMap,
+        String studyItemId,
+      ) {
+        for (final tagId in (sMap['tags'] as List<dynamic>? ?? const [])) {
+          itemTagRows.add(
+            ItemTagsCompanion.insert(
+              studyItemId: studyItemId,
+              tagId: tagId as String,
+            ),
+          );
+        }
+        for (final exMap in _maps(sMap['examples'])) {
+          exampleRows.add(
+            ExamplesCompanion.insert(
+              id: exMap['id'] as String,
+              studyItemId: studyItemId,
+              englishText: exMap['englishText'] as String,
+              vietnameseText: Value(exMap['vietnameseText'] as String?),
+              note: Value(exMap['note'] as String?),
+              sortOrder: Value(exMap['sortOrder'] as int? ?? 0),
+            ),
+          );
+        }
+        progressRows.add(
+          LearningProgressCompanion.insert(
+            studyItemId: studyItemId,
+            status: 'new',
+            updatedAtMs: now,
+          ),
+        );
+      }
+
+      for (final hwMap in _maps(data['headwords'])) {
         final hwId = hwMap['id'] as String;
+        headwordRows.add(
+          HeadwordsCompanion.insert(
+            id: hwId,
+            spelling: hwMap['spelling'] as String,
+            normalizedSpelling: (hwMap['normalizedSpelling'] as String)
+                .toLowerCase()
+                .trim(),
+            homographNo: Value(hwMap['homographNo'] as int? ?? 1),
+            cefrLevel: Value(hwMap['cefrLevel'] as String?),
+            notes: Value(hwMap['notes'] as String?),
+            isArchived: Value(hwMap['isArchived'] as int? ?? 0),
+            createdAtMs: hwMap['createdAtMs'] as int? ?? now,
+            updatedAtMs: hwMap['updatedAtMs'] as int? ?? now,
+          ),
+        );
 
-        await db
-            .into(db.headwords)
-            .insertOnConflictUpdate(
-              HeadwordsCompanion.insert(
-                id: hwId,
-                spelling: hwMap['spelling'] as String,
-                normalizedSpelling: (hwMap['normalizedSpelling'] as String)
-                    .toLowerCase()
-                    .trim(),
-                homographNo: Value(hwMap['homographNo'] as int? ?? 1),
-                cefrLevel: Value(hwMap['cefrLevel'] as String?),
-                notes: Value(hwMap['notes'] as String?),
-                isArchived: Value(hwMap['isArchived'] as int? ?? 0),
-                createdAtMs: hwMap['createdAtMs'] as int? ?? now,
-                updatedAtMs: hwMap['updatedAtMs'] as int? ?? now,
-              ),
-            );
-
-        for (final p in (hwMap['pronunciations'] as List<dynamic>? ?? [])) {
-          final pMap = p as Map<String, dynamic>;
-          await db
-              .into(db.pronunciations)
-              .insertOnConflictUpdate(
-                PronunciationsCompanion.insert(
-                  id: pMap['id'] as String,
-                  headwordId: Value(hwId),
-                  accent: pMap['accent'] as String,
-                  ipa: Value(pMap['ipa'] as String?),
-                ),
-              );
+        for (final pMap in _maps(hwMap['pronunciations'])) {
+          pronunciationRows.add(
+            PronunciationsCompanion.insert(
+              id: pMap['id'] as String,
+              headwordId: Value(hwId),
+              accent: pMap['accent'] as String,
+              ipa: Value(pMap['ipa'] as String?),
+            ),
+          );
         }
 
-        for (final inf in (hwMap['inflections'] as List<dynamic>? ?? [])) {
-          final infMap = inf as Map<String, dynamic>;
+        for (final infMap in _maps(hwMap['inflections'])) {
           final inflectionFormType = infMap['form'] as String?;
           final inflectionForm = infMap['value'] as String?;
           if (inflectionFormType == null ||
@@ -231,87 +264,173 @@ class SeedService {
               inflectionForm.isEmpty) {
             continue;
           }
-          await db
-              .into(db.inflections)
-              .insertOnConflictUpdate(
-                InflectionsCompanion.insert(
-                  id: 'inf-$hwId-$inflectionFormType-$inflectionForm',
-                  headwordId: hwId,
-                  form: inflectionForm,
-                  formType: inflectionFormType,
-                ),
-              );
+          inflectionRows.add(
+            InflectionsCompanion.insert(
+              id: 'inf-$hwId-$inflectionFormType-$inflectionForm',
+              headwordId: hwId,
+              form: inflectionForm,
+              formType: inflectionFormType,
+            ),
+          );
         }
 
-        for (final s in (hwMap['senses'] as List<dynamic>? ?? [])) {
-          await _insertSense(s as Map<String, dynamic>, hwId, now);
+        for (final sMap in _maps(hwMap['senses'])) {
+          final senseId = sMap['id'] as String;
+          studyItemRows.add(
+            StudyItemsCompanion.insert(
+              id: senseId,
+              itemType: 'sense',
+              createdAtMs: sMap['createdAtMs'] as int? ?? now,
+            ),
+          );
+          senseRows.add(
+            SensesCompanion.insert(
+              id: senseId,
+              headwordId: hwId,
+              senseNumber: sMap['senseNumber'] as int,
+              partOfSpeech: sMap['partOfSpeech'] as String,
+              definitionEn: sMap['definitionEn'] as String,
+              meaningVi: Value(sMap['meaningVi'] as String?),
+              cefrLevel: Value(sMap['cefrLevel'] as String?),
+              registerLabel: Value(sMap['registerLabel'] as String?),
+              domainLabel: Value(sMap['domainLabel'] as String?),
+              grammarNote: Value(sMap['grammarNote'] as String?),
+              usageNote: Value(sMap['usageNote'] as String?),
+              isActive: Value(sMap['isActive'] as int? ?? 1),
+            ),
+          );
+          collectTagsAndExamples(sMap, senseId);
         }
       }
 
-      // 4. Phrases
-      for (final ph in (data['phrases'] as List<dynamic>? ?? [])) {
-        final phMap = ph as Map<String, dynamic>;
+      final phraseRows = <PhrasesCompanion>[];
+      final phraseSenseRows = <PhraseSensesCompanion>[];
+      for (final phMap in _maps(data['phrases'])) {
         final phId = phMap['id'] as String;
+        phraseRows.add(
+          PhrasesCompanion.insert(
+            id: phId,
+            phrase: phMap['phrase'] as String,
+            normalizedPhrase: (phMap['normalizedPhrase'] as String)
+                .toLowerCase()
+                .trim(),
+            phraseType: phMap['phraseType'] as String,
+            cefrLevel: Value(phMap['cefrLevel'] as String?),
+            notes: Value(phMap['notes'] as String?),
+            isArchived: Value(phMap['isArchived'] as int? ?? 0),
+            createdAtMs: phMap['createdAtMs'] as int? ?? now,
+            updatedAtMs: phMap['updatedAtMs'] as int? ?? now,
+          ),
+        );
 
-        await db
-            .into(db.phrases)
-            .insertOnConflictUpdate(
-              PhrasesCompanion.insert(
-                id: phId,
-                phrase: phMap['phrase'] as String,
-                normalizedPhrase: (phMap['normalizedPhrase'] as String)
-                    .toLowerCase()
-                    .trim(),
-                phraseType: phMap['phraseType'] as String,
-                cefrLevel: Value(phMap['cefrLevel'] as String?),
-                notes: Value(phMap['notes'] as String?),
-                isArchived: Value(phMap['isArchived'] as int? ?? 0),
-                createdAtMs: phMap['createdAtMs'] as int? ?? now,
-                updatedAtMs: phMap['updatedAtMs'] as int? ?? now,
-              ),
-            );
-
-        for (final s in (phMap['senses'] as List<dynamic>? ?? [])) {
-          await _insertPhraseSense(s as Map<String, dynamic>, phId, now);
+        for (final sMap in _maps(phMap['senses'])) {
+          final senseId = sMap['id'] as String;
+          studyItemRows.add(
+            StudyItemsCompanion.insert(
+              id: senseId,
+              itemType: 'phrase_sense',
+              createdAtMs: now,
+            ),
+          );
+          phraseSenseRows.add(
+            PhraseSensesCompanion.insert(
+              id: senseId,
+              phraseId: phId,
+              senseNumber: Value(sMap['senseNumber'] as int? ?? 1),
+              partOfSpeech: Value(sMap['partOfSpeech'] as String?),
+              definitionEn: sMap['definitionEn'] as String,
+              meaningVi: Value(sMap['meaningVi'] as String?),
+              cefrLevel: Value(sMap['cefrLevel'] as String?),
+              registerLabel: Value(sMap['registerLabel'] as String?),
+              domainLabel: Value(sMap['domainLabel'] as String?),
+              grammarNote: Value(sMap['grammarNote'] as String?),
+              usageNote: Value(sMap['usageNote'] as String?),
+              isActive: Value(sMap['isActive'] as int? ?? 1),
+            ),
+          );
+          collectTagsAndExamples(sMap, senseId);
         }
       }
 
-      // 5. Questions
-      for (final q in (data['questions'] as List<dynamic>? ?? [])) {
-        final qMap = q as Map<String, dynamic>;
+      final questionRows = <QuestionsCompanion>[];
+      final optionRows = <QuestionOptionsCompanion>[];
+      for (final qMap in _maps(data['questions'])) {
         final qId = qMap['id'] as String;
-
-        await db
-            .into(db.questions)
-            .insertOnConflictUpdate(
-              QuestionsCompanion.insert(
-                id: qId,
-                targetItemId: Value(qMap['targetItemId'] as String?),
-                questionType: qMap['questionType'] as String,
-                prompt: qMap['prompt'] as String,
-                explanation: Value(qMap['explanation'] as String?),
-                cefrLevel: Value(qMap['cefrLevel'] as String?),
-                contentOrigin: qMap['contentOrigin'] as String,
-                isActive: Value(qMap['isActive'] as int? ?? 1),
-                createdAtMs: qMap['createdAtMs'] as int? ?? now,
-              ),
-            );
-
-        for (final opt in (qMap['options'] as List<dynamic>? ?? [])) {
-          final optMap = opt as Map<String, dynamic>;
-          await db
-              .into(db.questionOptions)
-              .insertOnConflictUpdate(
-                QuestionOptionsCompanion.insert(
-                  id: optMap['id'] as String,
-                  questionId: qId,
-                  optionText: optMap['optionText'] as String,
-                  sortOrder: optMap['sortOrder'] as int,
-                  isCorrect: optMap['isCorrect'] as int,
-                ),
-              );
+        questionRows.add(
+          QuestionsCompanion.insert(
+            id: qId,
+            targetItemId: Value(qMap['targetItemId'] as String?),
+            questionType: qMap['questionType'] as String,
+            prompt: qMap['prompt'] as String,
+            explanation: Value(qMap['explanation'] as String?),
+            cefrLevel: Value(qMap['cefrLevel'] as String?),
+            contentOrigin: qMap['contentOrigin'] as String,
+            isActive: Value(qMap['isActive'] as int? ?? 1),
+            createdAtMs: qMap['createdAtMs'] as int? ?? now,
+          ),
+        );
+        for (final optMap in _maps(qMap['options'])) {
+          optionRows.add(
+            QuestionOptionsCompanion.insert(
+              id: optMap['id'] as String,
+              questionId: qId,
+              optionText: optMap['optionText'] as String,
+              sortOrder: optMap['sortOrder'] as int,
+              isCorrect: optMap['isCorrect'] as int,
+            ),
+          );
         }
       }
+
+      await db.batch((batch) {
+        if (sourceRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.contentSources, sourceRows);
+        }
+        if (tagRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.tags, tagRows);
+        }
+        if (headwordRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.headwords, headwordRows);
+        }
+        if (phraseRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.phrases, phraseRows);
+        }
+        if (pronunciationRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.pronunciations, pronunciationRows);
+        }
+        if (inflectionRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.inflections, inflectionRows);
+        }
+        if (studyItemRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.studyItems, studyItemRows);
+        }
+        if (senseRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.senses, senseRows);
+        }
+        if (phraseSenseRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.phraseSenses, phraseSenseRows);
+        }
+        if (itemTagRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.itemTags, itemTagRows);
+        }
+        if (exampleRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.examples, exampleRows);
+        }
+        if (progressRows.isNotEmpty) {
+          // Never overwrite existing user learning progress on re-seed.
+          batch.insertAll(
+            db.learningProgress,
+            progressRows,
+            mode: InsertMode.insertOrIgnore,
+          );
+        }
+        if (questionRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.questions, questionRows);
+        }
+        if (optionRows.isNotEmpty) {
+          batch.insertAllOnConflictUpdate(db.questionOptions, optionRows);
+        }
+      });
     });
   }
 
@@ -382,133 +501,5 @@ class SeedService {
           ))
           .go();
     }
-  }
-
-  Future<void> _insertSense(
-    Map<String, dynamic> sMap,
-    String hwId,
-    int now,
-  ) async {
-    final senseId = sMap['id'] as String;
-
-    await db
-        .into(db.studyItems)
-        .insertOnConflictUpdate(
-          StudyItemsCompanion.insert(
-            id: senseId,
-            itemType: 'sense',
-            createdAtMs: sMap['createdAtMs'] as int? ?? now,
-          ),
-        );
-
-    await db
-        .into(db.senses)
-        .insertOnConflictUpdate(
-          SensesCompanion.insert(
-            id: senseId,
-            headwordId: hwId,
-            senseNumber: sMap['senseNumber'] as int,
-            partOfSpeech: sMap['partOfSpeech'] as String,
-            definitionEn: sMap['definitionEn'] as String,
-            meaningVi: Value(sMap['meaningVi'] as String?),
-            cefrLevel: Value(sMap['cefrLevel'] as String?),
-            registerLabel: Value(sMap['registerLabel'] as String?),
-            domainLabel: Value(sMap['domainLabel'] as String?),
-            grammarNote: Value(sMap['grammarNote'] as String?),
-            usageNote: Value(sMap['usageNote'] as String?),
-            isActive: Value(sMap['isActive'] as int? ?? 1),
-          ),
-        );
-
-    await _insertTagsAndExamples(sMap, senseId, now);
-    await _initLearningProgress(senseId, now);
-  }
-
-  Future<void> _insertPhraseSense(
-    Map<String, dynamic> sMap,
-    String phraseId,
-    int now,
-  ) async {
-    final senseId = sMap['id'] as String;
-
-    await db
-        .into(db.studyItems)
-        .insertOnConflictUpdate(
-          StudyItemsCompanion.insert(
-            id: senseId,
-            itemType: 'phrase_sense',
-            createdAtMs: now,
-          ),
-        );
-
-    await db
-        .into(db.phraseSenses)
-        .insertOnConflictUpdate(
-          PhraseSensesCompanion.insert(
-            id: senseId,
-            phraseId: phraseId,
-            senseNumber: Value(sMap['senseNumber'] as int? ?? 1),
-            partOfSpeech: Value(sMap['partOfSpeech'] as String?),
-            definitionEn: sMap['definitionEn'] as String,
-            meaningVi: Value(sMap['meaningVi'] as String?),
-            cefrLevel: Value(sMap['cefrLevel'] as String?),
-            registerLabel: Value(sMap['registerLabel'] as String?),
-            domainLabel: Value(sMap['domainLabel'] as String?),
-            grammarNote: Value(sMap['grammarNote'] as String?),
-            usageNote: Value(sMap['usageNote'] as String?),
-            isActive: Value(sMap['isActive'] as int? ?? 1),
-          ),
-        );
-
-    await _insertTagsAndExamples(sMap, senseId, now);
-    await _initLearningProgress(senseId, now);
-  }
-
-  Future<void> _insertTagsAndExamples(
-    Map<String, dynamic> sMap,
-    String studyItemId,
-    int now,
-  ) async {
-    for (final tagId in (sMap['tags'] as List<dynamic>? ?? [])) {
-      await db
-          .into(db.itemTags)
-          .insertOnConflictUpdate(
-            ItemTagsCompanion.insert(
-              studyItemId: studyItemId,
-              tagId: tagId as String,
-            ),
-          );
-    }
-
-    for (final ex in (sMap['examples'] as List<dynamic>? ?? [])) {
-      final exMap = ex as Map<String, dynamic>;
-      await db
-          .into(db.examples)
-          .insertOnConflictUpdate(
-            ExamplesCompanion.insert(
-              id: exMap['id'] as String,
-              studyItemId: studyItemId,
-              englishText: exMap['englishText'] as String,
-              vietnameseText: Value(exMap['vietnameseText'] as String?),
-              note: Value(exMap['note'] as String?),
-              sortOrder: Value(exMap['sortOrder'] as int? ?? 0),
-            ),
-          );
-    }
-  }
-
-  /// Creates the 'new' progress row only if none exists — re-seeding must
-  /// never reset what the user has already learned.
-  Future<void> _initLearningProgress(String studyItemId, int now) async {
-    await db
-        .into(db.learningProgress)
-        .insert(
-          LearningProgressCompanion.insert(
-            studyItemId: studyItemId,
-            status: 'new',
-            updatedAtMs: now,
-          ),
-          mode: InsertMode.insertOrIgnore,
-        );
   }
 }

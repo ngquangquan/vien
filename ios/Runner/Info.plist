@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Vien sử dụng Micro để ghi âm giọng đọc của bạn và so sánh phát âm hoàn toàn offline trên thiết bị.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Vien sử dụng nhận diện giọng nói trên thiết bị (on-device) để chấm độ khớp phát âm tiếng Anh khi luyện nói offline.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

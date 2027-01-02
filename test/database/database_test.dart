@@ -251,5 +251,28 @@ void main() {
         expect(row.fsrsDifficulty, isNull);
       },
     );
+
+    test('Batched SeedService loads real tags.json and oxford_a1.json cleanly', () async {
+      final tagsJson =
+          json.decode(await File('assets/seed/tags/tags.json').readAsString())
+              as Map<String, dynamic>;
+      final a1Json =
+          json.decode(
+                await File('assets/seed/headwords/oxford_a1.json').readAsString(),
+              )
+              as Map<String, dynamic>;
+      tagsJson['version'] = 1;
+      a1Json['version'] = 2;
+
+      expect(await seedService.seedFromJsonMap(tagsJson), isTrue);
+      expect(await seedService.seedFromJsonMap(a1Json), isTrue);
+
+      final hwCount = (await db.select(db.headwords).get()).length;
+      final senseCount = (await db.select(db.senses).get()).length;
+      final progressCount = (await db.select(db.learningProgress).get()).length;
+      expect(hwCount, greaterThan(800));
+      expect(senseCount, greaterThanOrEqualTo(hwCount));
+      expect(progressCount, senseCount);
+    });
   });
 }

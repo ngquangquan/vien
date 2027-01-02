@@ -6,10 +6,17 @@ import '../../../app/theme.dart';
 import '../../../core/speaking/speaking_service.dart';
 import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
+import '../data/speaking_repository.dart';
+import '../domain/connected_speech_drills.dart';
 import '../domain/pronunciation_drills.dart';
 import '../domain/speech_evaluator.dart';
 
-enum PronunciationDrillMode { minimalPairs, endingSounds, wordStress }
+enum PronunciationDrillMode {
+  minimalPairs,
+  endingSounds,
+  wordStress,
+  connectedSpeech,
+}
 
 /// Interactive pronunciation trainer tailored for Vietnamese learners:
 /// 1. **Minimal Pairs**: ear training (hear & distinguish A vs B) + optional
@@ -19,12 +26,16 @@ enum PronunciationDrillMode { minimalPairs, endingSounds, wordStress }
 /// 3. **Word Stress**: 3-choice primary-stress recognition (`Âm 1 / 2 / 3`).
 class PronunciationDrillView extends StatefulWidget {
   final SpeakingService? speakingService;
+  final SpeakingRepository? speakingRepo;
+  final VoidCallback? onProgressUpdated;
   final TtsAccent accent;
   final PronunciationDrillMode initialMode;
 
   const PronunciationDrillView({
     super.key,
     this.speakingService,
+    this.speakingRepo,
+    this.onProgressUpdated,
     this.accent = TtsAccent.us,
     this.initialMode = PronunciationDrillMode.minimalPairs,
   });
@@ -65,18 +76,59 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
   int _stressCorrect = 0;
   int _stressTotal = 0;
 
+  // Connected speech state
+  ConnectedSpeechCategory _csCategory = ConnectedSpeechCategory.linking;
+  int _csIndex = 0;
+  String? _selectedConnected;
+  List<String> _csOptions = const [];
+  int _csCorrect = 0;
+  int _csTotal = 0;
+
+  // Persisted cumulative stats
+  int _savedCorrect = 0;
+  int _savedTotal = 0;
+
   @override
   void initState() {
     super.initState();
     _subMode = widget.initialMode;
     _targetIsA = _rng.nextBool();
+    _prepareConnectedOptions();
     _checkCapabilities();
+    _loadSavedProgress();
+  }
+
+  Future<void> _loadSavedProgress() async {
+    final repo = widget.speakingRepo;
+    if (repo == null) return;
+    final prog = await repo.getProgress();
+    if (!mounted) return;
+    setState(() {
+      _savedCorrect = prog.pronunciationCorrect;
+      _savedTotal = prog.pronunciationTotal;
+    });
+  }
+
+  void _recordPronunciation(bool correct) {
+    final repo = widget.speakingRepo;
+    if (repo == null) return;
+    repo.recordPronunciationResult(correct: correct).then((updated) {
+      if (!mounted) return;
+      setState(() {
+        _savedCorrect = updated.pronunciationCorrect;
+        _savedTotal = updated.pronunciationTotal;
+      });
+      widget.onProgressUpdated?.call();
+    });
   }
 
   @override
   void dispose() {
     if (_isListening) {
       widget.speakingService?.stopListening();
+      widget.speakingService?.onSpeechPartial = null;
+      widget.speakingService?.onSpeechResult = null;
+      widget.speakingService?.onSpeechError = null;
     }
     super.dispose();
   }
@@ -117,6 +169,7 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
       _pairTotal++;
       if (ok) _pairCorrect++;
     });
+    _recordPronunciation(ok);
   }
 
   void _nextMinimalPair() {
@@ -185,6 +238,7 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
       _endingTotal++;
       if (ok) _endingCorrect++;
     });
+    _recordPronunciation(ok);
   }
 
   void _nextEndingItem() {
@@ -204,12 +258,43 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
       _stressTotal++;
       if (ok) _stressCorrect++;
     });
+    _recordPronunciation(ok);
   }
 
   void _nextStressItem() {
     setState(() {
       _stressIndex = (_stressIndex + 1) % WordStressItem.items.length;
       _selectedStress = null;
+    });
+  }
+
+  List<ConnectedSpeechItem> get _csItems =>
+      ConnectedSpeechItem.byCategory(_csCategory);
+  ConnectedSpeechItem get _csItem => _csItems[_csIndex];
+
+  void _prepareConnectedOptions() {
+    final item = _csItem;
+    final list = <String>[item.writtenForm, ...item.distractors];
+    list.shuffle(_rng);
+    _csOptions = list;
+  }
+
+  void _pickConnectedAnswer(String choice) {
+    if (_selectedConnected != null) return;
+    final ok = choice == _csItem.writtenForm;
+    setState(() {
+      _selectedConnected = choice;
+      _csTotal++;
+      if (ok) _csCorrect++;
+    });
+    _recordPronunciation(ok);
+  }
+
+  void _nextConnectedItem() {
+    setState(() {
+      _csIndex = (_csIndex + 1) % _csItems.length;
+      _selectedConnected = null;
+      _prepareConnectedOptions();
     });
   }
 
@@ -224,34 +309,88 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<PronunciationDrillMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: PronunciationDrillMode.minimalPairs,
-                    icon: Icon(Icons.hearing_rounded, size: 17),
-                    label: Text('Cặp âm'),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    avatar: const Icon(Icons.hearing_rounded, size: 16),
+                    label: const Text('Cặp âm'),
+                    selected: _subMode == PronunciationDrillMode.minimalPairs,
+                    onSelected: (_) => setState(
+                      () => _subMode = PronunciationDrillMode.minimalPairs,
+                    ),
                   ),
-                  ButtonSegment(
-                    value: PronunciationDrillMode.endingSounds,
-                    icon: Icon(Icons.record_voice_over_outlined, size: 17),
-                    label: Text('Đuôi -ed/-s'),
+                  ChoiceChip(
+                    avatar: const Icon(
+                      Icons.record_voice_over_outlined,
+                      size: 16,
+                    ),
+                    label: const Text('Đuôi -ed/-s'),
+                    selected: _subMode == PronunciationDrillMode.endingSounds,
+                    onSelected: (_) => setState(
+                      () => _subMode = PronunciationDrillMode.endingSounds,
+                    ),
                   ),
-                  ButtonSegment(
-                    value: PronunciationDrillMode.wordStress,
-                    icon: Icon(Icons.graphic_eq_rounded, size: 17),
-                    label: Text('Trọng âm'),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.graphic_eq_rounded, size: 16),
+                    label: const Text('Trọng âm'),
+                    selected: _subMode == PronunciationDrillMode.wordStress,
+                    onSelected: (_) => setState(
+                      () => _subMode = PronunciationDrillMode.wordStress,
+                    ),
+                  ),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.link_rounded, size: 16),
+                    label: const Text('Nối âm'),
+                    selected:
+                        _subMode == PronunciationDrillMode.connectedSpeech,
+                    onSelected: (_) => setState(
+                      () => _subMode = PronunciationDrillMode.connectedSpeech,
+                    ),
                   ),
                 ],
-                selected: {_subMode},
-                onSelectionChanged: (s) => setState(() => _subMode = s.first),
               ),
+              if (_savedTotal > 0) ...[
+                const SizedBox(height: 10),
+                Card(
+                  color: AppTheme.greenColor.withValues(alpha: 0.08),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_outlined,
+                          size: 18,
+                          color: AppTheme.greenColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Tích lũy phát âm: $_savedCorrect/$_savedTotal đúng (${((_savedCorrect / _savedTotal) * 100).round()}%)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               if (_subMode == PronunciationDrillMode.minimalPairs)
                 _buildMinimalPairsBody(context)
               else if (_subMode == PronunciationDrillMode.endingSounds)
                 _buildEndingSoundsBody(context)
+              else if (_subMode == PronunciationDrillMode.wordStress)
+                _buildWordStressBody(context)
               else
-                _buildWordStressBody(context),
+                _buildConnectedSpeechBody(context),
             ],
           ),
         ),
@@ -1038,6 +1177,279 @@ class _PronunciationDrillViewState extends State<PronunciationDrillView> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildConnectedSpeechBody(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final item = _csItem;
+    final answered = _selectedConnected != null;
+    final isRight = _selectedConnected == item.writtenForm;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final cat in ConnectedSpeechCategory.values)
+              ChoiceChip(
+                label: Text(cat.label),
+                selected: _csCategory == cat,
+                onSelected: (_) {
+                  if (_csCategory == cat) return;
+                  try {
+                    TtsService().stop();
+                  } catch (_) {}
+                  setState(() {
+                    _csCategory = cat;
+                    _csIndex = 0;
+                    _selectedConnected = null;
+                    _prepareConnectedOptions();
+                  });
+                },
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Card(
+          elevation: 1,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Cụm ${_csIndex + 1}/${_csItems.length} · Nghe giọng nói nhanh tự nhiên và chọn đúng cụm:',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                    if (_csTotal > 0) ...[
+                      const SizedBox(width: 8),
+                      Text(
+                        '$_csCorrect/$_csTotal',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12.5,
+                          color: AppTheme.greenColor,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Âm nghe thực tế ngoài đời:',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '“${item.spokenGuide}”',
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.primaryColor,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.ipa,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: cs.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () {
+                        try {
+                          TtsService().speak(
+                            item.ttsNaturalText,
+                            accent: widget.accent,
+                            customRate: 0.56,
+                          );
+                        } catch (_) {}
+                      },
+                      icon: const Icon(Icons.volume_up_rounded, size: 18),
+                      label: const Text('Nghe tự nhiên'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _speak(item.writtenForm, slow: true),
+                      icon: const Icon(Icons.slow_motion_video, size: 18),
+                      label: const Text('Nghe tách chậm'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                for (final opt in _csOptions) ...[
+                  Builder(
+                    builder: (_) {
+                      final isTarget = opt == item.writtenForm;
+                      final isPicked = opt == _selectedConnected;
+                      Color bg = cs.surfaceContainerLowest;
+                      Color border = cs.outlineVariant;
+                      if (answered) {
+                        if (isTarget) {
+                          bg = AppTheme.greenColor.withValues(alpha: 0.14);
+                          border = AppTheme.greenColor;
+                        } else if (isPicked) {
+                          bg = AppTheme.redColor.withValues(alpha: 0.14);
+                          border = AppTheme.redColor;
+                        }
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: answered
+                              ? () => _speak(opt)
+                              : () => _pickConnectedAnswer(opt),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                            decoration: BoxDecoration(
+                              color: bg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: border,
+                                width: answered && (isTarget || isPicked)
+                                    ? 1.8
+                                    : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    opt,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                if (answered && isTarget)
+                                  const Icon(
+                                    Icons.check_circle,
+                                    color: AppTheme.greenColor,
+                                    size: 20,
+                                  )
+                                else if (answered && isPicked)
+                                  const Icon(
+                                    Icons.cancel,
+                                    color: AppTheme.redColor,
+                                    size: 20,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+                if (answered) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color:
+                          (isRight ? AppTheme.greenColor : AppTheme.redColor)
+                              .withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isRight
+                            ? AppTheme.greenColor
+                            : AppTheme.redColor,
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${isRight ? 'Chính xác!' : 'Đáp án: ${item.writtenForm}'} — ${item.meaningVi}',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: isRight
+                                ? AppTheme.greenColor
+                                : AppTheme.redColor,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(item.tipVi, style: const TextStyle(fontSize: 13)),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '“${item.exampleEn}”',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                  Text(
+                                    item.exampleVi,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: cs.onSurfaceVariant,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              onPressed: () => _speak(item.exampleEn),
+                              icon: const Icon(Icons.volume_up_outlined),
+                              tooltip: 'Nghe câu ví dụ',
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: _nextConnectedItem,
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: const Text('Cụm nối âm tiếp theo'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

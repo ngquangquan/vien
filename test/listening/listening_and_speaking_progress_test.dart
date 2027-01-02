@@ -127,7 +127,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Chép chính tả'), findsOneWidget);
-    expect(find.text('Nghe hiểu (20 bài)'), findsOneWidget);
+    expect(find.text('Nghe hiểu (40 bài)'), findsOneWidget);
 
     await tester.enterText(
       find.byType(TextField),

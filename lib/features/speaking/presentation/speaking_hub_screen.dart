@@ -8,13 +8,20 @@ import '../../../core/tts/tts_service.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/cefr_badge.dart';
 import '../../../shared/widgets/ipa_pronunciation_bar.dart';
+import '../../../shared/widgets/mic_level_meter.dart';
+import '../../../shared/widgets/rhythm_sentence_text.dart';
 import '../../settings/data/settings_repository.dart';
 import '../data/dialogue_repository.dart';
 import '../data/speaking_repository.dart';
+import '../domain/branching_scenarios.dart';
 import '../domain/dialogue_models.dart';
 import '../domain/speech_evaluator.dart';
+import 'branching_scenario_screen.dart';
 import 'dialogue_practice_screen.dart';
 import 'pronunciation_drill_screen.dart';
+import 'qa_reflex_view.dart';
+
+enum _ReflexSubMode { qaRapidFire, translation, survivalChunks }
 
 class SpeakingHubScreen extends StatefulWidget {
   final SpeakingRepository speakingRepo;
@@ -34,34 +41,44 @@ class SpeakingHubScreen extends StatefulWidget {
   State<SpeakingHubScreen> createState() => _SpeakingHubScreenState();
 }
 
-class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
+class _SpeakingHubScreenState extends State<SpeakingHubScreen>
+    with SingleTickerProviderStateMixin {
   static const List<String> _cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
+  late final TabController _tabController;
   late final SpeakingService _speakingService;
   late final DialogueRepository _dialogueRepo;
   SpeakingCapabilities _capabilities = SpeakingCapabilities.unsupported;
 
   List<SpeakingPracticeItem> _items = [];
   List<SpeakingDialogue> _dialogues = [];
+  int _totalDialoguesCount = 45;
   SpeakingListeningProgress _progress = SpeakingListeningProgress.empty;
-  bool _isWeakShadowingMode = false;
+  String? _weakSourceFilter; // null | 'shadowing' | 'reflex'
+  bool _prioritizeLearning = false;
   bool _isLoading = true;
   bool _isDialoguesLoading = true;
   String? _selectedCefr;
+  String? _selectedTopicCategory;
   TtsAccent _accent = TtsAccent.us;
   int _index = 0;
 
   // Shadowing state
   bool _showViInShadowing = true;
+  bool _showRhythmInShadowing = true;
   bool _isRecording = false;
   bool _hasRecording = false;
   bool _isPlayingRecording = false;
+  bool _isComparingAB = false;
+  int _compareRunId = 0;
   bool _isListeningStt = false;
+  double _micLevel = 0.0;
   String _sttText = '';
   String? _sttError;
   SpeechEvaluation? _evaluation;
 
   // Reflex state
+  _ReflexSubMode _reflexSubMode = _ReflexSubMode.qaRapidFire;
   int _reflexSecondsTotal = 15;
   int _reflexSecondsLeft = 15;
   Timer? _reflexTimer;
@@ -82,6 +99,13 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 5, vsync: this);
+    _tabController.addListener(() {
+      if (_tabController.indexIsChanging) {
+        _stopAllAudio();
+        if (mounted) setState(() {});
+      }
+    });
     _speakingService = widget.speakingService ?? SpeakingService();
     _dialogueRepo = widget.dialogueRepo ?? DialogueRepository();
     _bindSpeakingCallbacks();
@@ -89,6 +113,10 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
   }
 
   void _bindSpeakingCallbacks() {
+    _speakingService.onMicLevel = (lvl) {
+      if (!mounted || _isDisposed) return;
+      setState(() => _micLevel = lvl);
+    };
     _speakingService.onSpeechPartial = (partial) {
       if (!mounted || _isDisposed) return;
       setState(() {
@@ -115,6 +143,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       }
       setState(() {
         _isListeningStt = false;
+        _micLevel = 0.0;
         _sttText = finalText;
         _sttError = null;
         _evaluation = eval;
@@ -132,12 +161,24 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       if (!mounted || _isDisposed) return;
       setState(() {
         _isListeningStt = false;
-        _sttError = 'Không nhận diện được giọng nói (mã $code). Hãy thử nói rõ hơn.';
+        _micLevel = 0.0;
+        _sttError = switch (code) {
+          '6' => 'Chưa nghe thấy giọng nói. Hãy bấm lại và nói rõ vào micro.',
+          '7' =>
+            'Chưa nhận diện khớp câu. Bạn có thể nói chậm hơn hoặc dùng Ghi âm & So sánh A/B.',
+          '2' || '12' || '13' =>
+            'STT offline chưa sẵn sàng (mã $code). Hãy tải gói tiếng Anh offline trong cài đặt máy hoặc dùng Ghi âm 100% offline.',
+          _ =>
+            'Không nhận diện được giọng nói (mã $code). Bạn vẫn có thể dùng Ghi âm để tự đối chiếu offline.',
+        };
       });
     };
     _speakingService.onPlaybackComplete = () {
       if (!mounted || _isDisposed) return;
-      setState(() => _isPlayingRecording = false);
+      setState(() {
+        _isPlayingRecording = false;
+        _isComparingAB = false;
+      });
     };
   }
 
@@ -153,33 +194,37 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     await _loadSentences();
   }
 
-  Future<void> _loadSentences({bool weakOnly = false}) async {
+  Future<void> _loadSentences({String? weakSource}) async {
     _stopAllAudio();
     setState(() {
       _isLoading = true;
       _isDialoguesLoading = true;
-      _isWeakShadowingMode = weakOnly;
+      _weakSourceFilter = weakSource;
     });
     final cefrFilter = _selectedCefr != null
         ? <String>[_selectedCefr!]
         : const <String>[];
     final progress = await widget.speakingRepo.getProgress();
-    final items = weakOnly
+    final items = weakSource != null
         ? progress
-              .missedBySource('shadowing')
+              .missedBySource(weakSource)
               .map((m) => m.toPracticeItem())
               .toList()
         : await widget.speakingRepo.getPracticeSentences(
             limit: 25,
             preferredCefr: cefrFilter,
+            prioritizeLearning: _prioritizeLearning,
           );
+    final totalDlgs = await _dialogueRepo.getTotalCount();
     final dialogues = await _dialogueRepo.getDialogues(
       cefrLevel: _selectedCefr,
+      topicCategory: _selectedTopicCategory,
     );
     if (!mounted || _isDisposed) return;
     setState(() {
       _progress = progress;
       _items = items;
+      _totalDialoguesCount = totalDlgs;
       _dialogues = dialogues;
       _index = 0;
       _isLoading = false;
@@ -188,10 +233,24 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     });
   }
 
+  Future<void> _reloadDialoguesOnly() async {
+    setState(() => _isDialoguesLoading = true);
+    final dialogues = await _dialogueRepo.getDialogues(
+      cefrLevel: _selectedCefr,
+      topicCategory: _selectedTopicCategory,
+    );
+    if (!mounted || _isDisposed) return;
+    setState(() {
+      _dialogues = dialogues;
+      _isDialoguesLoading = false;
+    });
+  }
+
   void _resetCardStates() {
     _hasRecording = false;
     _isRecording = false;
     _isPlayingRecording = false;
+    _isComparingAB = false;
     _isListeningStt = false;
     _sttText = '';
     _sttError = null;
@@ -204,9 +263,13 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   void _stopAllAudio() {
     _loopSessionId++;
+    _compareRunId++;
     _isLoopRunning = false;
+    _isComparingAB = false;
     _reflexTimer?.cancel();
-    TtsService().stop();
+    try {
+      TtsService().stop();
+    } catch (_) {}
     if (_isRecording) {
       _speakingService.stopRecording();
       _isRecording = false;
@@ -219,15 +282,18 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       _speakingService.stopListening();
       _isListeningStt = false;
     }
+    _micLevel = 0.0;
   }
 
   @override
   void dispose() {
     _isDisposed = true;
+    _tabController.dispose();
     _stopAllAudio();
     _speakingService.onSpeechPartial = null;
     _speakingService.onSpeechResult = null;
     _speakingService.onSpeechError = null;
+    _speakingService.onMicLevel = null;
     _speakingService.onPlaybackComplete = null;
     super.dispose();
   }
@@ -285,12 +351,17 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
       if (!mounted || _isDisposed) return;
       setState(() {
         _isRecording = false;
+        _micLevel = 0.0;
         _hasRecording = ok;
       });
       return;
     }
 
     if (!await _ensureMicPermission()) return;
+    try {
+      TtsService().stop();
+    } catch (_) {}
+    _bindSpeakingCallbacks();
     final started = await _speakingService.startRecording();
     if (!mounted || _isDisposed) return;
     setState(() {
@@ -312,14 +383,61 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     setState(() => _isPlayingRecording = started);
   }
 
+  Future<void> _compareModelAndRecording(String sentenceEn) async {
+    if (_isComparingAB) {
+      _stopAllAudio();
+      if (mounted) setState(() {});
+      return;
+    }
+    final runId = ++_compareRunId;
+    setState(() => _isComparingAB = true);
+    await TtsService().speakAndWait(
+      sentenceEn,
+      accent: _accent,
+      customRate: 0.5,
+    );
+    if (!mounted || _isDisposed || _compareRunId != runId) return;
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (!mounted || _isDisposed || _compareRunId != runId) return;
+    _bindSpeakingCallbacks();
+    final started = await _speakingService.playRecording();
+    if (!mounted || _isDisposed || _compareRunId != runId) return;
+    setState(() {
+      _isPlayingRecording = started;
+      if (!started) _isComparingAB = false;
+    });
+  }
+
+  Future<void> _recordReflexAndNext(
+    SpeakingPracticeItem item, {
+    required bool fluent,
+  }) async {
+    final updated = await widget.speakingRepo.recordReflexResult(
+      item: item,
+      fluent: fluent,
+    );
+    if (!mounted || _isDisposed) return;
+    setState(() {
+      _progress = updated;
+      if (fluent) _reflexFluentCount++;
+    });
+    _goNext();
+  }
+
   Future<void> _toggleStt() async {
     if (_isListeningStt) {
       await _speakingService.stopListening();
       if (!mounted || _isDisposed) return;
-      setState(() => _isListeningStt = false);
+      setState(() {
+        _isListeningStt = false;
+        _micLevel = 0.0;
+      });
       return;
     }
     if (!await _ensureMicPermission()) return;
+    try {
+      TtsService().stop();
+    } catch (_) {}
     _bindSpeakingCallbacks();
     setState(() {
       _sttError = null;
@@ -456,6 +574,16 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                       },
                     ),
                   ],
+                  const SizedBox(width: 6),
+                  FilterChip(
+                    avatar: const Icon(Icons.school_outlined, size: 16),
+                    label: const Text('Từ đang học'),
+                    selected: _prioritizeLearning,
+                    onSelected: (v) {
+                      setState(() => _prioritizeLearning = v);
+                      _loadSentences();
+                    },
+                  ),
                 ],
               ),
             ),
@@ -543,6 +671,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     final cs = Theme.of(context).colorScheme;
     final weakShadow = _progress.missedBySource('shadowing');
     final avgPct = (_progress.avgShadowingAccuracy * 100).round();
+    final isWeakShadowMode = _weakSourceFilter == 'shadowing';
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -571,7 +700,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            _isWeakShadowingMode
+                            isWeakShadowMode
                                 ? 'Đang luyện lại ${weakShadow.length} câu đọc chưa đạt'
                                 : 'Đã luyện ${_progress.totalShadowingAttempts} lượt · Điểm TB $avgPct%',
                             style: const TextStyle(
@@ -580,14 +709,15 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                             ),
                           ),
                         ),
-                        if (weakShadow.isNotEmpty && !_isWeakShadowingMode)
+                        if (weakShadow.isNotEmpty && !isWeakShadowMode)
                           TextButton(
-                            onPressed: () => _loadSentences(weakOnly: true),
+                            onPressed: () =>
+                                _loadSentences(weakSource: 'shadowing'),
                             child: Text('Ôn ${weakShadow.length} câu yếu'),
                           )
-                        else if (_isWeakShadowingMode)
+                        else if (isWeakShadowMode)
                           TextButton(
-                            onPressed: () => _loadSentences(weakOnly: false),
+                            onPressed: () => _loadSentences(),
                             child: const Text('Luyện chung'),
                           ),
                       ],
@@ -627,7 +757,26 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                         ),
                       ],
                       const SizedBox(height: 14),
-                      _buildHighlightedSentence(item),
+                      if (_showRhythmInShadowing)
+                        RhythmSentenceText(
+                          sentence: item.sentenceEn,
+                          highlightWord: item.targetWord,
+                          fontSize: 19.5,
+                          textAlign: TextAlign.center,
+                        )
+                      else
+                        _buildHighlightedSentence(item),
+                      if (_showRhythmInShadowing) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          'Chữ đậm: nhấn giọng · Dấu | : ngắt nhịp thở',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       if (_showViInShadowing && item.sentenceVi.isNotEmpty)
                         Text(
@@ -638,15 +787,28 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                             fontStyle: FontStyle.italic,
                           ),
                         ),
-                      TextButton(
-                        onPressed: () => setState(
-                          () => _showViInShadowing = !_showViInShadowing,
-                        ),
-                        child: Text(
-                          _showViInShadowing
-                              ? 'Ẩn nghĩa tiếng Việt'
-                              : 'Hiện nghĩa tiếng Việt',
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          TextButton(
+                            onPressed: () => setState(
+                              () => _showViInShadowing = !_showViInShadowing,
+                            ),
+                            child: Text(
+                              _showViInShadowing
+                                  ? 'Ẩn nghĩa tiếng Việt'
+                                  : 'Hiện nghĩa tiếng Việt',
+                            ),
+                          ),
+                          FilterChip(
+                            visualDensity: VisualDensity.compact,
+                            label: const Text('Nhịp câu'),
+                            selected: _showRhythmInShadowing,
+                            onSelected: (v) =>
+                                setState(() => _showRhythmInShadowing = v),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Wrap(
@@ -702,10 +864,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                       if (!_capabilities.canRecord &&
                           !_capabilities.canRecognize)
                         Text(
-                          // App Store rejects text naming other platforms.
-                          Theme.of(context).platform == TargetPlatform.iOS
-                              ? 'Tính năng ghi âm và nhận diện giọng nói chưa khả dụng trên thiết bị này.'
-                              : 'Tính năng ghi âm và nhận diện giọng nói offline khả dụng trên thiết bị Android có Micro.',
+                          'Tính năng ghi âm và nhận diện giọng nói offline khả dụng trên thiết bị di động có Micro.',
                           style: TextStyle(
                             fontSize: 13,
                             color: cs.onSurfaceVariant,
@@ -733,7 +892,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                                       : 'Ghi âm giọng mình',
                                 ),
                               ),
-                            if (_hasRecording)
+                            if (_hasRecording) ...[
                               OutlinedButton.icon(
                                 onPressed: _togglePlayback,
                                 icon: Icon(
@@ -747,6 +906,21 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                                       : 'Nghe lại giọng mình',
                                 ),
                               ),
+                              FilledButton.tonalIcon(
+                                onPressed: () =>
+                                    _compareModelAndRecording(item.sentenceEn),
+                                icon: Icon(
+                                  _isComparingAB
+                                      ? Icons.stop
+                                      : Icons.compare_arrows_rounded,
+                                ),
+                                label: Text(
+                                  _isComparingAB
+                                      ? 'Đang so sánh...'
+                                      : 'So sánh A/B',
+                                ),
+                              ),
+                            ],
                             if (_capabilities.canRecognize)
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
@@ -768,6 +942,19 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                               ),
                           ],
                         ),
+                        if (_isRecording || _isListeningStt) ...[
+                          const SizedBox(height: 10),
+                          MicLevelMeter(
+                            isActive: true,
+                            level: _micLevel,
+                            color: _isRecording
+                                ? AppTheme.redColor
+                                : AppTheme.primaryColor,
+                            label: _isRecording
+                                ? 'Đang ghi âm giọng mình...'
+                                : 'Đang nghe giọng bạn...',
+                          ),
+                        ],
                         if (_sttText.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           Text(
@@ -788,11 +975,12 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                         if (_evaluation != null) ...[
                           const SizedBox(height: 12),
                           Text(
-                            'Độ khớp: ${(_evaluation!.accuracy * 100).round()}% '
+                            'Độ khớp: ${(_evaluation!.accuracy * 100).round()}% · '
+                            'Ý chính: ${(_evaluation!.contentWordAccuracy * 100).round()}% '
                             '(${_evaluation!.matchedCount}/${_evaluation!.totalCount} từ)',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: _evaluation!.accuracy >= 0.75
+                              color: _evaluation!.isCommunicativePass
                                   ? AppTheme.greenColor
                                   : AppTheme.amberColor,
                             ),
@@ -840,10 +1028,13 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     );
   }
 
-  Widget _buildReflexTab(SpeakingPracticeItem item) {
-    final promptText = item.sentenceVi.isNotEmpty
-        ? item.sentenceVi
-        : item.meaningVi;
+  Widget _buildReflexTab(SpeakingPracticeItem? item) {
+    final promptText = item == null
+        ? ''
+        : (item.sentenceVi.isNotEmpty ? item.sentenceVi : item.meaningVi);
+    final weakReflex = _progress.missedBySource('reflex');
+    final isWeakReflexMode = _weakSourceFilter == 'reflex';
+    final fluencyPct = (_progress.reflexFluencyRate * 100).round();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -853,6 +1044,111 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ChoiceChip(
+                    avatar: const Icon(Icons.question_answer_outlined, size: 16),
+                    label: const Text('Hỏi–Đáp nhanh'),
+                    selected: _reflexSubMode == _ReflexSubMode.qaRapidFire,
+                    onSelected: (_) => setState(
+                      () => _reflexSubMode = _ReflexSubMode.qaRapidFire,
+                    ),
+                  ),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.translate_rounded, size: 16),
+                    label: const Text('Dịch phản xạ'),
+                    selected: _reflexSubMode == _ReflexSubMode.translation,
+                    onSelected: (_) => setState(
+                      () => _reflexSubMode = _ReflexSubMode.translation,
+                    ),
+                  ),
+                  ChoiceChip(
+                    avatar: const Icon(Icons.shield_outlined, size: 16),
+                    label: const Text('Cụm chữa cháy'),
+                    selected: _reflexSubMode == _ReflexSubMode.survivalChunks,
+                    onSelected: (_) => setState(
+                      () => _reflexSubMode = _ReflexSubMode.survivalChunks,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (_progress.totalReflexAttempts > 0 ||
+                  weakReflex.isNotEmpty) ...[
+                Card(
+                  color: AppTheme.amberColor.withValues(alpha: 0.09),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.bolt_rounded,
+                          size: 18,
+                          color: AppTheme.amberColor,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isWeakReflexMode
+                                ? 'Đang ôn ${weakReflex.length} câu phản xạ chưa trôi chảy'
+                                : 'Tích lũy phản xạ: ${_progress.reflexFluentCount}/${_progress.totalReflexAttempts} trôi chảy ($fluencyPct%)',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                        if (weakReflex.isNotEmpty && !isWeakReflexMode)
+                          TextButton(
+                            onPressed: () {
+                              setState(
+                                () => _reflexSubMode = _ReflexSubMode.translation,
+                              );
+                              _loadSentences(weakSource: 'reflex');
+                            },
+                            child: Text('Ôn ${weakReflex.length} câu yếu'),
+                          )
+                        else if (isWeakReflexMode)
+                          TextButton(
+                            onPressed: () => _loadSentences(),
+                            child: const Text('Luyện chung'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_reflexSubMode == _ReflexSubMode.qaRapidFire)
+                QaRapidFireView(
+                  speakingRepo: widget.speakingRepo,
+                  speakingService: _speakingService,
+                  accent: _accent,
+                  selectedCefr: _selectedCefr,
+                  onProgressUpdated: () {
+                    widget.speakingRepo.getProgress().then((refreshed) {
+                      if (mounted && !_isDisposed) {
+                        setState(() => _progress = refreshed);
+                      }
+                    });
+                  },
+                )
+              else if (_reflexSubMode == _ReflexSubMode.survivalChunks)
+                SurvivalChunksView(
+                  speakingRepo: widget.speakingRepo,
+                  accent: _accent,
+                )
+              else if (item == null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 32),
+                  child: _buildEmptySentencesView(),
+                )
+              else ...[
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -957,6 +1253,20 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontStyle: FontStyle.italic),
                         ),
+                        if (_evaluation != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Độ khớp: ${(_evaluation!.accuracy * 100).round()}% · '
+                            'Ý chính: ${(_evaluation!.contentWordAccuracy * 100).round()}%',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: _evaluation!.isCommunicativePass
+                                  ? AppTheme.greenColor
+                                  : AppTheme.amberColor,
+                            ),
+                          ),
+                        ],
                       ],
                       if (_reflexRevealed) ...[
                         const Divider(height: 28),
@@ -972,6 +1282,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                         const SizedBox(height: 12),
                         Wrap(
                           spacing: 10,
+                          runSpacing: 8,
                           alignment: WrapAlignment.center,
                           children: [
                             OutlinedButton.icon(
@@ -986,15 +1297,14 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppTheme.greenColor,
                               ),
-                              onPressed: () {
-                                setState(() => _reflexFluentCount++);
-                                _goNext();
-                              },
+                              onPressed: () =>
+                                  _recordReflexAndNext(item, fluent: true),
                               icon: const Icon(Icons.check),
                               label: const Text('Nói trôi chảy'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: _goNext,
+                              onPressed: () =>
+                                  _recordReflexAndNext(item, fluent: false),
                               icon: const Icon(Icons.refresh),
                               label: const Text('Cần luyện thêm'),
                             ),
@@ -1013,6 +1323,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
               ),
               const SizedBox(height: 12),
               _buildNavigationBar(),
+              ],
             ],
           ),
         ),
@@ -1172,9 +1483,6 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
     if (_isDialoguesLoading) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_dialogues.isEmpty) {
-      return const Center(child: Text('Không có hội thoại phù hợp.'));
-    }
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1201,7 +1509,9 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Đã đóng vai hoàn thành ${_progress.completedDialoguesCount} / ${_dialogues.length} hội thoại',
+                          _progress.completedBranchingCount > 0
+                              ? 'Đã hoàn thành ${_progress.completedDialoguesCount}/$_totalDialoguesCount hội thoại · ${_progress.completedBranchingCount}/${BranchingScenario.scenarios.length} rẽ nhánh'
+                              : 'Đã đóng vai hoàn thành ${_progress.completedDialoguesCount} / $_totalDialoguesCount hội thoại',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13.5,
@@ -1213,6 +1523,190 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                 ),
               ),
               const SizedBox(height: 10),
+              // Consolidated 7 real-life topic category filters
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tất cả chủ đề'),
+                      selected: _selectedTopicCategory == null,
+                      onSelected: (_) {
+                        if (_selectedTopicCategory == null) return;
+                        setState(() => _selectedTopicCategory = null);
+                        _reloadDialoguesOnly();
+                      },
+                    ),
+                    for (final cat in DialogueTopicCategories.all) ...[
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: Text(cat),
+                        selected: _selectedTopicCategory == cat,
+                        onSelected: (_) {
+                          if (_selectedTopicCategory == cat) return;
+                          setState(() => _selectedTopicCategory = cat);
+                          _reloadDialoguesOnly();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              // Branching interactive scenarios (unexpected twists, 100% offline)
+              Builder(
+                builder: (_) {
+                  final branchingList = BranchingScenario.filtered(
+                    cefrLevel: _selectedCefr,
+                    topicCategory: _selectedTopicCategory,
+                  );
+                  if (branchingList.isEmpty) return const SizedBox.shrink();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.alt_route_rounded,
+                            size: 18,
+                            color: AppTheme.primaryColor,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'Tình huống rẽ nhánh (${branchingList.length} kịch bản mở)',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 148,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: branchingList.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (_, idx) {
+                            final sc = branchingList[idx];
+                            final scRec = _progress.dialogueProgress[sc.id];
+                            return SizedBox(
+                              width: 260,
+                              child: Card(
+                                color: AppTheme.primaryColor.withValues(
+                                  alpha: 0.06,
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () async {
+                                    _stopAllAudio();
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => BranchingScenarioScreen(
+                                          scenario: sc,
+                                          speakingService: _speakingService,
+                                          speakingRepo: widget.speakingRepo,
+                                          initialAccent: _accent,
+                                        ),
+                                      ),
+                                    );
+                                    if (mounted) {
+                                      _bindSpeakingCallbacks();
+                                      final refreshed = await widget
+                                          .speakingRepo
+                                          .getProgress();
+                                      if (mounted) {
+                                        setState(() => _progress = refreshed);
+                                      }
+                                    }
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            CefrBadge(level: sc.cefrLevel),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              '${sc.totalEndings} kết cục',
+                                              style: const TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: AppTheme.primaryColor,
+                                              ),
+                                            ),
+                                            const Spacer(),
+                                            if (scRec != null)
+                                              Text(
+                                                '✓ ${(scRec.bestAccuracy * 100).round()}%',
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: AppTheme.greenColor,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          sc.titleVi,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Expanded(
+                                          child: Text(
+                                            sc.situationVi,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Hội thoại đóng vai theo cấp độ',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  );
+                },
+              ),
+              if (_dialogues.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32),
+                  child: Center(
+                    child: Text('Không có hội thoại phù hợp bộ lọc này.'),
+                  ),
+                ),
               for (final dlg in _dialogues)
                 Builder(
                   builder: (_) {
@@ -1267,7 +1761,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                                       borderRadius: BorderRadius.circular(6),
                                     ),
                                     child: Text(
-                                      dlg.topic,
+                                      dlg.topicCategory,
                                       style: const TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.bold,
@@ -1289,7 +1783,7 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
-                                        '✓ $bestPct%',
+                                        '✓ Cấp ${rec!.highestLevelCompleted} · $bestPct%',
                                         style: const TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
@@ -1378,64 +1872,69 @@ class _SpeakingHubScreenState extends State<SpeakingHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 5,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Luyện nói & Phản xạ'),
-          actions: [
-            IconButton(
-              onPressed: _loadSentences,
-              tooltip: 'Trộn câu mới',
-              icon: const Icon(Icons.shuffle),
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Luyện nói & Phản xạ'),
+        actions: [
+          IconButton(
+            onPressed: _loadSentences,
+            tooltip: 'Trộn câu mới',
+            icon: const Icon(Icons.shuffle),
+          ),
+        ],
+        bottom: TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabs: const [
+            Tab(icon: Icon(Icons.record_voice_over), text: 'Shadowing'),
+            Tab(icon: Icon(Icons.bolt), text: 'Phản xạ nói'),
+            Tab(icon: Icon(Icons.headphones), text: 'Nghe rảnh tay'),
+            Tab(icon: Icon(Icons.forum_outlined), text: 'Hội thoại'),
+            Tab(icon: Icon(Icons.hearing_rounded), text: 'Phát âm'),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildCefrAndAccentBar(),
+            Expanded(
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  if (_isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_items.isEmpty)
+                    _buildEmptySentencesView()
+                  else
+                    _buildShadowingTab(_items[_index]),
+                  if (_isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    _buildReflexTab(_items.isEmpty ? null : _items[_index]),
+                  if (_isLoading)
+                    const Center(child: CircularProgressIndicator())
+                  else if (_items.isEmpty)
+                    _buildEmptySentencesView()
+                  else
+                    _buildAudioLoopTab(_items[_index]),
+                  _buildDialoguesTab(),
+                  PronunciationDrillView(
+                    speakingService: _speakingService,
+                    speakingRepo: widget.speakingRepo,
+                    onProgressUpdated: () {
+                      widget.speakingRepo.getProgress().then((refreshed) {
+                        if (mounted && !_isDisposed) {
+                          setState(() => _progress = refreshed);
+                        }
+                      });
+                    },
+                    accent: _accent,
+                  ),
+                ],
+              ),
             ),
           ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(icon: Icon(Icons.record_voice_over), text: 'Shadowing'),
-              Tab(icon: Icon(Icons.bolt), text: 'Phản xạ nói'),
-              Tab(icon: Icon(Icons.headphones), text: 'Nghe rảnh tay'),
-              Tab(icon: Icon(Icons.forum_outlined), text: 'Hội thoại'),
-              Tab(icon: Icon(Icons.hearing_rounded), text: 'Phát âm'),
-            ],
-          ),
-        ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              _buildCefrAndAccentBar(),
-              Expanded(
-                child: TabBarView(
-                  children: [
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (_items.isEmpty)
-                      _buildEmptySentencesView()
-                    else
-                      _buildShadowingTab(_items[_index]),
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (_items.isEmpty)
-                      _buildEmptySentencesView()
-                    else
-                      _buildReflexTab(_items[_index]),
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (_items.isEmpty)
-                      _buildEmptySentencesView()
-                    else
-                      _buildAudioLoopTab(_items[_index]),
-                    _buildDialoguesTab(),
-                    PronunciationDrillView(
-                      speakingService: _speakingService,
-                      accent: _accent,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

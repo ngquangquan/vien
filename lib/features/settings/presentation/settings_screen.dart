@@ -34,7 +34,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   UserPreferences _prefs = const UserPreferences();
   bool _isLoading = true;
 
-  final List<String> _cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  final List<String> _cefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1'];
   final List<String> _grammarCefrOptions = ['A1', 'A2', 'B1', 'B2', 'C1'];
 
   @override
@@ -82,7 +82,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _toggleCefr(String level) async {
-    final list = List<String>.from(_prefs.preferredCefr);
+    final list = _prefs.preferredCefr
+        .where((e) => _cefrOptions.contains(e))
+        .toList();
     if (list.contains(level)) {
       list.remove(level);
     } else {

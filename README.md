@@ -1,6 +1,6 @@
 # VIEN — English Learning App
 
-> **Ứng dụng học tiếng Anh 6 kỹ năng 100% offline** với từ điển Oxford CEFR (A1–C2), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, lộ trình ngữ pháp 46 bài có bài giảng tương tác & 20 đoạn văn ngữ cảnh, luyện nghe chép chính tả (Dictation), luyện nói / phát âm Minimal Pairs & âm cuối `-ed/-s`, đọc hiểu + tự dán bài đọc, luyện viết chủ động theo từ vựng vừa học, và thông báo trắc nghiệm chủ động (A/B/C).
+> **Ứng dụng học tiếng Anh 6 kỹ năng 100% offline** với từ điển Oxford CEFR (A1–C1), hệ thống ghi nhớ 3 giai đoạn kết hợp **FSRS**, lộ trình ngữ pháp 50 bài có bài giảng tương tác & 40 đoạn văn ngữ cảnh, luyện nghe chép chính tả (Dictation), luyện nói / hội thoại 3 cấp độ & rẽ nhánh / phát âm Minimal Pairs, Connected Speech & âm cuối `-ed/-s`, đọc hiểu 40 bài + tự dán bài đọc, luyện viết chủ động theo từ vựng vừa học, và thông báo trắc nghiệm chủ động (A/B/C).
 
 ---
 
@@ -9,10 +9,10 @@
 | Tính năng | Mô tả |
 |-----------|-------|
 | 📖 Từ điển CEFR & Xếp loại | Gần 5.000 từ Oxford (A1–C1), nhiều nghĩa (`senses`), IPA, biến thể hình thái, lọc trạng thái học, **Kiểm tra xếp loại Từ vựng (15 câu A1→C1)** & đưa thẳng vào nhóm học |
-| 📝 Ngữ pháp chuyên sâu (A1–C1) | **46 bài học / 6 chặng dễ → khó** (**479 bài tập** đủ 6 dạng kể cả Chuyển đổi câu & Việt→Anh, **46/46 sơ đồ màu S-V-O**, trục thời gian 12 thì, bài giảng tương tác, sổ tay 12 thì & động từ bất quy tắc, **8 bộ Phân biệt cặp dễ nhầm**, **20 đoạn văn ngữ cảnh Cloze**, **Xếp loại & Thi vượt mốc CEFR**, chấm sao 1–3⭐, tách riêng trình độ `preferredGrammarCefr` & tích hợp sâu vào Ôn tập hôm nay) |
-| 🎧 Luyện Nghe (Listening) | **Chép chính tả (Dictation)** 2 chế độ (*Gõ phím* / *Ghép từ*), chọn giọng US/UK & tốc độ chậm, gợi ý 2 cấp, chấm từng từ LCS, lưu câu yếu; cùng **Nghe hiểu ẩn văn bản** cho 20 bài đọc |
-| 📚 Đọc hiểu & Custom Reader | **20 bài đọc hiểu A1–C1** + **Dán bài tiếng Anh bất kỳ**, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS từng đoạn, chế độ *Nghe ẩn chữ → mở Transcript*, dịch song ngữ & câu hỏi hiểu bài |
-| 🗣️ Luyện nói, Hội thoại & Phát âm | **24 hội thoại đóng vai** + Shadowing + Phản xạ nói + Nghe rảnh tay + **Luyện phát âm cho người Việt** (*30 cặp âm dễ nhầm Minimal Pairs* `/ɪ/-/iː/`, `/θ/-/s/`, `/ʃ/-/s/`, `/æ/-/e/`, `/l/-/n,r/` + *24 bài phân loại âm cuối `-ed` & `-s/-es`*); chấm phát âm từng từ (hỗ trợ số ↔ chữ, rút gọn), lưu điểm TB & câu yếu |
+| 📝 Ngữ pháp chuyên sâu (A1–C1) | **50 bài học / 6 chặng dễ → khó** (**479+ bài tập** đủ 6 dạng kể cả Chuyển đổi câu & Việt→Anh, sơ đồ màu S-V-O, trục thời gian 12 thì, bài giảng tương tác, sổ tay 12 thì & động từ bất quy tắc, **8 bộ Phân biệt cặp dễ nhầm**, **40 đoạn văn ngữ cảnh Cloze**, **Xếp loại & Thi vượt mốc CEFR**, chấm sao 1–3⭐, tách riêng trình độ `preferredGrammarCefr` & tích hợp sâu vào Ôn tập hôm nay) |
+| 🎧 Luyện Nghe (Listening) | **Chép chính tả (Dictation)** 2 chế độ (*Gõ phím* / *Ghép từ*), chọn giọng US/UK & tốc độ chậm, gợi ý 2 cấp, chấm từng từ LCS, lưu câu yếu; cùng **Nghe hiểu ẩn văn bản** cho 40 bài đọc |
+| 📚 Đọc hiểu & Custom Reader | **40 bài đọc hiểu A1–C1** + **Dán bài tiếng Anh bất kỳ**, **chạm từ tra ngay offline** (hỗ trợ cả dạng chia `inflections`), tự tô sáng từ đang học/từ khó, nghe TTS từng đoạn, chế độ *Nghe ẩn chữ → mở Transcript*, dịch song ngữ & câu hỏi hiểu bài |
+| 🗣️ Luyện nói, Hội thoại & Phát âm | **45 hội thoại đóng vai 3 cấp độ** (*Đọc theo · Từ khóa · Ẩn chữ thực chiến*, lịch sử chat, tự chuyển lượt rảnh tay, chạm `keyExpressions` ghép câu & lưu FSRS) + **8 tình huống rẽ nhánh nhiều kết cục** + **30 Hỏi–Đáp Phản xạ nhanh (Q&A)** + **16 Cụm chữa cháy (Survival Chunks)** + Shadowing ưu tiên từ đang học FSRS + đánh dấu **trọng âm câu & nhịp ngắt `|`** + so sánh giọng **A/B** + sóng âm mic thời gian thực (Android & iOS) + **Luyện phát âm** (*64 cặp âm Minimal Pairs* + *120 bài đuôi `-ed/-s`* + *45 trọng âm từ* + *24 bài Nối âm / Giảm âm Connected Speech*); chấm nói LCS đa biến thể |
 | ✍️ Luyện Viết & Nhật ký | Tự gợi ý **2–3 từ vựng vừa học FSRS** + **1 cấu trúc ngữ pháp** để viết đoạn ngắn; nhận diện trực tiếp cả dạng chia (`inflections`), nghe lại đoạn tự viết bằng TTS & lưu vào **Sổ câu tự viết** |
 | 🎯 Học tập trung 3 giai đoạn | Nhóm cuốn chiếu **5–6 từ** kết hợp ngữ pháp & phân biệt dễ nhầm + chế độ **Ôn nhanh (~8 thẻ)** + tự điều tiết từ mới theo 3 mức ưu tiên ôn yếu (`Củng cố` / `Cân bằng` / `Mở rộng`) |
 | 🧠 Lặp lại ngắt quãng **FSRS** | Thuật toán FSRS-4.5 ước lượng riêng độ bền (`stability`) và độ khó (`difficulty`) cho cả từ vựng & ngữ pháp (kèm hậu quả ôn lại sau 6 giờ khi làm sai) |
@@ -51,8 +51,8 @@ lib/
 │   ├── database/                # Drift SQLite schema (v3) + SeedService
 │   ├── backup/                  # BackupService (export / restore v1-v3)
 │   ├── notifications/           # NotificationService (active recall, 4-tier priority, actions) + CronParser
-│   ├── speaking/                # SpeakingService (Android speech recognition / recording)
-│   └── tts/                     # TtsService (US/UK pronunciation)
+│   ├── speaking/                # SpeakingService (Android & iOS offline recording, mic meter & on-device STT)
+│   └── tts/                     # TtsService (US/UK pronunciation & speaker pitch)
 └── features/
     ├── home/                    # Dashboard, 7-day FSRS forecast, retention rate, leech shortcut
     ├── vocabulary/              # Headwords, senses, inflections, status filters, add-to-study
@@ -64,7 +64,7 @@ lib/
     │   └── presentation/        # ReviewScreen (working set, choices, cloze, dictation, mnemonic, speaking)
     ├── grammar/                 # 46 lessons, guided teaching, 6 exercise types, passages, placement/gate exams, 6-track map
     ├── listening/               # Dictation (typing & word bank) + Listening Comprehension hub
-    ├── speaking/                # Shadowing, reflex, audio loop, 24 dialogues, pronunciation drills (Minimal Pairs + -ed/-s), progress & SpeechEvaluator
+    ├── speaking/                # Shadowing, Q&A Rapid Fire, Survival Chunks, 45 dialogues (3-level roleplay), 8 branching scenarios, pronunciation & Connected Speech drills, LCS SpeechEvaluator
     ├── writing/                 # Active Writing Studio (inflection-aware target matching) & persistent Journal
     ├── quiz/                    # Multi-mode quiz (vocab, listening, cloze, phrases) + mistake retry + VocabPlacementScreen
     ├── tags/                    # Tag management
@@ -122,12 +122,12 @@ assets/seed/
 │   ├── phrasal_verbs.json     ← 239 cụm động từ (A2–C1)
 │   └── collocations.json      ← 150 cụm từ cố định (A2–C1)
 ├── grammar/
-│   ├── lessons.json           ← 46 bài học ngữ pháp A1–C1 (479 bài tập, load qua rootBundle)
-│   └── passages.json          ← 20 đoạn văn ngữ cảnh Cloze A1–C1 (100 ô trống)
+│   ├── lessons.json           ← 50 bài học ngữ pháp A1–C1 (load qua rootBundle)
+│   └── passages.json          ← 40 đoạn văn ngữ cảnh Cloze A1–C1
 ├── reading/
-│   └── passages.json          ← 20 bài đọc hiểu A1–C1 (load trực tiếp qua rootBundle)
+│   └── passages.json          ← 40 bài đọc hiểu A1–C1 (load trực tiếp qua rootBundle)
 ├── speaking/
-│   └── dialogues.json         ← 24 hội thoại luyện nói (load trực tiếp qua rootBundle)
+│   └── dialogues.json         ← 45 hội thoại luyện nói A1–C1 (load trực tiếp qua rootBundle)
 └── questions/
     └── general.json           ← 5.469 câu hỏi quiz từ vựng
 ```
